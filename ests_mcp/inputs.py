@@ -22,6 +22,16 @@ ESTS_MODULES = (
     "ests.utils",
 )
 
+# The corpus tools need pandas: their modules load on the first call of such a tool
+CORPUS_MODULES = (
+    "ests.corpus",
+    "ests.corpus.collocations",
+    "ests.corpus.compare",
+    "ests.corpus.dispersion",
+    "ests.corpus.keyness",
+    "ests.corpus.kwic",
+)
+
 _import_lock = threading.Lock()
 _imported: set[tuple[str, ...]] = set()
 _files_restricted = False
@@ -37,6 +47,12 @@ def load_ests() -> None:
         functions are loaded here, and later imports take them from sys.modules
     """
     load_modules(ESTS_MODULES)
+
+
+def load_corpus() -> None:
+    """Importing esTS and the corpus modules of esTS once per process, under the same lock"""
+    load_modules(ESTS_MODULES)
+    load_modules(CORPUS_MODULES)
 
 
 def load_modules(modules: tuple[str, ...]) -> None:

@@ -9,7 +9,7 @@ from pydantic import Field
 
 from .analysis import clean
 from .errors import ests_errors
-from .inputs import PATH, TEXT, load_ests, read_source
+from .inputs import PATH, TEXT, load_corpus, read_source
 from .language import language_warnings
 
 if TYPE_CHECKING:
@@ -202,7 +202,7 @@ def kwic(
 
     The result has "n_matches" - the number of occurrences, and "matches" - the lines in the order of the text: the left context "left", the occurrence "keyword" as written in the text and the right context "right". The lines are limited by the parameter limit and by about 40 thousand characters of the response in all. The key "warnings" lists the warnings: a text not in Spanish, not all occurrences shown.
     """
-    load_ests()
+    load_corpus()
     from ests.corpus import kwic as ests_kwic
 
     text = read_source(text, path)
@@ -284,7 +284,7 @@ def collocations(
 
     The result has "n_words" - the number of words of the text, "measure" - the measure and how to read it, and "collocations" - the pairs by decreasing measure: the left word "left", the right word "right", their frequencies "freq_left" and "freq_right", the frequency of the pair "freq_pair" and the value of the measure "score". freq_pair is the number of pairs of positions where the right word stands in the window after the left one: a word repeated in the window gives several pairs, so freq_pair can exceed the frequency of a word, and such a pair is a repetition, not a set phrase. The key "warnings" lists the warnings: a text not in Spanish, the word node is not in the text, no pairs of such frequency.
     """
-    load_ests()
+    load_corpus()
     from ests.corpus import collocations as ests_collocations
 
     text = read_source(text, path)
@@ -357,7 +357,7 @@ def dispersion(
     - kl_divergence: Kullback-Leibler divergence in bits; 0 - proportional, grows with concentration.
     A word absent from the text has the frequency 0 and the measures null. A word less frequent than n_parts cannot get into every part, and its measures show concentration even with the most even spread. The key "warnings" lists the warnings: a text not in Spanish, words absent from the text, words less frequent than the number of parts.
     """
-    load_ests()
+    load_corpus()
     from ests.corpus import dispersion as ests_dispersion
 
     text = read_source(text, path)

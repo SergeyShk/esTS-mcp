@@ -8,7 +8,7 @@ from .analysis import clean, plural
 from .corpus import sentence_words, text_words
 from .data import FREQ_DICT_TITLE, freq_dict, missing_warning
 from .errors import ests_errors
-from .inputs import PATH, TEXT, check_length, load_ests, prepare_text, read_file, read_source
+from .inputs import PATH, TEXT, check_length, load_corpus, prepare_text, read_file, read_source
 from .language import language_warnings
 
 KeynessMeasure = Literal["log_likelihood", "log_ratio", "chi2", "diff", "bic", "ell", "odds_ratio"]
@@ -118,7 +118,7 @@ def keyness(
 
     The result has "n_words" - the number of words of the text compared with the reference, "reference" - the reference, "measure" - the measure of the sorting and how to read it, and "keywords" - the words by decreasing measure: the frequency in the text "freq_target" and in the reference "freq_reference", the same per million words "ipm_target" and "ipm_reference", the log-likelihood "g2" (the significance, negative - the word is more frequent in the reference) with its p-value "p_value", Log Ratio "log_ratio" (the effect size; with a zero frequency in the reference - an estimate with the correction 0.5, can be below 0) and the value of the measure "score". p_value is not corrected for the number of words tested: p < 0.0001 (g2 from 15.13) is more reliable. The key "warnings" lists the warnings: a text not in Spanish, no keywords.
     """
-    load_ests()
+    load_corpus()
     from anyts.constants import G2_CRITICAL_VALUES
     from ests.corpus import keyness as ests_keyness
     from ests.datasets.freq_dict import CORPUS_SIZE, WORD_PATTERN
@@ -317,7 +317,7 @@ def compare_texts(
 
     The result has "window" - the size of a window (null - the whole texts), "n_windows" and "n_texts" - the number of windows and texts in A and B, and "features" - the features by decreasing absolute Cliff's delta, with equal delta by the relative difference of the medians: the means over the windows "mean_a" and "mean_b", the difference of the medians A - B "median_diff" with its 95% bootstrap interval "ci_low" - "ci_high", Cliff's delta "cliff_delta" (from -1 to 1: the share of the pairs of windows where A is greater minus the share where it is smaller; in absolute value from 0.147 - a small, from 0.33 - a medium, from 0.474 - a large effect, Romano et al. 2006) and the p-value of the Mann-Whitney U test with Holm's correction for the number of features "p_holm". The windows of one text are not independent: p_holm takes them as independent and is too small when a corpus has few texts, while the bootstrap interval takes whole texts and is undefined with one text in a corpus. The key "warnings" lists the warnings: a corpus not in Spanish, texts of the corpora of different length with whole_texts, texts or their rests left out of the comparison, one text in a corpus, no significant difference.
     """
-    load_ests()
+    load_corpus()
     from ests.corpus import compare_corpora, split_windows
     from ests.utils import iter_text_words
 
