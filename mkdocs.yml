@@ -6,10 +6,23 @@ repo_url: https://github.com/SergeyShk/esTS-mcp
 nav:
     - Home:
       - About: index.md
+      - Installation: installation.md
       - Authors: authors.md
+    - Tools:
+      - Overview: tools/index.md
+      - Text statistics: tools/analyze_text.md
+      - KWIC concordance: tools/kwic.md
+      - Collocations: tools/collocations.md
+      - Word dispersion: tools/dispersion.md
+      - Keywords: tools/keyness.md
+      - Corpus comparison: tools/compare_texts.md
+      - Text charts: tools/visualize.md
+      - Dataset texts: tools/find_texts.md
+    - Resources and prompts: resources.md
 
 theme:
   name: material
+  favicon: img/favicon.png
   language: en
   palette:
     - media: "(prefers-color-scheme: light)"
@@ -61,7 +74,19 @@ plugins:
           nav_translations:
             Home: Inicio
             About: Acerca de
+            Installation: Instalación
             Authors: Autores
+            Tools: Herramientas
+            Overview: Descripción general
+            Text statistics: Estadísticas del texto
+            KWIC concordance: Concordancia KWIC
+            Collocations: Colocaciones
+            Word dispersion: Dispersión de las palabras
+            Keywords: Palabras clave
+            Corpus comparison: Comparación de corpus
+            Text charts: Gráficos del texto
+            Dataset texts: Textos de los conjuntos de datos
+            Resources and prompts: Recursos y prompts
 
 extra:
   social:
