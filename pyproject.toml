@@ -45,6 +45,9 @@ dependencies = [
     "pyests>=0.12,<0.13",
 ]
 
+[project.scripts]
+ests-mcp = "ests_mcp.cli:main"
+
 [project.urls]
 Homepage = "https://github.com/SergeyShk/esTS-mcp"
 Repository = "https://github.com/SergeyShk/esTS-mcp"

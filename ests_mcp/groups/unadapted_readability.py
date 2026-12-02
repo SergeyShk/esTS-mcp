@@ -11,7 +11,9 @@ UNADAPTED_NOTES = {
     "wiener_sachtextformel_2": f"German non-fiction, grade 4 to 15; {HARDER}",
     "wiener_sachtextformel_3": f"German non-fiction, grade 4 to 15; {HARDER}",
     "wiener_sachtextformel_4": f"German non-fiction, grade 4 to 15; {HARDER}",
-    "dickes_steiwer": "German, without syllables; the higher the easier the text",
+    "dickes_steiwer": "German, without syllables; it subtracts the type-token ratio, which "
+    "falls as the text grows, so the value grows with the length of the text and compares "
+    "texts of one length; the higher the easier the text",
     "gulpease": "Italian, by letters, 0 to 100 for most texts; the higher the easier the text",
     "fucks": f"German, syllables per sentence; {HARDER}",
     "strain_index": f"English; {HARDER}",

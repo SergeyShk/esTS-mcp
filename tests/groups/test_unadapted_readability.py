@@ -17,6 +17,7 @@ def test_unadapted_readability_group():
         "Gulpease index: Italian, by letters, 0 to 100 for most texts; the higher the easier "
         "the text"
     )
+    assert "texts of one length" in stats["dickes_steiwer"]["description"]
     assert all("interpretation" not in item for item in stats.values())
     (warning,) = warnings
     assert warning.startswith(
