@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ests": {
+      "command": "uvx",
+      "args": ["ests-mcp==0.1.0"]
+    }
+  }
+}

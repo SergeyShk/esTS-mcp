@@ -22,7 +22,9 @@ Entonces la configuración del cliente indica `ests-mcp` en lugar de `uvx ests-m
 
 === "Claude Desktop"
 
-    Añada el servidor a `claude_desktop_config.json` (Settings - Developer - Edit Config): en macOS está en `~/Library/Application Support/Claude/`, en Windows en `%APPDATA%\Claude\`.
+    Lo más sencillo es el bundle: descargue el archivo `ests-mcp-<versión>.mcpb` de la [última versión publicada](https://github.com/SergeyShk/esTS-mcp/releases/latest) y ábralo; Claude Desktop ofrece instalar el servidor. Claude Desktop instala Python y las dependencias por sí mismo; el primer arranque tarda hasta un minuto. El bundle no descarga los [datos](#data): los descarga el comando `uvx ests-mcp download`, que necesita [uv](https://docs.astral.sh/uv/getting-started/installation/), y el bundle los encuentra en el mismo directorio de datos. La longitud máxima de un texto se fija en los ajustes del bundle en Claude Desktop.
+
+    O añada el servidor a `claude_desktop_config.json` (Settings - Developer - Edit Config): en macOS está en `~/Library/Application Support/Claude/`, en Windows en `%APPDATA%\Claude\`.
 
     ```json
     {
@@ -137,3 +139,18 @@ En Claude Desktop y Cursor, con el campo `env` de la entrada del servidor:
 ```
 
 `uvx ests-mcp --version` imprime las versiones del servidor y de esTS.
+
+## Plugin y skill { #skill }
+
+La skill `ests` indica al agente qué herramienta y qué grupos llamar para una tarea y cómo leer la respuesta, y contiene los mismos análisis que los [prompts](resources.md#prompts) del servidor. Un prompt lo llama el usuario, mientras que el agente carga la skill por sí mismo cuando una tarea trata de un texto en español.
+
+En Claude Code la skill y el servidor los instala el plugin `ests`:
+
+```
+/plugin marketplace add SergeyShk/esTS-mcp
+/plugin install ests@ests-mcp
+```
+
+El plugin arranca el servidor por sí mismo y solo necesita uv, así que no hace falta conectar el servidor con `claude mcp add`: de lo contrario el agente tendría dos copias de las herramientas. La versión del servidor en el plugin está fijada y se actualiza con el plugin mediante el comando `claude plugin update ests@ests-mcp` en una terminal. El servidor del plugin funciona en Claude Code y en Cowork en el ordenador del usuario; en el chat de claude.ai y en Claude Desktop el plugin da solo la skill, y el servidor en Claude Desktop se conecta [con el bundle o a mano](#clients).
+
+La skill sin el servidor está en el directorio [`plugins/ests/skills/ests`](https://github.com/SergeyShk/esTS-mcp/tree/stable/plugins/ests/skills/ests) del repositorio: se puede copiar en el directorio de skills de otro agente.
