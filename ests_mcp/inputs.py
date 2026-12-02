@@ -1,5 +1,6 @@
 import importlib
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 
 from fastmcp.exceptions import ToolError
@@ -9,9 +10,28 @@ from .settings import Settings
 UTF8_MAX_BYTES = 4
 TEXT = "Text in Spanish; path can be given instead"
 PATH = (
-    "Absolute path to a UTF-8 text file on the machine where the server runs, instead of "
-    "text: a long text need not be sent in the argument"
+    "Absolute path to a UTF-8 text file on the machine where the server runs, or a link "
+    "ests://datasets/... from find_texts, instead of text: a long text need not be sent in the "
+    "argument"
 )
+DATASET_SCHEME = "ests://datasets/"
+
+
+@dataclass(frozen=True)
+class Source:
+    """
+    Text of a tool with its place in a dataset
+
+    Attributes:
+        text (str): Text
+        link (str | None): Link ests://datasets/... to the record; None - a text not from a dataset
+        title (str | None): Title of the record of the dataset
+    """
+
+    text: str
+    link: str | None = None
+    title: str | None = None
+
 
 ESTS_MODULES = (
     "anyts.constants",
@@ -146,12 +166,13 @@ def read_file(path: str, label: str = "Text") -> str:
     Reading a text from a file on the server machine
 
     Description:
+        A link ests://datasets/... is a text of an esTS dataset (dataset_text).
         If the directory ESTS_MCP_FILES_DIR is set, the file must be in it,
         symbolic links resolved as well; without the directory no files are
         read over HTTP (restrict_files)
 
     Arguments:
-        path (str): Absolute path to a UTF-8 text file, «~» allowed
+        path (str): Absolute path to a UTF-8 text file, «~» allowed, or a link to a dataset
         label (str): What text it is, for the error messages
 
     Returns:
@@ -161,6 +182,10 @@ def read_file(path: str, label: str = "Text") -> str:
         ToolError: If the path is relative, the file is outside the allowed
             directory, cannot be read, is longer than the limit or is not UTF-8
     """
+    if path.startswith(DATASET_SCHEME):
+        from .datasets import dataset_text
+
+        return dataset_text(path, label)
     settings = Settings.from_env()
     if settings.files_dir is None and _files_restricted:
         raise ToolError(
@@ -191,6 +216,53 @@ def read_file(path: str, label: str = "Text") -> str:
         raise ToolError(f"{label}: the file {path} is not in UTF-8") from None
     except OSError as error:
         raise ToolError(f"{label}: cannot read the file {path} - {error.strerror}") from None
+
+
+def read_texts(path: str, label: str = "Text") -> list[str]:
+    """
+    Texts of a corpus by one path: a query link to a dataset gives all its texts
+
+    Arguments:
+        path (str): Path to a file or a link ests://datasets/...
+        label (str): What texts they are, for the error messages
+
+    Returns:
+        list[str]: Texts in their order
+
+    Raises:
+        ToolError: If the file or the link cannot be read (read_file, dataset_texts)
+    """
+    if path.startswith(DATASET_SCHEME):
+        from .datasets import dataset_texts
+
+        return dataset_texts(path, label)
+    return [read_file(path, label)]
+
+
+def read_sources(text: str, path: str | None, label: str = "Text") -> list[Source]:
+    """
+    Texts of a tool one by one: a query link to a dataset gives its texts with their links
+    and titles, a text and a file - one text
+
+    Arguments:
+        text (str): Text from the argument
+        path (str): Path to a file, a link ests://datasets/... or None
+        label (str): What text it is, for the error messages
+
+    Returns:
+        list[Source]: Normalized texts (prepare_text)
+
+    Raises:
+        ToolError: If the text does not pass the checks of read_source and dataset_sources
+    """
+    if path is not None and path.startswith(DATASET_SCHEME) and not text:
+        from .datasets import dataset_sources
+
+        return [
+            Source(prepare_text(source.text, label, check=False), source.link, source.title)
+            for source in dataset_sources(path, label)
+        ]
+    return [Source(read_source(text, path, label))]
 
 
 def read_source(text: str, path: str | None, label: str = "Text") -> str:

@@ -11,6 +11,7 @@ from fastmcp import Client
 from fastmcp.client.transports import StdioTransport
 
 import ests_mcp
+from ests_mcp.datasets import datasets_status
 from ests_mcp.groups import GROUPS
 from ests_mcp.server import INSTRUCTIONS, mcp
 from ests_mcp.tools import analyze_text
@@ -37,12 +38,14 @@ async def test_tools():
         "dispersion": "Dispersion of words",
         "keyness": "Keywords",
         "compare_texts": "Comparison of corpora",
+        "find_texts": "Texts of the datasets",
     }
     for tool in tools.values():
         assert tool.annotations.read_only_hint
         assert tool.annotations.idempotent_hint
         assert not tool.annotations.open_world_hint
     assert tools["kwic"].input_schema["required"] == ["keyword"]
+    assert tools["find_texts"].input_schema["required"] == ["dataset"]
     for name in ("analyze_text", "collocations", "dispersion", "keyness", "compare_texts"):
         assert "required" not in tools[name].input_schema
     measure = tools["collocations"].input_schema["properties"]["measure"]
@@ -63,6 +66,15 @@ async def test_call():
     async with Client(mcp) as client:
         result = await client.call_tool("analyze_text", {"text": TEXT, "distributions": True})
     assert result.structured_content == analyze_text(TEXT, distributions=True)
+
+
+async def test_resources(literature):
+    async with Client(mcp) as client:
+        resources = {str(item.uri): item for item in await client.list_resources()}
+        datasets = await client.read_resource("ests://datasets")
+    assert {uri: item.title for uri, item in resources.items()} == {"ests://datasets": "Datasets"}
+    assert all(item.mime_type == "text/markdown" for item in resources.values())
+    assert datasets[0].text == datasets_status()
 
 
 async def test_dispersion_words_limit():

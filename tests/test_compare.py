@@ -18,8 +18,7 @@ from ests_mcp.compare import (
     keyness,
 )
 from ests_mcp.corpus import sentence_words
-from tests.conftest import GATO
-from tests.groups.test_verse import REDONDILLAS
+from tests.conftest import GATO, REDONDILLAS
 from tests.test_corpus import LANGUAGE_WARNING
 
 REFERENCE = "El perro duerme. El gato mira al perro, y el perro duerme en la casa. El perro se va."
