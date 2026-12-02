@@ -5,7 +5,7 @@ from fastmcp.exceptions import ToolError
 from pydantic import Field
 
 from .analysis import clean, plural
-from .corpus import sentence_words, text_words
+from .corpus import sentence_words
 from .data import FREQ_DICT_TITLE, freq_dict, missing_warning
 from .errors import ests_errors
 from .inputs import PATH, TEXT, check_length, load_corpus, prepare_text, read_file, read_source
@@ -114,7 +114,7 @@ def keyness(
 ) -> dict[str, Any]:
     """Find the keywords of a text - words significantly more (or less) frequent in it than in a reference.
 
-    Use it to see how the vocabulary of a text differs from the language at large (the default reference is the frequency dictionary, downloaded by the command ests-mcp download) or from another text (reference or reference_path). Against the dictionary the words of the text are read in the context of their sentences and compared by the lemmas of the dictionary (a verb takes the first of its verb analyses: fue - ser, also in fue a casa), a proper noun by its form; numbers and words with a hyphen, a period or letters outside Spanish are left out, and a word outside the dictionary gets its smallest frequency, so names, terms and typos get into the keywords. Against a text the words are compared in lower case, the lemmas by esMorph in the context of the sentence; with n from 2 - phrases of n consecutive words, which do not run across the end of a sentence.
+    Use it to see how the vocabulary of a text differs from the language at large (the default reference is the frequency dictionary, downloaded by the command ests-mcp download) or from another text (reference or reference_path). Against the dictionary the words of the text are read in the context of their sentences and compared by the lemmas of the dictionary (a verb takes the first of its verb analyses: fue - ser, also in fue a casa), a proper noun by the lemma of its form taken alone, under which the dictionary counts the proper nouns as well, so a name that is also a form of another word appears as that word's lemma (Tomás - tomar, Batiste - batir); numbers and words with a hyphen, a period or letters outside Spanish are left out, and a word outside the dictionary gets its smallest frequency, so names, terms and typos get into the keywords. Against a text the words are compared in lower case, the lemmas by esMorph in the context of the sentence; with n from 2 - phrases of n consecutive words, which do not run across the end of a sentence.
 
     The result has "n_words" - the number of words of the text compared with the reference, "reference" - the reference, "measure" - the measure of the sorting and how to read it, and "keywords" - the words by decreasing measure: the frequency in the text "freq_target" and in the reference "freq_reference", the same per million words "ipm_target" and "ipm_reference", the log-likelihood "g2" (the significance, negative - the word is more frequent in the reference) with its p-value "p_value", Log Ratio "log_ratio" (the effect size; with a zero frequency in the reference - an estimate with the correction 0.5, can be below 0) and the value of the measure "score". p_value is not corrected for the number of words tested: p < 0.0001 (g2 from 15.13) is more reliable. The key "warnings" lists the warnings: a text not in Spanish, no keywords.
     """
@@ -122,6 +122,7 @@ def keyness(
     from anyts.constants import G2_CRITICAL_VALUES
     from ests.corpus import keyness as ests_keyness
     from ests.datasets.freq_dict import CORPUS_SIZE, WORD_PATTERN
+    from ests.utils import iter_text_words
 
     text = read_source(text, path)
     warnings = language_warnings(text)
@@ -137,7 +138,7 @@ def keyness(
         # esTS reads the text in context itself, the response needs the number of words compared
         target = text
         n_words = sum(
-            1 for word in text_words(text, lemmatize=False) if WORD_PATTERN.fullmatch(word)
+            1 for *_, word in iter_text_words(text) if WORD_PATTERN.fullmatch(word.lower())
         )
         if not n_words:
             raise ToolError(

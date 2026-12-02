@@ -97,6 +97,20 @@ def test_text_words_abbreviations():
         "garcía",
         "comer",
     )
+    assert text_words("Vino el Sr. Hoy el Sr. García come.", lemmatize=False)[2:6] == (
+        "sr",
+        "hoy",
+        "el",
+        "sr",
+    )
+
+
+def test_query_abbreviation():
+    """An abbreviation of the query is the word of the text with and without lemmatize"""
+    text = "Vino D. Pedro. Habló con D. Pedro. Luego habló D."
+    for lemmatize in (True, False):
+        found = dispersion(text, words=["D."], parts=2, lemmatize=lemmatize)["words"][0]
+        assert (found["word"], found["freq"]) == ("d", 3)
 
 
 def test_collocations(semillas):
@@ -208,6 +222,16 @@ def test_query_lemma_in_text():
     # The word form of the query is a lemma itself and occurs in the text: it goes before the other lemma
     wine = "El vino tinto es bueno. Bebo vino. Mi padre vino."
     assert dispersion(wine, words=["vino"], parts=2)["words"][0]["word"] == "vino"
+
+
+def test_query_name():
+    """A name of the query is the name of the text, not the lemma of another word (Bailén - bailar)"""
+    text = (
+        "La batalla de Bailén fue en julio. Después de Bailén, el general batió a los franceses."
+    )
+    for word in ("Bailén", "bailén"):
+        found = dispersion(text, words=[word], parts=2)["words"][0]
+        assert (found["word"], found["freq"]) == ("bailén", 2)
 
 
 def test_one_word():

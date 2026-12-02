@@ -13,6 +13,7 @@ from .inputs import PATH, TEXT, load_corpus, read_source
 from .language import language_warnings
 
 if TYPE_CHECKING:
+    from anyseg import Token
     from anyts.corpus.dispersion import Dispersion
 
 CollocationMeasure = Literal[
@@ -55,7 +56,8 @@ def sentence_words(text: str, lemmatize: bool) -> list[tuple[str, ...]]:
         The words are the tokens of WordsExtractor of esTS; with lemmatize - the
         lemmas of esMorph by the part of speech in the context of the sentence,
         as kwic of esTS compares them with by_lemma (vino de Rioja - vino, vino a
-        casa - venir; dámelo - dar)
+        casa - venir; dámelo - dar). The period of an abbreviation is dropped, as
+        kwic of esTS does: Sr. and Sr at the end of a sentence are one word
 
     Arguments:
         text (str): Text
@@ -75,16 +77,13 @@ def sentence_words(text: str, lemmatize: bool) -> list[tuple[str, ...]]:
     if lemmatize:
         document = get_morph_analyzer().annotate(document)
     tokens = (token for token in document.tokens if has_words(token.text))
+
+    def word(token: "Token") -> str:
+        form = token.text.removesuffix(".")
+        return (lemma(form, token.words[0].upos or "") if lemmatize else form).lower()
+
     return [
-        tuple(
-            # Without the period of an abbreviation, as kwic of esTS: Sr. and Sr have one lemma
-            (
-                lemma(token.text.removesuffix("."), token.words[0].upos or "")
-                if lemmatize
-                else token.text
-            ).lower()
-            for token in sent
-        )
+        tuple(map(word, sent))
         for _, sent in groupby(tokens, key=lambda token: token.sentence.start)
     ]
 
@@ -112,11 +111,12 @@ def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
     Word of a query in the form the words of a text are compared in (text_words)
 
     Description:
-        A word of a query has no context. If the word form is the lemma of one of
-        its analyses and occurs among the words of the text, it is taken (vino,
-        not venir), else the most frequent in the text of the lemmas of its
-        analyses (vino in a text with venir and no vino - venir), and without
-        them the lemma of text_words
+        A word of a query has no context. Its analyses are those of the word form
+        and of its capitalized spelling, which alone gets the analysis of a name
+        (Bailén, not bailar). If the word form is the lemma of one of them and
+        occurs among the words of the text, it is taken (vino, not venir), else
+        the most frequent in the text of their lemmas (vino in a text with venir
+        and no vino - venir), and without them the lemma of text_words
 
     Arguments:
         word (str): Word passed to a tool
@@ -142,9 +142,11 @@ def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
         return found[0]
     counts = Counter(words)
     (form,) = text_words(word, lemmatize=False)
+    analyzer = get_morph_analyzer()
     known = [
         lemma
-        for analysis in get_morph_analyzer().analyze(form)
+        for spelling in (form, form.capitalize())
+        for analysis in analyzer.analyze(spelling)
         if counts[lemma := analysis.lemma.lower()]
     ]
     if form in known:

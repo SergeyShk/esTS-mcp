@@ -13,7 +13,7 @@ Which tasks to call them for:
 - meter, metrical syllables, rhyme, line endings, strophes and sound patterns of a poem - analyze_text with the groups verse and phon;
 - morphology, lexical diversity, cohesion, word frequency - analyze_text with the groups morph, diversity, cohesion, lexical;
 - SEO metrics of a text for a site (nausea, water, spam) - analyze_text with the group style;
-- readability formulas of other languages for comparison with other tools - analyze_text with the group unadapted_readability.
+- readability formulas of other languages for comparison with other tools - analyze_text with the group unadapted_readability;
 - keywords of a text against the language or another text - keyness;
 - how a word is used, quotations with context - kwic;
 - set phrases and the company of a word - collocations; how evenly a word is spread over a text - dispersion;
