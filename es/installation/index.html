@@ -561,6 +561,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#skill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugin y skill
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1022,6 +1033,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#skill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugin y skill
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1057,7 +1079,8 @@
 <p>Esto conecta el servidor al proyecto actual; añada <code>--scope user</code> para que esté disponible en todos los proyectos. El comando <code>/mcp</code> en una sesión de Claude Code muestra si está conectado.</p>
 </div>
 <div class="tabbed-block">
-<p>Añada el servidor a <code>claude_desktop_config.json</code> (Settings - Developer - Edit Config): en macOS está en <code>~/Library/Application Support/Claude/</code>, en Windows en <code>%APPDATA%\Claude\</code>.</p>
+<p>Lo más sencillo es el bundle: descargue el archivo <code>ests-mcp-&lt;versión&gt;.mcpb</code> de la <a href="https://github.com/SergeyShk/esTS-mcp/releases/latest">última versión publicada</a> y ábralo; Claude Desktop ofrece instalar el servidor. Claude Desktop instala Python y las dependencias por sí mismo; el primer arranque tarda hasta un minuto. El bundle no descarga los <a href="#data">datos</a>: los descarga el comando <code>uvx ests-mcp download</code>, que necesita <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, y el bundle los encuentra en el mismo directorio de datos. La longitud máxima de un texto se fija en los ajustes del bundle en Claude Desktop.</p>
+<p>O añada el servidor a <code>claude_desktop_config.json</code> (Settings - Developer - Edit Config): en macOS está en <code>~/Library/Application Support/Claude/</code>, en Windows en <code>%APPDATA%\Claude\</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"ests"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1186,6 +1209,14 @@ docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </sp
 <span class="p">}</span>
 </code></pre></div>
 <p><code>uvx ests-mcp --version</code> imprime las versiones del servidor y de esTS.</p>
+<h2 id="skill">Plugin y skill<a class="headerlink" href="#skill" title="Permanent link">&para;</a></h2>
+<p>La skill <code>ests</code> indica al agente qué herramienta y qué grupos llamar para una tarea y cómo leer la respuesta, y contiene los mismos análisis que los <a href="../resources/#prompts">prompts</a> del servidor. Un prompt lo llama el usuario, mientras que el agente carga la skill por sí mismo cuando una tarea trata de un texto en español.</p>
+<p>En Claude Code la skill y el servidor los instala el plugin <code>ests</code>:</p>
+<div class="highlight"><pre><span></span><code>/plugin marketplace add SergeyShk/esTS-mcp
+/plugin install ests@ests-mcp
+</code></pre></div>
+<p>El plugin arranca el servidor por sí mismo y solo necesita uv, así que no hace falta conectar el servidor con <code>claude mcp add</code>: de lo contrario el agente tendría dos copias de las herramientas. La versión del servidor en el plugin está fijada y se actualiza con el plugin mediante el comando <code>claude plugin update ests@ests-mcp</code> en una terminal. El servidor del plugin funciona en Claude Code y en Cowork en el ordenador del usuario; en el chat de claude.ai y en Claude Desktop el plugin da solo la skill, y el servidor en Claude Desktop se conecta <a href="#clients">con el bundle o a mano</a>.</p>
+<p>La skill sin el servidor está en el directorio <a href="https://github.com/SergeyShk/esTS-mcp/tree/stable/plugins/ests/skills/ests"><code>plugins/ests/skills/ests</code></a> del repositorio: se puede copiar en el directorio de skills de otro agente.</p>
 
 
 
