@@ -1,0 +1,5 @@
+[project]
+name = "ests-mcp-bundle"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["ests-mcp==0.1.0"]
