@@ -43,9 +43,9 @@ def analyze_text(
     seseo: Annotated[
         bool,
         Field(
-            description="Read the rhyme with seseo (group verse): c and z before e and i "
-            "rhyme with s, as in Andalusia, the Canary Islands and America (voz - dos); for "
-            "a poet who rhymes so"
+            description="Read the rhyme with seseo (group verse): z, and c before e and i, "
+            "rhyme with s, as in Andalusia, the Canary Islands and America (voz - dos, taza - "
+            "casa); for a poet who rhymes so"
         ),
     ] = False,
     descriptions: Annotated[

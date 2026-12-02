@@ -1,4 +1,5 @@
 from collections import Counter, defaultdict
+from string import ascii_lowercase
 from typing import Any
 
 from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat, undefined_warnings
@@ -19,21 +20,26 @@ VERSE_NOTES = {
     "(the endecasílabo on the 6th syllable or on the 4th and the 8th or the 7th, a compound "
     "verse on the last stress of its first hemistich); 0 for a meter with the last stress "
     "alone, such as the octosílabo; from 0 to 1",
-    "p_rhymed": "lines rhyming in full (consonante) or by assonance (asonante) with one of "
-    "the {window} lines before them, across the stanzas; {seseo}; from 0 to 1",
+    "p_rhymed": "lines that rhyme with another line at most {window} lines away, across the "
+    "stanzas, both lines of a pair counted: in full (consonante), or by assonance (asonante) in "
+    "a poem whose rhyme is the assonance or on alternate lines (romance, copla) - an assonance "
+    "of neighbouring lines is no rhyme; {seseo}; from 0 to 1",
     "p_masculine": "the stress on the last syllable of the line, from 0 to 1",
     "p_feminine": "one syllable after the last stress of the line, from 0 to 1",
     "p_dactylic": "two syllables after the last stress of the line, from 0 to 1",
 }
 SESEO = {
-    False: "c and z before e and i rhyme as θ, apart from s (distinción)",
-    True: "c and z before e and i rhyme as s (seseo)",
+    False: "z, and c before e and i, rhyme as θ, apart from s (distinción)",
+    True: "z, and c before e and i, rhyme as s (seseo)",
 }
 RHYME_SCHEMES = (
     "Most frequent rhyme schemes of the stanzas, up to {top}, with the number of stanzas each: "
-    "the rhyming lines get one letter in the order of appearance, upper-case for lines of arte "
-    "mayor (9 syllables or more), lower-case for arte menor, an unrhymed line a hyphen (ABBA, "
-    f"-a-a); a scheme longer than {MAX_SCHEME} lines is cut with an ellipsis"
+    "the rhyming lines get one letter in the order of the rhyme groups of the stanza, "
+    "upper-case for lines of arte mayor (9 syllables or more), lower-case for arte menor, an "
+    "unrhymed line a hyphen (ABBA, -a-a); the letters start anew in every stanza, so the "
+    "stanzas of one strophe share a scheme (the tercets CDC DCD of a sonnet are both ABA) and "
+    "the rhymes across the stanzas are not shown; a scheme longer than "
+    f"{MAX_SCHEME} lines is cut with an ellipsis"
 )
 RHYMES = "Number of the rhymed lines by the kind of the rhyme: consonante (full) or asonante"
 STROPHES = (
@@ -57,6 +63,35 @@ VERSE_REASONS = {
 }
 NO_LINES_REASON = "the text has no lines with Spanish words"
 OTHER_REASON = "the value is undefined on such a text"
+
+
+def stanza_scheme(scheme: str) -> str:
+    """
+    Rhyme scheme of a stanza with its letters in the order of its own rhyme groups
+
+    Description:
+        esTS letters the rhyme groups of the whole poem, so the stanzas of one
+        strophe get different schemes (abba, cddc); here every stanza starts
+        from a, and the case of a letter and the hyphen of an unrhymed line stay
+
+    Arguments:
+        scheme (str): Rhyme scheme of a stanza by esTS
+
+    Returns:
+        str: Scheme with the letters of the stanza
+
+    Example:
+        >>> stanza_scheme("cddc"), stanza_scheme("-DDe-FFe")
+        ('abba', '-AAb-CCb')
+    """
+    letters: dict[str, str] = {}
+    chars = []
+    for char in scheme:
+        if char.isalpha():
+            letter = letters.setdefault(char.lower(), ascii_lowercase[len(letters) % 26])
+            char = letter.upper() if char.isupper() else letter
+        chars.append(char)
+    return "".join(chars)
 
 
 def verse_group(analysis: Analysis) -> GroupResult:
@@ -100,7 +135,7 @@ def verse_group(analysis: Analysis) -> GroupResult:
         stats[name] = stat(value, ": ".join(filter(None, (vs.stats_desc[name], note))))
     schemes = Counter(
         scheme if len(scheme) <= MAX_SCHEME else scheme[: MAX_SCHEME - 1] + "…"
-        for scheme in vs.rhyme_schemes
+        for scheme in map(stanza_scheme, vs.rhyme_schemes)
     )
     stats["rhyme_schemes"] = stat(
         dict(schemes.most_common(TOP_SCHEMES)), RHYME_SCHEMES.format(top=TOP_SCHEMES)

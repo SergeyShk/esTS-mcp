@@ -1,3 +1,4 @@
+import pytest
 from ests import VerseStats
 from ests.constants import VERSE_STATS_DESC
 
@@ -40,18 +41,40 @@ def test_verse_group():
     for name in VERSE_STATS_DESC:
         assert stats[name]["description"].startswith(f"{VERSE_STATS_DESC[name]}: ")
     assert stats["meter"]["value"] == "endecasílabo"
-    assert stats["rhyme_schemes"]["value"] == {"ABBA": 2, "CDC": 1, "DCD": 1}
+    assert stats["rhyme_schemes"]["value"] == {"ABBA": 2, "ABA": 2}
     assert stats["rhymes"]["value"] == {"consonante": 14}
     assert stats["strophes"]["value"] == {"cuarteto": 2, "terceto": 2}
     assert stats["form"]["value"] == "soneto"
-    assert "with one of the 4 lines before them" in stats["p_rhymed"]["description"]
+    assert "at most 4 lines away" in stats["p_rhymed"]["description"]
     assert SESEO[False] in stats["p_rhymed"]["description"]
     assert warnings == []
 
 
-def test_verse_seseo():
-    """With seseo c and z before e and i rhyme with s"""
-    text = "Escucho tu voz\ny somos los dos"
+# Sor Juana Inés de la Cruz, Hombres necios que acusáis (1689), the first two redondillas
+REDONDILLAS = """Hombres necios que acusáis
+a la mujer sin razón,
+sin ver que sois la ocasión
+de lo mismo que culpáis:
+
+si con ansia sin igual
+solicitáis su desdén,
+¿por qué queréis que obren bien
+si las incitáis al mal?"""
+
+
+def test_verse_stanza_schemes():
+    """The stanzas of one strophe share a scheme, though esTS letters the whole poem"""
+    stats, _ = verse_group(Analysis(REDONDILLAS))
+    assert VerseStats(REDONDILLAS).rhyme_schemes == ("abba", "cddc")
+    assert stats["rhyme_schemes"]["value"] == {"abba": 2}
+    assert stats["strophes"]["value"] == {"redondilla": 2}
+
+
+@pytest.mark.parametrize(
+    "text", ["Escucho tu voz\ny somos los dos", "Bebo en la taza\ny voy a mi casa"]
+)
+def test_verse_seseo(text):
+    """With seseo z, and c before e and i, rhyme with s"""
     plain, _ = verse_group(Analysis(text))
     seseo, _ = verse_group(Analysis(text, Options(seseo=True)))
     assert plain["p_rhymed"]["value"] == 0.0
