@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+    <url>
+        <loc>https://sergeyshk.github.io/esTS-mcp/</loc>
+        <lastmod>2026-12-02</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/esTS-mcp/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://sergeyshk.github.io/esTS-mcp/es/"/>
+    </url>
+    <url>
+        <loc>https://sergeyshk.github.io/esTS-mcp/authors/</loc>
+        <lastmod>2026-12-02</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/esTS-mcp/authors/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://sergeyshk.github.io/esTS-mcp/es/authors/"/>
+    </url>
+    <url>
+        <loc>https://sergeyshk.github.io/esTS-mcp/es/</loc>
+        <lastmod>2026-12-02</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://sergeyshk.github.io/esTS-mcp/es/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/esTS-mcp/"/>
+    </url>
+    <url>
+        <loc>https://sergeyshk.github.io/esTS-mcp/es/authors/</loc>
+        <lastmod>2026-12-02</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://sergeyshk.github.io/esTS-mcp/es/authors/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://sergeyshk.github.io/esTS-mcp/authors/"/>
+    </url>
+</urlset>
