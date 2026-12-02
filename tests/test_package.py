@@ -58,3 +58,14 @@ def test_wheel_contents(tmp_path):
         names = set(archive.namelist())
     assert "ests_mcp/py.typed" in names
     assert all(name.startswith(("ests_mcp/", "ests_mcp-")) for name in names)
+
+
+def test_image():
+    """The image carries the name of the server in the MCP registry and runs the server over HTTP"""
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert 'io.modelcontextprotocol.server.name="io.github.SergeyShk/ests-mcp"' in dockerfile
+    assert (
+        'CMD ["ests-mcp", "--transport", "http", "--host", "0.0.0.0", "--port", "8000"]'
+        in dockerfile
+    )
+    assert "ESTS_DATA_DIR=/opt/ests-mcp/data" in dockerfile
