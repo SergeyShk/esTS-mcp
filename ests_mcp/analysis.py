@@ -23,10 +23,15 @@ class Options:
     Attributes:
         distributions (bool): Add the distributions to the group basic
         preset (str): Coefficient preset of the readability formulas of esTS
+        blank_lines (bool): A paragraph of the group cohesion is a part of the text between
+            blank lines, not a line
+        seseo (bool): The rhyme of the group verse is read with seseo
     """
 
     distributions: bool = False
     preset: Preset = "general"
+    blank_lines: bool = False
+    seseo: bool = False
 
 
 class Analysis:

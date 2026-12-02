@@ -35,6 +35,17 @@ def test_analyze_text_options():
     )
 
 
+def test_analyze_text_group_options():
+    """blank_lines reaches the group cohesion and seseo the group verse"""
+    text = "El gato duerme.\nEl gato come.\n\nEscucho tu voz\ny somos los dos"
+    result = analyze_text(text, groups=("cohesion", "verse"), blank_lines=True, seseo=True)
+    options = Options(blank_lines=True, seseo=True)
+    assert result["cohesion"] == GROUPS["cohesion"](Analysis(text, options))[0]
+    assert result["verse"] == GROUPS["verse"](Analysis(text, options))[0]
+    assert result["cohesion"] != analyze_text(text, groups=("cohesion",))["cohesion"]
+    assert result["verse"] != analyze_text(text, groups=("verse",))["verse"]
+
+
 def test_analyze_text_warnings():
     warnings = analyze_text("123 456 7.89 2024", groups=("basic", "diversity"))["warnings"]
     assert warnings[0].startswith("The text has no letters")

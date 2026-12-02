@@ -11,6 +11,7 @@ from fastmcp import Client
 from fastmcp.client.transports import StdioTransport
 
 import ests_mcp
+from ests_mcp.groups import GROUPS
 from ests_mcp.server import INSTRUCTIONS, mcp
 from ests_mcp.tools import analyze_text
 
@@ -40,13 +41,10 @@ async def test_tools():
     assert "required" not in tool.input_schema
     assert tool.description.startswith("Measure a Spanish text")
     groups = tool.input_schema["properties"]["groups"]
-    assert groups["items"]["enum"] == [
-        "basic",
-        "readability",
-        "diversity",
-        "unadapted_readability",
-    ]
+    assert groups["items"]["enum"] == list(GROUPS)
     assert groups["default"] == ["basic", "readability"]
+    for name in ("blank_lines", "seseo"):
+        assert tool.input_schema["properties"][name]["default"] is False
     preset = tool.input_schema["properties"]["readability_preset"]
     assert preset["enum"] == ["general", "classic"]
     assert preset["default"] == "general"
@@ -67,7 +65,8 @@ async def test_call():
         ({"text": TEXT, "groups": []}, "at least 1 item"),
         (
             {"text": TEXT, "groups": ["unknown"]},
-            "Input should be 'basic', 'readability', 'diversity' or 'unadapted_readability'",
+            "Input should be 'basic', 'readability', 'diversity', 'morph', 'phon', 'cohesion', "
+            "'style', 'lexical', 'verse', 'syntax' or 'unadapted_readability'",
         ),
     ],
 )

@@ -1,0 +1,112 @@
+from collections import defaultdict
+from typing import Any
+
+from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat, undefined_warnings
+from ..data import FREQ_DICT_TITLE, freq_dict, missing_warning
+
+CONTENT_WORDS = "nouns, proper nouns, adjectives, verbs and adverbs"
+BAND_NOTE = (
+    "words whose lemma is among the {top} most frequent lemmas of Google Books Ngram by the "
+    "list embedded in esTS, from 0 to 1"
+)
+# Notes to the descriptions of esTS: what a metric is computed by and how to read it
+LEXICAL_NOTES = {
+    "coverage": "by the dictionary of Google Books Ngram (Spanish books of 1980-2019, 86,091 "
+    "lemmas), from 0 to 1; the mean frequency, range and dispersion are taken only over "
+    "the words found",
+    "mean_ipm": "occurrences of the lemma per million words of the corpus, mean over the "
+    "words found; the lower, the rarer the words",
+    "mean_ipm_content": f"the same among the {CONTENT_WORDS}",
+    "mean_log_ipm": "mean decimal logarithm of the ipm of the words found, less dependent "
+    "on the most frequent words",
+    "mean_log_ipm_content": f"the same among the {CONTENT_WORDS}",
+    "mean_range": "in how many years of 40 the lemma occurs in the books, mean over the "
+    "words found; the lower, the more specialized the vocabulary",
+    "mean_dispersion": "evenness of the use of the lemma over the years (Juilland's D, "
+    "from 0 to 100), mean over the words found",
+    "surprisal": "mean surprise of a word by the frequencies of the dictionary (unigram "
+    "model), a word out of the dictionary gets its lowest frequency; the higher, the "
+    "rarer the words",
+    "perplexity": "2 to the power of the surprisal",
+    "p_top1000": BAND_NOTE.format(top="1000"),
+    "p_top2000": BAND_NOTE.format(top="2000"),
+    "p_top5000": BAND_NOTE.format(top="5000"),
+    "p_top10000": BAND_NOTE.format(top="10,000"),
+    "p_beyond_top10000": "the rest of the words, the words out of the list included (most "
+    "names of people and places among them), from 0 to 1",
+    "lexical_density": f"share of the {CONTENT_WORDS} among the words, from 0 to 1; "
+    "auxiliaries and demonstratives are not content words",
+    "p_proper_nouns": "names of people, places and organizations by the analysis of esMorph "
+    "in the context of the sentence, from 0 to 1",
+    "p_abbreviations": "words with the period of an abbreviation (Sr., pág., EE. UU., n.º) "
+    "and initials among the words, from 0 to 1",
+}
+NOT_FOUND_REASON = "no word of the text is found in the frequency dictionary"
+CONTENT_NOT_FOUND_REASON = "no content word of the text is found in the frequency dictionary"
+LEXICAL_REASONS = {
+    "mean_ipm": NOT_FOUND_REASON,
+    "mean_log_ipm": NOT_FOUND_REASON,
+    "mean_range": NOT_FOUND_REASON,
+    "mean_dispersion": NOT_FOUND_REASON,
+    "mean_ipm_content": CONTENT_NOT_FOUND_REASON,
+    "mean_log_ipm_content": CONTENT_NOT_FOUND_REASON,
+}
+OTHER_REASON = "the value is undefined on such a text"
+
+
+def lexical_group(analysis: Analysis) -> GroupResult:
+    """
+    Lexical sophistication of a text by the frequencies of Spanish
+
+    Description:
+        The metrics of LexicalStats of esTS in the manner of TAALES: how rare
+        the words of the text are against the language. The frequency, range,
+        dispersion, surprisal and the share of the words found are computed
+        by the frequency dictionary of Google Books Ngram, the shares of the
+        frequency bands, the lexical density and the shares of the proper nouns
+        and abbreviations - by the embedded list of the 10,000 most frequent
+        lemmas and the analysis of esMorph in the context of the sentence.
+        Without the dictionary downloaded the metrics by the dictionary are
+        None, and a warning tells how to download it. Numbers are not words:
+        a text without other words gets an empty group with a warning, while
+        the other groups of the call are computed
+
+    Arguments:
+        analysis (Analysis): Text and settings
+
+    Returns:
+        tuple[dict[str, Any], list[str]]: Name of an esTS metric - its value and
+            description; warnings
+
+    Example:
+        >>> stats, warnings = lexical_group(Analysis("El gato miraba a los pájaros"))
+        >>> stats["p_top1000"]["value"], stats["lexical_density"]["value"]
+        (0.6667, 0.5)
+    """
+    from ests import LexicalStats
+    from ests.exceptions import DatasetNotFoundError, SourceError
+
+    try:
+        ls = LexicalStats(analysis.text, freq_dict=freq_dict())
+    except SourceError:
+        return {}, [NO_WORDS_WARNING.format(group="lexical")]
+    stats: dict[str, Any] = {}
+    missing = []
+    for name, title in ls.stats_desc.items():
+        try:
+            value = getattr(ls, name)
+        except DatasetNotFoundError:
+            value = None
+            missing.append(name)
+        stats[name] = stat(value, ": ".join(filter(None, (title, LEXICAL_NOTES.get(name)))))
+    warnings = []
+    if missing:
+        consequence = f"the metrics {', '.join(missing)} are not computed"
+        warnings.append(missing_warning(FREQ_DICT_TITLE, consequence))
+    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
+    for name, item in stats.items():
+        if name not in missing:
+            by_reason[LEXICAL_REASONS.get(name, OTHER_REASON)][name] = item
+    for reason, items in by_reason.items():
+        warnings += undefined_warnings(items, reason)
+    return stats, warnings
