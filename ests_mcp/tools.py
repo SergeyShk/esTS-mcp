@@ -1,3 +1,4 @@
+import json
 import re
 from collections import Counter
 from functools import partial
@@ -15,6 +16,7 @@ from .language import language_warnings
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 # Frequencies of a statistic that is a dictionary over a corpus: top_words of hundreds of texts has thousands of keys
 TOTALS_TOP = 20
+ROWS_BUDGET = 40_000
 
 
 def analyze_text(
@@ -91,7 +93,7 @@ def analyze_text(
     - style: SEO metrics over word forms - classic and academic nausea, water, spam and naturalness by Zipf's law, with no norms for Spanish (compare texts with each other), the most frequent word forms and the most frequent significant words the academic nausea is computed from, lexical markers of the administrative style with the words and phrases found: verbal nouns, compound prepositions, parenthetical expressions, clichés. The syntactic markers of the administrative style - split predicates, chains of de, the passive, participial and gerund clauses, the ratio of nouns to verbs - are in the group syntax: to check a text for the administrative style take style and syntax.
     - unadapted_readability: readability formulas of English, German and Italian with their original coefficients - FORCAST, Linsear Write, Powers-Sumner-Kearl, EFLAW, the four Wiener Sachtextformeln, Dickes-Steiwer, Gulpease, Fucks, Strain, ELF, Wheeler-Smith; they give no Spanish grade and compare Spanish texts with each other and with other tools.
 
-    The result has a key for every requested group: a statistic with its value "value", its share "share" or its interpretation by a scale "interpretation", if it has them, and its description "description" - what it computes; the markers of the administrative style of the group style also have the number of occurrences "count" and the words and phrases found "found". The value null means the statistic is undefined on this text. The key "warnings" lists the reasons why the values may be unstable or make no sense for this text: a short text, a text not in Spanish, a dictionary not downloaded (then the warning names the command that downloads it). Read the warnings before drawing conclusions. With per_text the response is "per_text" instead of the groups: "rows" - a row for every text (the link "path", the title "title", the values by the keys «group.key»), "summary" - a summary over the corpus: for numbers the number of texts "n", the mean "mean", the smallest "min" and the largest "max", for strings (the meter) "n" and the frequencies of the values "counts", for dictionaries (parts of speech, rhyme schemes) "n" and the summed frequencies "totals", up to 20 most frequent; a text where the group does not give the statistic has null. The warnings of the texts come once each with the number of texts that have them, and the numbers that differ in them as a range.
+    The result has a key for every requested group: a statistic with its value "value", its share "share" or its interpretation by a scale "interpretation", if it has them, and its description "description" - what it computes; the markers of the administrative style of the group style also have the number of occurrences "count" and the words and phrases found "found". The value null means the statistic is undefined on this text. The key "warnings" lists the reasons why the values may be unstable or make no sense for this text: a short text, a text not in Spanish, a dictionary not downloaded (then the warning names the command that downloads it). Read the warnings before drawing conclusions. With per_text the response is "per_text" instead of the groups: "rows" - a row for every text (the link "path", the title "title", the values by the keys «group.key»), "summary" - a summary over the corpus: for numbers the number of texts "n", the mean "mean", the smallest "min" and the largest "max", for strings (the meter) "n" and the frequencies of the values "counts", for dictionaries (parts of speech, rhyme schemes) "n" and the summed frequencies "totals", up to 20 most frequent; a text where the group does not give the statistic has null. The rows are limited to 40 thousand characters, and then a warning says how many are shown, while the summary covers all the texts. The warnings of the texts come once each with the number of texts that have them, and the numbers that differ in them as a range.
     """
     load_ests()
     options = Options(
@@ -129,7 +131,8 @@ def texts_table(
         text and the values of the statistics; a text where the group does not
         give the statistic has None. The summary is column_summary. The warnings
         of the texts are merged by merge_warnings, and of the undefined
-        statistics only the requested ones stay
+        statistics only the requested ones stay. The rows are limited to
+        ROWS_BUDGET characters of JSON, the summary covers all the texts
 
     Arguments:
         text (str): Text from the argument; the table is computed only by a link to a dataset
@@ -183,9 +186,24 @@ def texts_table(
                 f"{', '.join(known[group])}"
             )
     summary = {name: column_summary([row[name] for row in rows]) for name in dict.fromkeys(names)}
+    shown: list[dict[str, Any]] = []
+    size = 0
+    for row in rows:
+        size += len(json.dumps(row, ensure_ascii=False))
+        if shown and size > ROWS_BUDGET:
+            break
+        shown.append(row)
+    warnings = merge_warnings(collected)
+    if len(shown) < len(rows):
+        warnings.insert(
+            0,
+            f"Rows: {len(shown)} of {len(rows)} are shown: the response is limited to "
+            f"{ROWS_BUDGET} characters of rows, and the summary covers all the texts; narrow "
+            "the query or pass fewer statistics to see more rows",
+        )
     return {
-        "per_text": {"stats": list(dict.fromkeys(names)), "rows": rows, "summary": summary},
-        "warnings": merge_warnings(collected),
+        "per_text": {"stats": list(dict.fromkeys(names)), "rows": shown, "summary": summary},
+        "warnings": warnings,
     }
 
 

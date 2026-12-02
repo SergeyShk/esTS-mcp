@@ -25,8 +25,7 @@ class Settings:
 
     Attributes:
         max_text_length (int): Largest number of characters of a text a tool accepts
-        data_dir (Path): Data directory; the dictionaries are in its subdirectory dicts, the
-            datasets in texts
+        data_dir (Path): Data directory; the dictionaries are in its subdirectory dicts
             and the datasets in texts, as in esTS
         files_dir (Path | None): Directory from which the tools read files by path;
             None - any file over stdio and none over HTTP

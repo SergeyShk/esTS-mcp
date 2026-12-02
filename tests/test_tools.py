@@ -177,3 +177,17 @@ def test_per_text_dicts(sonnets):
         "n": 3,
         "counts": {"endecasílabo": 1, "octosílabo": 1, "eneasílabo": 1},
     }
+
+
+def test_per_text_budget(sonnets, monkeypatch):
+    """The rows are limited in size, and the summary still covers all the texts"""
+    monkeypatch.setattr("ests_mcp.tools.ROWS_BUDGET", 200)
+    result = analyze_text(path="ests://datasets/spanish_sonnets", per_text=("morph.pos",))
+    table = result["per_text"]
+    assert 1 <= len(table["rows"]) < 3
+    assert table["summary"]["morph.pos"]["n"] == 3
+    assert result["warnings"][0] == (
+        f"Rows: {len(table['rows'])} of 3 are shown: the response is limited to 200 characters "
+        "of rows, and the summary covers all the texts; narrow the query or pass fewer "
+        "statistics to see more rows"
+    )

@@ -9,7 +9,7 @@ from fastmcp.exceptions import ToolError
 from pydantic import Field
 
 from .errors import ests_errors
-from .inputs import DATASET_SCHEME, Source, check_length, load_ests
+from .inputs import DATASET_SCHEME, Source, load_ests
 from .settings import Settings
 
 if TYPE_CHECKING:
@@ -356,7 +356,6 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
             f"limit of {limit}; narrow the filters or raise the limit with the variable "
             "ESTS_MCP_MAX_TEXT_LENGTH"
         )
-    check_length(length, label)
     return [
         Source(str(records[n]["text"]), record_link(name, n), str(records[n]["title"]))
         for n in found
