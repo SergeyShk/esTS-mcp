@@ -143,6 +143,7 @@ def fingerprinting_plot(text: str, words: Sequence[str]) -> Plot:
 def rhythm_plot(text: str, words: Sequence[str]) -> Plot:
     """Rhythm of a verse: a line is a row of metrical syllables, the stressed ones marked"""
     from ests import VerseStats
+    from ests.constants import VERSE_MIN_LINES
     from ests.visualizers import rhythm_plot as ests_rhythm_plot
 
     vs = VerseStats(text)
@@ -159,6 +160,11 @@ def rhythm_plot(text: str, words: Sequence[str]) -> Plot:
             f"Lines longer than {VERSE_SYLLABLES} syllables: {long_lines} of {vs.n_lines}. "
             "This happens in prose, where a line is a paragraph: the rhythm of a verse is built "
             "by its lines, and for prose the picture says nothing about the meter"
+        )
+    elif vs.n_lines < VERSE_MIN_LINES:
+        lines.append(
+            f"The meter is not determined: it needs {VERSE_MIN_LINES} lines at least, and the "
+            "picture shows the syllables of one line"
         )
     elif not vs.meter:
         lines.append(

@@ -140,3 +140,13 @@ def test_rhythm_without_meter():
         visualize("rhythm", "El gato\ny el perro grande\nbajo la ventana abierta")
     )
     assert summary.splitlines()[-1].startswith("The meter is not determined: more than a tenth")
+
+
+def test_rhythm_one_line():
+    """One line has no meter for its count, not for the lengths of the lines"""
+    _, _, summary = unpack(visualize("rhythm", SONETO.splitlines()[0]))
+    assert summary.startswith("Lines: 1; meter (meter of the group verse): not determined\n")
+    assert summary.splitlines()[-1] == (
+        "The meter is not determined: it needs 2 lines at least, and the picture shows the "
+        "syllables of one line"
+    )
