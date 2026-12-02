@@ -8,12 +8,12 @@ Una búsqueda de textos en los conjuntos de datos de esTS: una referencia para [
 
 | Conjunto de datos | Qué contiene | Filtros | En disco |
 | :---------------- | :----------- | :------ | :------- |
-| `spanish_literature` | 150 obras de 33 autores de España, de América Latina y de Filipinas, del Siglo de Oro a los años 1920 (Project Gutenberg, dominio público): prosa, poesía, teatro, publicística; un libro de poemas es un solo texto | `author`, `genre`, `country`, `year_from`, `year_to` | 64 MB |
-| `spanish_sonnets` | 4259 sonetos del Diachronic Spanish Sonnet Corpus DISCO 5.0 en dominio público, siglos XV-XX; las estrofas están separadas por líneas en blanco | `author`, `period`, `country`, `gender` | 4 MB |
+| `spanish_literature` | 150 obras de 33 autores de España, de América Latina y de Filipinas, del Siglo de Oro a los años 1920 (Project Gutenberg, dominio público): prosa, poesía, teatro, publicística; un libro de poemas es un solo texto | `author`, `genre`, `country`, `year_from`, `year_to` | 86 MB |
+| `spanish_sonnets` | 4259 sonetos del Diachronic Spanish Sonnet Corpus DISCO 5.0 en dominio público, siglos XV-XX; las estrofas están separadas por líneas en blanco | `author`, `period`, `country`, `gender` | 5 MB |
 
 Ambos conjuntos tienen los filtros de longitud `min_len` y `max_len`. El autor y el país se encuentran por una parte del nombre sin distinguir mayúsculas ni tildes (en los sonetos «gongora» encuentra a Carlos Sigüenza y Góngora); el país de un soneto es el país de nacimiento de su autor. Un filtro que el conjunto no tiene da un error con la lista de los disponibles. Si no se encuentra nada, `warnings` nombra a los autores del conjunto con una palabra de la consulta; `offset` da la página siguiente de la respuesta. Las descripciones de los conjuntos de datos y sus licencias están en las páginas de esTS [Literatura en español](https://sergeyshk.github.io/esTS/es/datasets/spanishliterature/) y [Sonetos en español](https://sergeyshk.github.io/esTS/es/datasets/spanishsonnets/).
 
-Los conjuntos de datos no forman parte del paquete ni de la imagen de Docker. Un conjunto se descarga con `ests-mcp download <dataset>` (varios conjuntos separados por espacios), y el recurso [`ests://datasets`](../resources.md#resources) muestra qué está descargado. Cómo montar los conjuntos de datos en la imagen se describe en [Servidor por HTTP](../installation.md#http).
+Los conjuntos de datos no forman parte del paquete ni de la imagen de Docker. Cómo descargar un conjunto se describe en [Datos](../installation.md#data), y el recurso [`ests://datasets`](../resources.md#resources) muestra qué está descargado. Cómo montar los conjuntos de datos en la imagen se describe en [Servidor por HTTP](../installation.md#http).
 
 Errores: los [comunes a las herramientas](index.md#errors), un conjunto de datos sin descargar, un filtro que el conjunto no tiene y un valor de filtro erróneo: el año inicial posterior al final.
 

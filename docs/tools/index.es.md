@@ -23,7 +23,7 @@ Los saltos de línea importan: una línea del texto es un verso para el grupo [`
 
 ## Respuesta { #response }
 
-Cada respuesta tiene la clave `warnings`: las razones por las que los valores pueden ser inestables o carecer de sentido para este texto: un texto corto, un texto que no está en español, el diccionario sin descargar, una estadística no definida en el texto. El agente debe leerlas antes de sacar conclusiones. Las cifras se redondean a cuatro cifras significativas, un valor no definido es `null`. Las descripciones, las interpretaciones y las advertencias están en inglés; las bandas de las escalas de legibilidad españolas conservan los nombres en español que les dieron sus autores («normal», «algo difícil»).
+Cada respuesta tiene la clave `warnings` (en `visualize`, las últimas líneas del resumen): las razones por las que los valores pueden ser inestables o carecer de sentido para este texto: un texto corto, un texto que no está en español, el diccionario sin descargar, una estadística no definida en el texto. El agente debe leerlas antes de sacar conclusiones. Las cifras se redondean a cuatro cifras significativas, un valor no definido es `null`. Las descripciones, las interpretaciones y las advertencias están en inglés; las bandas de las escalas de legibilidad españolas conservan los nombres en español que les dieron sus autores («normal», «algo difícil»).
 
 ## Errores { #errors }
 

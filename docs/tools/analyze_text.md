@@ -78,7 +78,7 @@ Errors - [those common to the tools](index.md#errors) and:
 | [`syntax`](#syntax) | Syntax by the dependency tree | - |
 | [`unadapted_readability`](#unadapted_readability) | Readability formulas of other languages | - |
 
-How to download the dictionary is described in [Data](../installation.md#data). Without it the `lexical` group does not fail: the metrics that need it are not computed, and a warning names the command that downloads it.
+How to download the dictionary is described in [Data](../installation.md#data).
 
 <div class="metric-card" markdown>
 
@@ -166,7 +166,7 @@ Beyond the metrics of esTS the group gives the number of words `n_words`, the mo
 `lexical` · [LexicalStats](https://sergeyshk.github.io/esTS/stats/lexical_stats/) · frequency dictionary
 { .metric-meta }
 
-Share of words found in the frequency dictionary of Google Books Ngram (Spanish books of 1980-2019), mean frequency (ipm) and its logarithm over all words and over content words, range and dispersion over the years, surprisal and perplexity, shares of words from the 1000-10000 most frequent lemmas, lexical density, the shares of proper nouns and abbreviations. Without the dictionary the group computes only the shares of frequency bands, the lexical density and the shares of proper nouns and abbreviations.
+Share of words found in the frequency dictionary of Google Books Ngram (Spanish books of 1980-2019), mean frequency (ipm) and its logarithm over all words and over content words, range and dispersion over the years, surprisal and perplexity, shares of words from the 1000-10000 most frequent lemmas, lexical density, the shares of proper nouns and abbreviations. Without the dictionary the group computes only the shares of frequency bands, the lexical density and the shares of proper nouns and abbreviations; the other metrics are `null`, and a warning names the command that downloads it.
 
 </div>
 

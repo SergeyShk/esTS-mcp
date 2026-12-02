@@ -26,7 +26,7 @@ EXAMPLE = re.compile(
 )
 TAB = re.compile(r'^=== "(?:Call|Llamada)"$', re.MULTILINE)
 FIELD = re.compile(r"`(\w+)`")
-PARAMETER = re.compile(r"^\| `(\w+)` \| `([\w\[\]]+)` \| (`[^|]+`|-) \|", re.MULTILINE)
+PARAMETER = re.compile(r"^\| `(\w+)` \| `([\w\[\]]+)` \| (`[^|]+`|-) \| (.+) \|$", re.MULTILINE)
 # A page of the navigation of mkdocs.yml and a title of nav_translations
 NAV_PAGE = re.compile(r"^ +- (.+?): ([\w/]+\.md)$", re.MULTILINE)
 NAV_SECTION = re.compile(r"^ +- ([^:\n]+):$", re.MULTILINE)
@@ -62,6 +62,12 @@ def type_label(schema: dict[str, Any]) -> str:
     if option["type"] == "array":
         return f"array[{option['items']['type']}]"
     return str(option["type"])
+
+
+def upper_bounds(schema: dict[str, Any]) -> set[int]:
+    """Largest value of a number parameter and largest length of an array parameter"""
+    (option,) = [item for item in schema.get("anyOf", [schema]) if item.get("type") != "null"]
+    return {option[key] for key in ("maximum", "maxItems") if key in option}
 
 
 def default_text(schema: dict[str, Any]) -> str | None:
@@ -113,7 +119,7 @@ def test_signatures_and_parameters(page, schemas):
         section = next(
             part for part in text.split("\n## ") if part.startswith(("Parameters", "Parámetros"))
         )
-        rows = {param: (kind, default) for param, kind, default in PARAMETER.findall(section)}
+        rows = {param: (kind, default) for param, kind, default, _ in PARAMETER.findall(section)}
         assert rows == {
             param: (
                 type_label(schema),
@@ -121,6 +127,10 @@ def test_signatures_and_parameters(page, schemas):
             )
             for param, schema in properties.items()
         }
+        # The limits are written in the descriptions, with the thousands separators of both languages
+        for param, *_, description in PARAMETER.findall(section):
+            numbers = re.findall(r"\d+", re.sub(r"(\d)[ ,](\d{3})\b", r"\1\2", description))
+            assert upper_bounds(properties[param]) <= set(map(int, numbers)), param
 
 
 def test_tool_pages(schemas):

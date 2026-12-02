@@ -23,7 +23,7 @@ Line breaks matter: a line of the text is a line of verse for the [`verse`](anal
 
 ## Response { #response }
 
-Every response has the `warnings` key - the reasons why values may be unstable or meaningless for this text: a short text, a text not in Spanish, the dictionary not downloaded, a statistic undefined on the text. The agent should read them before drawing conclusions. Numbers are rounded to four significant digits, an undefined value is `null`. Descriptions, readings and warnings are in English; the bands of the Spanish readability scales keep the Spanish names their authors gave them («normal», «algo difícil»).
+Every response has the `warnings` key (in `visualize` - the last lines of the summary) - the reasons why values may be unstable or meaningless for this text: a short text, a text not in Spanish, the dictionary not downloaded, a statistic undefined on the text. The agent should read them before drawing conclusions. Numbers are rounded to four significant digits, an undefined value is `null`. Descriptions, readings and warnings are in English; the bands of the Spanish readability scales keep the Spanish names their authors gave them («normal», «algo difícil»).
 
 ## Errors { #errors }
 

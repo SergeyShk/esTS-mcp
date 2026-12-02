@@ -8,12 +8,12 @@ A search for texts in the esTS datasets: a reference for [`keyness`](keyness.md)
 
 | Dataset | What it contains | Filters | On disk |
 | :------ | :--------------- | :------ | :------ |
-| `spanish_literature` | 150 works by 33 authors of Spain, Latin America and the Philippines, from the Golden Age to the 1920s (Project Gutenberg, public domain): prose, poems, drama, publicism; a book of poems is one text | `author`, `genre`, `country`, `year_from`, `year_to` | 64 MB |
-| `spanish_sonnets` | 4259 sonnets of the Diachronic Spanish Sonnet Corpus DISCO 5.0 in the public domain, 15th-20th centuries; stanzas are separated by blank lines | `author`, `period`, `country`, `gender` | 4 MB |
+| `spanish_literature` | 150 works by 33 authors of Spain, Latin America and the Philippines, from the Golden Age to the 1920s (Project Gutenberg, public domain): prose, poems, drama, publicism; a book of poems is one text | `author`, `genre`, `country`, `year_from`, `year_to` | 86 MB |
+| `spanish_sonnets` | 4259 sonnets of the Diachronic Spanish Sonnet Corpus DISCO 5.0 in the public domain, 15th-20th centuries; stanzas are separated by blank lines | `author`, `period`, `country`, `gender` | 5 MB |
 
 Both datasets have the length filters `min_len` and `max_len`. The author and the country are found by a part of the name regardless of case and accents (in the sonnets «gongora» finds Carlos Sigüenza y Góngora); the country of a sonnet is the country of birth of its author. A filter the dataset does not have gives an error listing the available ones. If nothing is found, `warnings` names the authors of the dataset with a word of the query; `offset` gives the next page of the response. The descriptions of the datasets and their licenses are on the esTS pages [Spanish-language literature](https://sergeyshk.github.io/esTS/datasets/spanishliterature/) and [Spanish sonnets](https://sergeyshk.github.io/esTS/datasets/spanishsonnets/).
 
-The datasets are not part of the package or of the Docker image. A dataset is downloaded by `ests-mcp download <dataset>` (several datasets separated by spaces), and the [`ests://datasets`](../resources.md#resources) resource shows what is downloaded. How to mount datasets into the image is described in [Server over HTTP](../installation.md#http).
+The datasets are not part of the package or of the Docker image. How to download a dataset is described in [Data](../installation.md#data), and the [`ests://datasets`](../resources.md#resources) resource shows what is downloaded. How to mount datasets into the image is described in [Server over HTTP](../installation.md#http).
 
 Errors are the [ones common to the tools](index.md#errors), a dataset not downloaded, a filter the dataset does not have and a wrong filter value: the earliest year later than the latest one.
 

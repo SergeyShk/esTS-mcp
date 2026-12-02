@@ -78,7 +78,7 @@ Errores: los [comunes a las herramientas](index.md#errors) y además:
 | [`syntax`](#syntax) | Sintaxis según el árbol de dependencias | - |
 | [`unadapted_readability`](#unadapted_readability) | Fórmulas de legibilidad de otros idiomas | - |
 
-Cómo descargar el diccionario se describe en [Datos](../installation.md#data). Sin él el grupo `lexical` no falla: las métricas que lo necesitan no se calculan, y una advertencia nombra el comando que lo descarga.
+Cómo descargar el diccionario se describe en [Datos](../installation.md#data).
 
 <div class="metric-card" markdown>
 
@@ -166,7 +166,7 @@ Además de las métricas de esTS el grupo da el número de palabras `n_words`, l
 `lexical` · [LexicalStats](https://sergeyshk.github.io/esTS/es/stats/lexical_stats/) · diccionario de frecuencias
 { .metric-meta }
 
-La proporción de palabras que están en el diccionario de frecuencias de Google Books Ngram (libros en español de 1980-2019), la frecuencia media (ipm) y su logaritmo sobre todas las palabras y sobre las palabras con contenido, el rango y la dispersión por años, la sorpresa y la perplejidad, las proporciones de palabras de los 1000-10000 lemas más frecuentes, la densidad léxica, las proporciones de los nombres propios y de las abreviaturas. Sin el diccionario el grupo calcula solo las proporciones de las bandas de frecuencia, la densidad léxica y las proporciones de los nombres propios y de las abreviaturas.
+La proporción de palabras que están en el diccionario de frecuencias de Google Books Ngram (libros en español de 1980-2019), la frecuencia media (ipm) y su logaritmo sobre todas las palabras y sobre las palabras con contenido, el rango y la dispersión por años, la sorpresa y la perplejidad, las proporciones de palabras de los 1000-10000 lemas más frecuentes, la densidad léxica, las proporciones de los nombres propios y de las abreviaturas. Sin el diccionario el grupo calcula solo las proporciones de las bandas de frecuencia, la densidad léxica y las proporciones de los nombres propios y de las abreviaturas; las demás métricas son `null`, y una advertencia nombra el comando que lo descarga.
 
 </div>
 

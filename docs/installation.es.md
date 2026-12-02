@@ -59,7 +59,7 @@ Un comando lo descarga:
 uvx ests-mcp download
 ```
 
-Una ejecución repetida omite lo ya descargado, `--force` lo descarga de nuevo. Los conjuntos de datos de textos para [`find_texts`](tools/find_texts.md) se descargan con el mismo comando por su nombre, varios separados por espacios: `uvx ests-mcp download spanish_literature spanish_sonnets`; sus tamaños están en la [tabla de los conjuntos de datos](tools/find_texts.md). Sin el diccionario el grupo `lexical` no falla: las métricas que lo necesitan son `null`, y una advertencia del resultado nombra este comando; las proporciones de las bandas de frecuencia, la densidad léxica y las proporciones de los nombres propios y de las abreviaturas se calculan sin él. El recurso [`ests://data`](resources.md#resources) muestra qué está descargado.
+Una ejecución repetida omite lo ya descargado, `--force` lo descarga de nuevo. Los conjuntos de datos de textos para [`find_texts`](tools/find_texts.md) se descargan con el mismo comando por su nombre, varios separados por espacios: `uvx ests-mcp download spanish_literature spanish_sonnets`; sus tamaños están en la [tabla de los conjuntos de datos](tools/find_texts.md). Qué calcula el grupo [`lexical`](tools/analyze_text.md#lexical) sin el diccionario se describe junto al grupo. El recurso [`ests://data`](resources.md#resources) muestra qué está descargado.
 
 Los datos se guardan en el directorio de datos del usuario y sobreviven a las actualizaciones del servidor:
 

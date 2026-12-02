@@ -91,8 +91,8 @@ El comienzo y el retrato del protagonista en el Quijote (A) y en Marianela de Ga
 | :-------- | :--- | :---------- | :---------- |
 | `a` | `array[string]` | `[]` | Textos del primer corpus, hasta 1000 |
 | `b` | `array[string]` | `[]` | Textos del segundo corpus, hasta 1000 |
-| `a_paths` | `array[string]` | `[]` | Rutas absolutas a archivos con textos del primer corpus o [enlaces](find_texts.md) `ests://datasets/...`, junto con `a` o en su lugar; un enlace de consulta da todos sus textos como textos separados del corpus |
-| `b_paths` | `array[string]` | `[]` | Rutas absolutas a archivos con textos del segundo corpus o enlaces `ests://datasets/...`, junto con `b` o en su lugar |
+| `a_paths` | `array[string]` | `[]` | Rutas absolutas a archivos con textos del primer corpus o [enlaces](find_texts.md) `ests://datasets/...`, hasta 1000, junto con `a` o en su lugar; un enlace de consulta da todos sus textos como textos separados del corpus |
+| `b_paths` | `array[string]` | `[]` | Rutas absolutas a archivos con textos del segundo corpus o enlaces `ests://datasets/...`, hasta 1000, junto con `b` o en su lugar |
 | `window` | `integer` | `null` | Tamaño de la ventana en palabras, de 100 a 10 000; sin dar, como mucho 1000 y tal que el texto más corto se divida en al menos dos ventanas |
 | `whole_texts` | `boolean` | `false` | Comparar los textos enteros, sin ventanas; hacen falta al menos dos textos por corpus |
 | `top_n` | `integer` | `15` | Número de rasgos con la mayor diferencia, hasta 200 |
