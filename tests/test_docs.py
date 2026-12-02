@@ -42,7 +42,7 @@ def links(text: str) -> set[str]:
 
 
 def page_id(page: Path) -> str:
-    return str(page.relative_to(DOCS))
+    return page.relative_to(DOCS).as_posix()
 
 
 @pytest.fixture(scope="module")
