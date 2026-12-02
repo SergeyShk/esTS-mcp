@@ -39,7 +39,11 @@ classifiers = [
     "Typing :: Typed",
     "Natural Language :: Spanish",
 ]
-dependencies = []
+dependencies = [
+    "fastmcp>=4,<5",
+    "platformdirs>=4",
+    "pyests>=0.12,<0.13",
+]
 
 [project.urls]
 Homepage = "https://github.com/SergeyShk/esTS-mcp"
