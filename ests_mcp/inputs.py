@@ -52,6 +52,22 @@ CORPUS_MODULES = (
     "ests.corpus.kwic",
 )
 
+VISUALIZER_MODULES = (
+    "matplotlib.backends.backend_agg",
+    "matplotlib.figure",
+    "matplotlib.pyplot",
+    "anyts.visualizers.sentences",
+    "ests.corpus",
+    "ests.corpus.dispersion",
+    "ests.visualizers",
+    "ests.visualizers.corpus",
+    "ests.visualizers.fingerprinting",
+    "ests.visualizers.sentences",
+    "ests.visualizers.verse",
+    "ests.visualizers.vocabulary",
+    "ests.visualizers.zipf",
+)
+
 _import_lock = threading.Lock()
 _imported: set[tuple[str, ...]] = set()
 _files_restricted = False
@@ -73,6 +89,12 @@ def load_corpus() -> None:
     """Importing esTS and the corpus modules of esTS once per process, under the same lock"""
     load_modules(ESTS_MODULES)
     load_modules(CORPUS_MODULES)
+
+
+def load_visualizers() -> None:
+    """Importing esTS and the visualizers of esTS once per process, under the same lock"""
+    load_modules(ESTS_MODULES)
+    load_modules(VISUALIZER_MODULES)
 
 
 def load_modules(modules: tuple[str, ...]) -> None:
