@@ -35,14 +35,15 @@ def test_load_ests_concurrent(monkeypatch):
 
 
 def test_load_ests_modules():
-    """After load_ests and load_corpus the tools import no modules of esTS and anyTS outside the lock"""
+    """After load_ests, load_corpus and load_visualizers the tools import no modules of esTS, anyTS and matplotlib outside the lock"""
     code = (
         "import sys\n"
         "from ests_mcp.compare import compare_texts, keyness\n"
         "from ests_mcp.corpus import collocations, dispersion, kwic\n"
         "from ests_mcp.groups import GROUPS\n"
-        "from ests_mcp.inputs import load_corpus, load_ests\n"
+        "from ests_mcp.inputs import load_corpus, load_ests, load_visualizers\n"
         "from ests_mcp.tools import analyze_text\n"
+        "from ests_mcp.visualize import PLOTS, visualize\n"
         "load_ests()\n"
         "before = set(sys.modules)\n"
         "text = open(sys.argv[1], encoding='utf-8').read()\n"
@@ -57,12 +58,18 @@ def test_load_ests_modules():
         "compare_texts([text] * 2, [text] * 2, window=100)\n"
         "new = set(sys.modules) - before\n"
         "print(sorted(name for name in new if name.startswith(('ests.', 'anyts.'))))\n"
+        "load_visualizers()\n"
+        "before = set(sys.modules)\n"
+        "for chart in PLOTS:\n"
+        "    visualize(chart, text, words=['semilla'])\n"
+        "new = set(sys.modules) - before\n"
+        "print(sorted(name for name in new if name.startswith(('ests.', 'anyts.', 'matplotlib'))))\n"
     )
     semillas = Path(__file__).parent / "data" / "semillas.txt"
     run = subprocess.run(
         [sys.executable, "-c", code, str(semillas)], capture_output=True, text=True, check=True
     )
-    assert run.stdout.split() == ["[]", "[]"]
+    assert run.stdout.split() == ["[]", "[]", "[]"]
 
 
 @pytest.mark.parametrize(

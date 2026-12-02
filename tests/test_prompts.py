@@ -1,0 +1,93 @@
+import pytest
+
+from ests_mcp.prompts import (
+    COMPARE_FROM_CONVERSATION,
+    COMPARE_ONE_FROM_CONVERSATION,
+    FROM_CONVERSATION,
+    READ_WARNINGS,
+    TRUNCATED,
+    compare_review,
+    officialese_review,
+    readability_review,
+    verse_review,
+)
+
+TEXT = "El perro come carne."
+TEXT_PROMPTS = [readability_review, officialese_review, verse_review]
+
+
+@pytest.mark.parametrize(
+    ("prompt", "calls"),
+    [
+        (readability_review, ["analyze_text with the groups basic, readability and syntax"]),
+        (officialese_review, ["analyze_text with the groups style and syntax", "kwic"]),
+        (verse_review, ["analyze_text with the groups verse and phon", "seseo: true"]),
+    ],
+)
+def test_text_prompts(prompt, calls):
+    message = prompt(TEXT)
+    assert message.endswith(f"Text:\n\n{TEXT}")
+    assert READ_WARNINGS in message
+    for call in calls:
+        assert call in message
+
+
+def test_compare_review():
+    message = compare_review("El primer texto.", "El segundo texto.")
+    assert "compare_texts with a = [text A] and b = [text B]: the window size is chosen" in message
+    assert "keyness with the text A and reference = the text B" in message
+    assert "fewer than two windows (a text of fewer than 200 words)" in message
+    assert message.endswith("Text A:\n\nEl primer texto.\n\nText B:\n\nEl segundo texto.")
+
+
+@pytest.mark.parametrize("prompt", TEXT_PROMPTS)
+def test_text_from_conversation(prompt):
+    """Without a text the prompt takes it from the conversation: Claude Code splits the arguments by spaces"""
+    assert prompt().endswith(FROM_CONVERSATION)
+    assert prompt("  ") == prompt()
+    assert "Text:" not in prompt()
+
+
+@pytest.mark.parametrize("prompt", TEXT_PROMPTS)
+def test_truncated_argument(prompt):
+    """Claude Code splits the arguments by spaces: of a text in quotes the first word comes"""
+    message = prompt(' "Mi ')
+    assert message.endswith(TRUNCATED.format(arguments='"Mi', from_conversation=FROM_CONVERSATION))
+    assert "Text:" not in message
+
+
+@pytest.mark.parametrize(
+    ("arguments", "truncated"),
+    [((), None), (('"texto', 'A"'), '"texto, A"')],
+    ids=["empty", "truncated"],
+)
+def test_compare_from_conversation(arguments, truncated):
+    """Without whole texts the comparison takes both texts from the conversation; a word counts as cut"""
+    message = compare_review(*arguments)
+    if truncated is None:
+        assert message.endswith(COMPARE_FROM_CONVERSATION)
+    else:
+        assert message.endswith(
+            TRUNCATED.format(arguments=truncated, from_conversation=COMPARE_FROM_CONVERSATION)
+        )
+    assert "Text A:" not in message
+
+
+@pytest.mark.parametrize(
+    ("arguments", "given", "missing", "truncated"),
+    [
+        (("El primer texto.",), "A", "B", None),
+        (("", "El segundo texto."), "B", "A", None),
+        (('"texto', "El segundo texto."), "B", "A", '"texto'),
+    ],
+    ids=["a", "b", "truncated-a"],
+)
+def test_compare_one_text(arguments, given, missing, truncated):
+    """A whole argument is a text of the comparison, and only the missing one comes from the conversation"""
+    message = compare_review(*arguments)
+    instruction = COMPARE_ONE_FROM_CONVERSATION.format(label=missing)
+    if truncated is not None:
+        instruction = TRUNCATED.format(arguments=truncated, from_conversation=instruction)
+    text = next(argument for argument in arguments if len(argument.split()) > 1)
+    assert message.endswith(f"{instruction}\n\nText {given}:\n\n{text}")
+    assert f"Text {missing}:" not in message

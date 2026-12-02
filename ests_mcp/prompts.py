@@ -1,0 +1,134 @@
+READ_WARNINGS = (
+    "First read the warnings in the responses of the tools: they say when the values are "
+    "unstable or not computed (a short text, a dictionary not downloaded). Draw no conclusions "
+    "from the values the warnings put in doubt, and say so."
+)
+FROM_CONVERSATION = (
+    "The text to review is in the previous messages of the conversation: a pasted text or an "
+    "attached file. If there is no text there, ask the user to send it and call no tools."
+)
+COMPARE_FROM_CONVERSATION = (
+    "The texts A and B are in the previous messages of the conversation: the first text is A, "
+    "the second is B. If there are not two texts there, ask the user to send them and call no "
+    "tools."
+)
+COMPARE_ONE_FROM_CONVERSATION = (
+    "The text {label} is in the previous messages of the conversation: a pasted text or an "
+    "attached file. If it is not there, ask the user to send it and call no tools."
+)
+TRUNCATED = (
+    "The argument of the prompt came incomplete ({arguments}): a client such as Claude Code "
+    "may cut it at the first space. {from_conversation} Tell the user that a long text should "
+    "be pasted as a message and the prompt called without arguments."
+)
+
+
+def is_text(argument: str) -> bool:
+    """Whether an argument of a prompt is a text: one word is an argument the client cut"""
+    return len(argument.split()) > 1
+
+
+def source(text: str) -> str:
+    """
+    End of a prompt: the text passed or the instruction to take it from the conversation
+
+    Description:
+        An empty argument means the text is already in the conversation, an
+        argument of one word - that the client cut the text; in both cases the
+        model takes the text from the conversation, and for a cut argument it
+        also tells how to call the prompt
+
+    Arguments:
+        text (str): Text from the argument of the prompt
+
+    Returns:
+        str: Text under a heading or the instruction to take it from the conversation
+
+    Example:
+        >>> source("El perro come carne.")
+        'Text:\\n\\nEl perro come carne.'
+        >>> source(" ") == FROM_CONVERSATION
+        True
+        >>> source('"El').startswith('The argument of the prompt came incomplete ("El)')
+        True
+    """
+    if is_text(text):
+        return f"Text:\n\n{text}"
+    if not text.strip():
+        return FROM_CONVERSATION
+    return TRUNCATED.format(arguments=text.strip(), from_conversation=FROM_CONVERSATION)
+
+
+def readability_review(text: str = "") -> str:
+    """Assess for which reader a text is written and suggest how to simplify it.
+
+    :param text: Text in Spanish; not given - the text from the previous messages of the conversation
+    """
+    return f"""Assess the readability of the text.
+
+1. Call analyze_text with the groups basic, readability and syntax.
+2. {READ_WARNINGS}
+3. By the consensus grade and its interpretation name the school stage and the age of the reader. If the grade formulas and the reading ease disagree markedly, say so. The scales are in the resource ests://scales/readability.
+4. Explain what makes the text hard: the length of the sentences, long words and words of many syllables, the dependency distance and the depth of the tree, subordinate, participial and gerund clauses. Rely on the values, not on an impression.
+5. Suggest specific edits with quotations from the text: which sentences to split, which words to replace.
+
+{source(text)}"""
+
+
+def officialese_review(text: str = "") -> str:
+    """Find the administrative style in a text and suggest plain replacements.
+
+    :param text: Text in Spanish; not given - the text from the previous messages of the conversation
+    """
+    return f"""Check the text for the administrative style (lenguaje administrativo).
+
+1. Call analyze_text with the groups style and syntax.
+2. {READ_WARNINGS}
+3. Assess the markers of the administrative style: verbal nouns (words with the same suffixes that do not come from verbs - canción, pimiento, paisaje, verdura - sort out), compound prepositions, parenthetical expressions and clichés (style), split predicates, chains of de, the passive and the impersonal se, participial and gerund clauses and the ratio of nouns to verbs (syntax).
+4. Give examples: the words and phrases of the markers of style are in their found, the constructions of syntax find in the text; to show all the occurrences of a word in context, call kwic.
+5. For every example suggest a plain replacement: «realizar una revisión» - «revisar», «en el marco de» - «en», «proceder a la firma» - «firmar».
+
+{source(text)}"""
+
+
+def verse_review(text: str = "") -> str:
+    """Review a poem: meter, rhyme, line endings and sound patterns.
+
+    :param text: Text in Spanish; not given - the text from the previous messages of the conversation
+    """
+    return f"""Review the poem.
+
+1. Call analyze_text with the groups verse and phon; if the poet rhymes with seseo (a poet of Latin America, the Canary Islands or Andalusia), pass seseo: true.
+2. {READ_WARNINGS}
+3. Name the meter and its metrical syllables, assess the lines of another length and the lines without the stresses of the meter; if the meter is not determined, suggest what verse it is (a silva, a polymetric poem, free verse).
+4. Describe the rhyme by the schemes of the stanzas and the strophes: consonante or asonante, the form of the poem; and the line endings: aguda, llana, esdrújula.
+5. Assess the sound patterns by the indices of alliteration and assonance of the group phon (repeated sounds, not the rhyme) and quote the lines where they are heard.
+
+{source(text)}"""
+
+
+def compare_review(text_a: str = "", text_b: str = "") -> str:
+    """Compare two texts by style and vocabulary.
+
+    :param text_a: First text (A); not given - the text from the previous messages of the conversation
+    :param text_b: Second text (B); not given - the text from the previous messages of the conversation
+    """
+    given = {label: text for label, text in (("A", text_a), ("B", text_b)) if is_text(text)}
+    cut = [text.strip() for text in (text_a, text_b) if text.strip() and not is_text(text)]
+    if len(given) == 1:
+        missing = COMPARE_ONE_FROM_CONVERSATION.format(label="B" if "A" in given else "A")
+    else:
+        missing = "" if given else COMPARE_FROM_CONVERSATION
+    if cut:
+        missing = TRUNCATED.format(arguments=", ".join(cut), from_conversation=missing)
+    texts = "\n\n".join(
+        [missing] * bool(missing) + [f"Text {label}:\n\n{text}" for label, text in given.items()]
+    )
+    return f"""Compare the two texts by style and vocabulary.
+
+1. Call compare_texts with a = [text A] and b = [text B]: the window size is chosen by the length of the texts. If compare_texts answers that there are fewer than two windows (a text of fewer than 200 words), compare the results of analyze_text for both texts.
+2. Call keyness with the text A and reference = the text B, then with positive = false: these are the words more and less frequent in A than in B.
+3. {READ_WARNINGS} With one text per corpus the differences may be features of the text, not of the author or the genre.
+4. Describe the main differences by the features with the largest absolute Cliff's delta and by the keywords, with quotations from both texts.
+
+{texts}"""
