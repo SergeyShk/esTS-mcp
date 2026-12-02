@@ -1059,7 +1059,7 @@ wheels = [
 
 [[package]]
 name = "ests-mcp"
-version = "0.1.0.dev7"
+version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastmcp" },
