@@ -45,7 +45,7 @@ El grupo `lexical` y `keyness` frente a la lengua necesitan el diccionario de fr
 uvx ests-mcp download
 ```
 
-Los conjuntos de datos de esTS para `find_texts` se descargan con el mismo comando por su nombre: `uvx ests-mcp download spanish_sonnets` (4 MB en disco) o `spanish_literature` (64 MB).
+Los conjuntos de datos de esTS para `find_texts` se descargan con el mismo comando por su nombre: `uvx ests-mcp download spanish_sonnets` (5 MB en disco) o `spanish_literature` (86 MB).
 
 El plugin de Claude Code instala el servidor junto con la [skill](https://sergeyshk.github.io/esTS-mcp/es/installation/#skill) que indica al agente cómo usarlo:
 

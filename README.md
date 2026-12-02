@@ -45,7 +45,7 @@ The `lexical` group and `keyness` against the language need the frequency dictio
 uvx ests-mcp download
 ```
 
-The esTS datasets for `find_texts` are downloaded by the same command by name: `uvx ests-mcp download spanish_sonnets` (4 MB on disk) or `spanish_literature` (64 MB).
+The esTS datasets for `find_texts` are downloaded by the same command by name: `uvx ests-mcp download spanish_sonnets` (5 MB on disk) or `spanish_literature` (86 MB).
 
 The Claude Code plugin installs the server together with the [skill](https://sergeyshk.github.io/esTS-mcp/installation/#skill) that tells the agent how to use it:
 
