@@ -1031,7 +1031,10 @@
 <p>Los argumentos de los prompts son opcionales: sin ellos un prompt toma el texto de los mensajes anteriores de la conversación. Es la vía en Claude Code, ya que Claude Code divide los argumentos de un comando por los espacios y un texto largo no puede pasarse como argumento. Pegue el texto como un mensaje o adjunte un archivo con <code>@</code> y luego llame al prompt sin argumentos:</p>
 <div class="highlight"><pre><span></span><code>/mcp__ests__readability_review
 </code></pre></div>
-<p>Para una comparación pegue ambos textos, primero el texto A. Si un texto se pasa como argumento completo (como ocurre en los clientes con un formulario de argumentos), el prompt lo compara y toma el texto que falta de la conversación. Si aun así se pasa un texto como argumento y llega una sola palabra, el prompt lo considera cortado: el modelo toma el texto de la conversación o pide pegarlo como un mensaje. Otros clientes muestran los prompts MCP a su manera.</p>
+<p>Un texto en un archivo o en un conjunto de datos se pasa con una sola palabra: una ruta absoluta al archivo o un <a href="../tools/find_texts/">enlace</a> <code>ests://datasets/...</code>. El modelo lo pasa entonces a las herramientas en <code>path</code>, y el texto no pasa por la conversación:</p>
+<div class="highlight"><pre><span></span><code>/mcp__ests__readability_review ~/cartas/carta.txt
+</code></pre></div>
+<p>Para una comparación pegue ambos textos, primero el texto A. Si un texto se pasa como argumento completo (como ocurre en los clientes con un formulario de argumentos), el prompt lo compara y toma el texto que falta de la conversación. Si aun así se pasa un texto como argumento y llega una sola palabra que no es una ruta, el prompt lo considera cortado: el modelo toma el texto de la conversación o pide pegarlo como un mensaje. Otros clientes muestran los prompts MCP a su manera.</p>
 
 
 

@@ -1007,7 +1007,7 @@
 <tr>
 <td style="text-align: left;"><code>sentence_lengths</code></td>
 <td style="text-align: left;">Sentence lengths in order with a moving average and the distribution</td>
-<td style="text-align: left;">The number of sentences, the mean, smallest and greatest length; the moving average window is 2 % of the sentences, at least 10, there is no line for a text shorter than the window</td>
+<td style="text-align: left;">The number of sentences, the mean and median length, its standard deviation, the smallest and greatest length; the moving average window is 2 % of the sentences, at least 10, there is no line for a text shorter than the window</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>dispersion</code></td>
@@ -1029,7 +1029,7 @@
 <p>The numbers of the summary are the same as in the <a href="../analyze_text/#diversity"><code>diversity</code></a> and <a href="../analyze_text/#verse"><code>verse</code></a> groups of <code>analyze_text</code>, with the same descriptions and the warning about a too short text; <code>dispersion</code> adds the warnings of the <code>dispersion</code> tool. The <code>words</code> for <code>dispersion</code> are compared as lemmas, as in the <code>dispersion</code> tool. No chart needs downloaded data.</p>
 <p>Errors are the <a href="../#errors">ones common to the tools</a>, a text without words and <code>dispersion</code> without <code>words</code>.</p>
 <p><img alt="Sentence lengths in the first chapter of Don Quijote" src="../../img/visualize-sentence-lengths.png" /></p>
-<p>The summary of this chart: «Sentences: 37; words per sentence - mean 50.76, smallest 4, largest 125; the line is the moving average over 10 sentences».</p>
+<p>The summary of this chart: «Sentences: 37; words per sentence - mean 50.76, median 42, standard deviation 27.51, smallest 4, largest 125; the line is the moving average over 10 sentences».</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

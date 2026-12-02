@@ -992,7 +992,7 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>spanish_literature</code></td>
-<td style="text-align: left;">150 works by 33 authors of Spain, Latin America and the Philippines, from the Golden Age to the 1920s (Project Gutenberg, public domain): prose, poems, drama, publicism; a book of poems is one text</td>
+<td style="text-align: left;">150 works by 33 authors of Spain, Latin America and the Philippines, from the Golden Age to the 1920s (Project Gutenberg, public domain): prose, poems, drama, publicism; a book of poems is one text; the lines of prose, drama and publicism are wrapped inside paragraphs separated by blank lines</td>
 <td style="text-align: left;"><code>author</code>, <code>genre</code>, <code>country</code>, <code>year_from</code>, <code>year_to</code></td>
 <td style="text-align: left;">86 MB</td>
 </tr>
@@ -1004,7 +1004,7 @@
 </tr>
 </tbody>
 </table>
-<p>Both datasets have the length filters <code>min_len</code> and <code>max_len</code>. The author and the country are found by a part of the name regardless of case and accents (in the sonnets «gongora» finds Carlos Sigüenza y Góngora); the country of a sonnet is the country of birth of its author. A filter the dataset does not have gives an error listing the available ones. If nothing is found, <code>warnings</code> names the authors of the dataset with a word of the query; <code>offset</code> gives the next page of the response. The descriptions of the datasets and their licenses are on the esTS pages <a href="https://sergeyshk.github.io/esTS/datasets/spanishliterature/">Spanish-language literature</a> and <a href="https://sergeyshk.github.io/esTS/datasets/spanishsonnets/">Spanish sonnets</a>.</p>
+<p>Both datasets have the length filters <code>min_len</code> and <code>max_len</code>. The author and the country are found by a part of the name regardless of case and accents (in the sonnets «gongora» finds Carlos Sigüenza y Góngora); the country of a sonnet is the country of birth of its author. A filter the dataset does not have gives an error listing the available ones. If nothing is found, <code>warnings</code> names the authors of the dataset with the words of the query, and for a country that matches nothing the countries of the dataset. For prose, drama and publicism <code>warnings</code> reminds that the paragraphs of the <a href="../analyze_text/#cohesion"><code>cohesion</code></a> group need <code>blank_lines=true</code>. <code>offset</code> gives the next page of the response. The descriptions of the datasets and their licenses are on the esTS pages <a href="https://sergeyshk.github.io/esTS/datasets/spanishliterature/">Spanish-language literature</a> and <a href="https://sergeyshk.github.io/esTS/datasets/spanishsonnets/">Spanish sonnets</a>.</p>
 <p>The datasets are not part of the package or of the Docker image. How to download a dataset is described in <a href="../../installation/#data">Data</a>, and the <a href="../../resources/#resources"><code>ests://datasets</code></a> resource shows what is downloaded. How to mount datasets into the image is described in <a href="../../installation/#http">Server over HTTP</a>.</p>
 <p>Errors are the <a href="../#errors">ones common to the tools</a>, a dataset not downloaded, a filter the dataset does not have and a wrong filter value: the earliest year later than the latest one.</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
@@ -1135,7 +1135,7 @@
 <tr>
 <td style="text-align: left;"><code>warnings</code></td>
 <td style="text-align: left;"><code>array[string]</code></td>
-<td style="text-align: left;">Hints if nothing is found and how many texts are left beyond the page</td>
+<td style="text-align: left;">Hints if nothing is found, how many texts are left beyond the page, the wrapped lines of prose, drama and publicism</td>
 </tr>
 </tbody>
 </table>

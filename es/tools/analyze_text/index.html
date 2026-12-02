@@ -1259,7 +1259,8 @@
 <p>Errores: los <a href="../#errors">comunes a las herramientas</a> y además:</p>
 <ul>
 <li>el texto no tiene palabras para el grupo <code>basic</code>, <code>diversity</code>, <code>morph</code>, <code>phon</code>, <code>cohesion</code>, <code>style</code> o <code>syntax</code>; los grupos <code>readability</code>, <code>lexical</code>, <code>verse</code> y <code>unadapted_readability</code> de un texto así quedan vacíos, y una advertencia dice por qué;</li>
-<li><code>per_text</code> sin un enlace de consulta en <code>path</code>, una estadística de <code>per_text</code> que no es «grupo.clave» o que ningún texto tiene.</li>
+<li>un <code>groups</code> vacío sin <code>per_text</code>;</li>
+<li><code>per_text</code> sin un enlace de consulta en <code>path</code>, una estadística de <code>per_text</code> que no es «grupo.clave» o que ningún texto tiene (las distribuciones del grupo <code>basic</code> necesitan <code>distributions=true</code>).</li>
 </ul>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Llamada</label><label for="__tabbed_1_2">Resultado</label></div>
 <div class="tabbed-content">
