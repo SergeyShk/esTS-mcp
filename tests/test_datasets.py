@@ -7,6 +7,8 @@ from ests_mcp.compare import compare_texts, keyness
 from ests_mcp.datasets import (
     DATASETS,
     FILTERS,
+    WRAPPED_LINES,
+    author_hint,
     dataset_filters,
     datasets_status,
     find_texts,
@@ -38,7 +40,10 @@ def test_find_texts(literature):
         "n_chars": len(read_file(first["path"])),
     }
     assert result["query_chars"] == len(read_file(result["query"])) - 2 * (result["n_found"] - 1)
-    assert result["warnings"] == ["Texts found: 2, shown 1-1; offset=1 gives the next ones"]
+    assert result["warnings"] == [
+        "Texts found: 2, shown 1-1; offset=1 gives the next ones",
+        WRAPPED_LINES,
+    ]
 
 
 def test_find_sonnets(sonnets):
@@ -106,7 +111,9 @@ def test_link_errors(literature, uri, message):
 
 def test_not_downloaded(data_dir):
     with pytest.raises(
-        ToolError, match=r"^The dataset spanish_sonnets is not downloaded: .* download"
+        ToolError,
+        match=r"^The dataset spanish_sonnets is not downloaded\. The command ests-mcp download "
+        r"spanish_sonnets \(uvx ests-mcp download spanish_sonnets when",
     ):
         find_texts("spanish_sonnets", author="Darío")
     with pytest.raises(ToolError, match=r"^The dataset spanish_literature is not downloaded"):
@@ -143,7 +150,7 @@ def test_datasets_status(literature):
     assert "| spanish_literature | 150 works" in text
     assert "| author, genre, country, year_from, year_to, min_len, max_len | downloaded |" in text
     assert text.count("| not downloaded |") == len(DATASETS) - 1
-    assert "`ests-mcp download <dataset>`" in text
+    assert "The command ests-mcp download <dataset> (uvx ests-mcp download <dataset> when" in text
 
 
 def test_query_limit(literature, monkeypatch):
@@ -168,23 +175,67 @@ def test_offset(literature):
     """offset turns the pages of the texts found, the warning says how many are left"""
     result = find_texts("spanish_literature", genre="prose", limit=2, offset=1)
     assert [item["title"] for item in result["texts"]] == ["Texto 2", "Texto 3"]
-    assert result["warnings"] == ["Texts found: 4, shown 2-3; offset=3 gives the next ones"]
-    assert find_texts("spanish_literature", genre="prose", offset=3)["warnings"] == []
+    assert result["warnings"] == [
+        "Texts found: 4, shown 2-3; offset=3 gives the next ones",
+        WRAPPED_LINES,
+    ]
+    assert find_texts("spanish_literature", genre="prose", offset=3)["warnings"] == [WRAPPED_LINES]
     result = find_texts("spanish_literature", genre="prose", offset=10)
     assert result["texts"] == []
-    assert result["warnings"] == ["Texts found: 4, and offset=10 skips them all"]
+    assert result["warnings"] == ["Texts found: 4, and offset=10 skips them all", WRAPPED_LINES]
 
 
 def test_empty_hints(literature):
-    """An empty result names the authors of the dataset with a word of the author of the query"""
+    """An empty result names the authors of the dataset with the words of the author of the query"""
     result = find_texts("spanish_literature", author="Emilia Pardo", genre="poems")
     assert result["n_found"] == 0
     assert result["warnings"] == [
-        "Authors of the dataset spanish_literature with a word of «Emilia Pardo»: Emilia Pardo "
-        "Bazán"
+        "Authors of the dataset spanish_literature with the words of «Emilia Pardo»: Emilia "
+        "Pardo Bazán"
     ]
-    assert find_texts("spanish_literature", author="Shakespeare")["warnings"] == []
+    assert find_texts("spanish_literature", author="Shakespeare")["warnings"] == [
+        "No author of the dataset spanish_literature has a word of «Shakespeare»"
+    ]
     assert find_texts("spanish_literature", genre="drama")["warnings"] == []
+
+
+@pytest.mark.parametrize(
+    ("author", "hint"),
+    [
+        ("Sor Juana", "Authors of the dataset spanish_sonnets with the words of «Sor Juana»"),
+        (
+            "Lope de Vega",
+            "No author of the dataset spanish_sonnets has a word of «Lope de Vega»",
+        ),
+        (
+            "Juana Darío",
+            "No author of the dataset spanish_sonnets has all the words of «Juana Darío»; with "
+            "some of them",
+        ),
+    ],
+    ids=["all", "none", "some"],
+)
+def test_author_hint(sonnets, author, hint):
+    """The words of the query are whole words of the names: «sor» is not in «Osorio»"""
+    assert author_hint("spanish_sonnets", author).startswith(hint)
+
+
+def test_author_hint_limit(sonnets, monkeypatch):
+    monkeypatch.setattr("ests_mcp.datasets.HINT_AUTHORS", 1)
+    assert author_hint("spanish_sonnets", "Rubén Sor") == (
+        "No author of the dataset spanish_sonnets has all the words of «Rubén Sor»; with some "
+        "of them: Rubén Darío and 1 more"
+    )
+
+
+def test_country_hint(literature):
+    """A country that matches nothing gives the countries of the dataset: they are in Spanish"""
+    result = find_texts("spanish_literature", country="Spain")
+    assert result["warnings"] == [
+        "No country of the dataset spanish_literature matches «Spain»; the countries are in "
+        "Spanish: España, Nicaragua"
+    ]
+    assert find_texts("spanish_literature", country="España", genre="drama")["warnings"] == []
 
 
 def test_text_parts(literature, monkeypatch):
@@ -204,6 +255,8 @@ def test_text_parts(literature, monkeypatch):
     assert source.link == f"{link}?part=2"
     with pytest.raises(ToolError, match=rf"has {len(pieces)} parts, not 99$"):
         read_file(f"{link}?part=99")
+    with pytest.raises(ToolError, match=r"spanish_literature/0\?part=2 has 1 part, not 2$"):
+        read_file("ests://datasets/spanish_literature/0?part=2")
     with pytest.raises(ToolError, match=r"the parameter part .* is not an integer: 'x'$"):
         read_file(f"{link}?part=x")
     with pytest.raises(ToolError, match=r"has the parameter part only$"):
@@ -224,6 +277,9 @@ def test_read_only_data_dir(data_dir, monkeypatch):
     monkeypatch.setattr("ests_mcp.datasets.is_writable", lambda path: False)
     with pytest.raises(ToolError, match=r"is read-only\. For a Docker image .* -v <dir>/texts:"):
         find_texts("spanish_sonnets")
+    text = datasets_status()
+    assert "uvx ests-mcp download <dataset>) and mounted as a directory: -v <dir>/texts:" in text
+    assert "The command" not in text
 
 
 def test_is_writable(tmp_path):

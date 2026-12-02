@@ -9,7 +9,8 @@ Mide un texto con las estadísticas de esTS por grupos: solo se calculan los gru
 Errores: los [comunes a las herramientas](index.md#errors) y además:
 
 - el texto no tiene palabras para el grupo `basic`, `diversity`, `morph`, `phon`, `cohesion`, `style` o `syntax`; los grupos `readability`, `lexical`, `verse` y `unadapted_readability` de un texto así quedan vacíos, y una advertencia dice por qué;
-- `per_text` sin un enlace de consulta en `path`, una estadística de `per_text` que no es «grupo.clave» o que ningún texto tiene.
+- un `groups` vacío sin `per_text`;
+- `per_text` sin un enlace de consulta en `path`, una estadística de `per_text` que no es «grupo.clave» o que ningún texto tiene (las distribuciones del grupo `basic` necesitan `distributions=true`).
 
 === "Llamada"
 

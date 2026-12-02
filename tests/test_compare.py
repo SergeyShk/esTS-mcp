@@ -44,7 +44,10 @@ def test_keyness_dictionary(dicts):
     )
     assert result["keywords"] == rows(expected)
     assert result["keywords"][0]["word"] == "gato"
-    assert result["warnings"] == []
+    assert result["warnings"] == [
+        "Keywords with p_value of 0.05 or more: el, a - their difference from the reference can "
+        "be chance; a longer text gives more reliable keywords"
+    ]
 
 
 def test_keyness_without_dictionary(data_dir):
@@ -224,21 +227,31 @@ def test_compare_texts_single_texts(semillas):
 def test_compare_texts_lost_rests(semillas):
     """The rests of the texts shorter than a window are not compared: the response says how many words"""
     result = compare_texts([semillas], [POEM] * 2, window=125)
-    assert [item for item in result["warnings"] if item.startswith("The rests")] == [
-        "The rests of the texts of corpus B shorter than a window of 125 words are left out of "
-        "the comparison: 218 of 468 words; a smaller window loses less text"
+    assert [item for item in result["warnings"] if item.startswith("The words")] == [
+        "The words of corpus B in the rests of the texts shorter than a window of 125 words are "
+        "left out of the comparison: 218 of 468 words; a smaller window loses less text"
     ]
     auto = compare_texts([semillas], [POEM])
-    assert not any(item.startswith("The rests") for item in auto["warnings"])
+    assert not any(item.startswith("The words") for item in auto["warnings"])
+
+
+def test_compare_texts_lost_words(semillas):
+    """The loss is counted over the whole corpus: the texts shorter than a window too"""
+    warnings = compare_texts([semillas, REDONDILLAS], [POEM], window=100)["warnings"]
+    assert next(item for item in warnings if item.startswith("The words")) == (
+        "The words of corpus A in the rests of the texts and the texts shorter than a window of "
+        "100 words are left out of the comparison: 91 of 291 words; a window below 100 words is "
+        "not allowed, whole_texts=true compares the whole texts"
+    )
 
 
 def test_compare_texts_min_window(semillas):
     """With the smallest window there is no advice to decrease it"""
     warnings = compare_texts([semillas], [POEM], window=100)["warnings"]
-    assert [item for item in warnings if item.startswith("The rests")] == [
-        f"The rests of the texts of corpus {label} shorter than a window of 100 words are left "
-        f"out of the comparison: {lost} of {total} words; a window below 100 words is not "
-        "allowed, whole_texts=true compares the whole texts"
+    assert [item for item in warnings if item.startswith("The words")] == [
+        f"The words of corpus {label} in the rests of the texts shorter than a window of 100 "
+        f"words are left out of the comparison: {lost} of {total} words; a window below 100 "
+        "words is not allowed, whole_texts=true compares the whole texts"
         for label, lost, total in (("A", 52, 252), ("B", 34, 234))
     ]
     significance = next(item for item in warnings if item.startswith("No difference"))

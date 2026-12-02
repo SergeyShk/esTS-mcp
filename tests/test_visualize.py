@@ -56,8 +56,8 @@ def test_summaries(semillas):
         in unpack(visualize("fingerprinting", semillas))[2]
     )
     assert unpack(visualize("sentence_lengths", semillas))[2] == (
-        "Sentences: 34; words per sentence - mean 7.412, smallest 4, largest 11; the line is "
-        "the moving average over 10 sentences"
+        "Sentences: 34; words per sentence - mean 7.412, median 7, standard deviation 1.682, "
+        "smallest 4, largest 11; the line is the moving average over 10 sentences"
     )
 
 
@@ -124,7 +124,10 @@ def test_sentence_window(semillas):
 def test_sentence_window_short():
     """A text shorter than the window has no line of the moving average, and the summary says nothing of it"""
     _, _, summary = unpack(visualize("sentence_lengths", "El gato duerme. El perro ladra."))
-    assert summary == ("Sentences: 2; words per sentence - mean 3, smallest 3, largest 3")
+    assert summary == (
+        "Sentences: 2; words per sentence - mean 3, median 3, standard deviation 0, smallest 3, "
+        "largest 3"
+    )
 
 
 def test_rhythm_prose(semillas):

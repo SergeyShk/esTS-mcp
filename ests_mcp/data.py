@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .settings import Settings
+from .settings import DEFAULT_DATA_DIR, Settings
 
 if TYPE_CHECKING:
     from ests.datasets import FreqDict
@@ -21,6 +21,36 @@ def freq_dict() -> "FreqDict":
     return FreqDict(dicts_dir())
 
 
+def download_hint(what: str, target: str = "") -> str:
+    """
+    Sentence with the command that downloads data to the data directory of the server
+
+    Description:
+        A data directory set by the variable ESTS_DATA_DIR is named with the
+        variable: the command run in a terminal without it downloads to the
+        default directory, where the server does not look
+
+    Arguments:
+        what (str): What is downloaded: «it», «the dictionaries», «a dataset»
+        target (str): Argument of the command: a dataset; empty - the dictionaries
+
+    Returns:
+        str: Sentence without the final period
+    """
+    command = f"ests-mcp download {target}".rstrip()
+    data_dir = Settings.from_env().data_dir
+    hint = (
+        f"The command {command} (uvx {command} when the server runs through uvx) downloads "
+        f"{what} to the directory {data_dir}"
+    )
+    if data_dir != DEFAULT_DATA_DIR:
+        hint += (
+            f"; run it with the variable ESTS_DATA_DIR={data_dir}, as the server runs, "
+            f"otherwise it downloads to {DEFAULT_DATA_DIR}"
+        )
+    return hint
+
+
 def missing_warning(title: str, consequence: str) -> str:
     """
     Warning about a dictionary that is not downloaded
@@ -36,8 +66,4 @@ def missing_warning(title: str, consequence: str) -> str:
         >>> missing_warning("The dictionary", "the metrics are not computed")[:64]
         'The dictionary is not downloaded: the metrics are not computed. '
     """
-    return (
-        f"{title} is not downloaded: {consequence}. The command ests-mcp download (uvx "
-        f"ests-mcp download when the server runs through uvx) downloads it to the directory "
-        f"{Settings.from_env().data_dir}"
-    )
+    return f"{title} is not downloaded: {consequence}. {download_hint('it')}"

@@ -11,7 +11,7 @@ A chart of a text by the esTS visualizers: the response is a PNG image and a sho
 | `zipf` | Zipf's law: word frequencies by rank on a logarithmic scale with a Zipf-Mandelbrot fit | The slope `zipf_alpha` and the most frequent words |
 | `heaps` | Heaps' law: the growth of the number of distinct words with the length of the text | The exponent `heaps_beta` |
 | `spectrum` | Frequency spectrum: how many distinct words occur 1, 2, 3 and more times | The share of hapaxes `hapax_ratio` |
-| `sentence_lengths` | Sentence lengths in order with a moving average and the distribution | The number of sentences, the mean, smallest and greatest length; the moving average window is 2 % of the sentences, at least 10, there is no line for a text shorter than the window |
+| `sentence_lengths` | Sentence lengths in order with a moving average and the distribution | The number of sentences, the mean and median length, its standard deviation, the smallest and greatest length; the moving average window is 2 % of the sentences, at least 10, there is no line for a text shorter than the window |
 | `dispersion` | The places of the `words` in the text: every occurrence is a stroke | The frequency and Gries' DP of every word (see [`dispersion`](dispersion.md)) |
 | `fingerprinting` | Literature fingerprinting: the TTR of sliding segments as colour, the places where the vocabulary is poorer or richer | MATTR |
 | `rhythm` | The rhythm of a verse: lines as rows of metrical syllables, counted with synalephas and the law of the final stress, stressed ones highlighted | The number of lines and the meter; for prose and a text without a meter - a warning that the picture says nothing about the meter |
@@ -22,7 +22,7 @@ Errors are the [ones common to the tools](index.md#errors), a text without words
 
 ![Sentence lengths in the first chapter of Don Quijote](../img/visualize-sentence-lengths.png)
 
-The summary of this chart: «Sentences: 37; words per sentence - mean 50.76, smallest 4, largest 125; the line is the moving average over 10 sentences».
+The summary of this chart: «Sentences: 37; words per sentence - mean 50.76, median 42, standard deviation 27.51, smallest 4, largest 125; the line is the moving average over 10 sentences».
 
 ## Parameters
 

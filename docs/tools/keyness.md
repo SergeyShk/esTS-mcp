@@ -100,7 +100,7 @@ The second paragraph of Don Quijote, about the books of chivalry, against the fi
 | `reference` | `string` | The reference |
 | `measure` | `string` | The sorting measure and how to read its values |
 | `keywords` | `array[object]` | Words by descending measure with the fields below |
-| `warnings` | `array[string]` | The text or the reference is not in Spanish, there are no keywords |
+| `warnings` | `array[string]` | The text or the reference is not in Spanish, there are no keywords, keywords with `p_value` of 0.05 or more: their difference from the reference can be chance |
 
 | Word field | Description |
 | :--------- | :---------- |

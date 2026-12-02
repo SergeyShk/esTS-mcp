@@ -1,3 +1,4 @@
+import json
 from collections import Counter
 from collections.abc import Sequence
 from itertools import chain, groupby
@@ -202,9 +203,9 @@ def kwic(
 
     Use it to see how a word is used in the text and to quote it exactly. Words are compared ignoring case; accents are part of the word (solo and sólo are two words); with by_lemma - by the lemmas of esMorph in the context of the sentence (a word of the query by any lemma of its analyses: vino finds both the wine and the forms of venir). A phrase does not run across the end of a sentence. The texts of a query link ests://datasets/...?<filters> are searched one by one: the context does not run into the next text.
 
-    The result has "n_matches" - the number of occurrences, and "matches" - the lines in the order of the text: the left context "left", the occurrence "keyword" as written in the text and the right context "right"; a line of a text of a dataset also has the link "path" and the title "title" of that text. The lines are limited by the parameter limit and by about 40 thousand characters of the response in all. The key "warnings" lists the warnings: a text not in Spanish, not all occurrences shown.
+    The result has "n_matches" - the number of occurrences, and "matches" - the lines in the order of the text: the left context "left", the occurrence "keyword" as written in the text and the right context "right"; a line of a query link with several texts also has the link "path" and the title "title" of its text. The lines are limited by the parameter limit and by about 40 thousand characters of the response in all. The key "warnings" lists the warnings: a text not in Spanish, not all occurrences shown.
     """
-    load_corpus()
+    load_corpus("kwic")
     from ests.corpus import kwic as ests_kwic
 
     sources = read_sources(text, path)
@@ -219,9 +220,9 @@ def kwic(
     size = 0
     for source, line in lines[:limit]:
         match = {"left": line.left, "keyword": line.keyword, "right": line.right}
-        if source.link is not None:
-            match = {"path": source.link, "title": source.title or ""} | match
-        size += sum(map(len, match.values()))
+        if len(sources) > 1:
+            match = {"path": source.link or "", "title": source.title or ""} | match
+        size += len(json.dumps(match, ensure_ascii=False))
         if matches and size > KWIC_BUDGET:
             break
         matches.append(match)
@@ -292,7 +293,7 @@ def collocations(
 
     The result has "n_words" - the number of words of the text, "measure" - the measure and how to read it, and "collocations" - the pairs by decreasing measure: the left word "left", the right word "right", their frequencies "freq_left" and "freq_right", the frequency of the pair "freq_pair" and the value of the measure "score". freq_pair is the number of pairs of positions where the right word stands in the window after the left one: a word repeated in the window gives several pairs, so freq_pair can exceed the frequency of a word, and such a pair is a repetition, not a set phrase. The key "warnings" lists the warnings: a text not in Spanish, the word node is not in the text, no pairs of such frequency.
     """
-    load_corpus()
+    load_corpus("collocations")
     from ests.corpus import collocations as ests_collocations
 
     text = read_source(text, path)
@@ -370,7 +371,7 @@ def dispersion(
     - kl_divergence: Kullback-Leibler divergence in bits; 0 - proportional, grows with concentration.
     A word absent from the text has the frequency 0 and the measures null. A word less frequent than n_parts cannot get into every part, and its measures show concentration even with the most even spread. The key "warnings" lists the warnings: a text not in Spanish, words absent from the text, words less frequent than the number of parts.
     """
-    load_corpus()
+    load_corpus("dispersion")
     from ests.corpus import dispersion as ests_dispersion
 
     sources = read_sources(text, path)

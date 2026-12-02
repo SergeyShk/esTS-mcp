@@ -29,4 +29,10 @@ Los argumentos de los prompts son opcionales: sin ellos un prompt toma el texto 
 /mcp__ests__readability_review
 ```
 
-Para una comparación pegue ambos textos, primero el texto A. Si un texto se pasa como argumento completo (como ocurre en los clientes con un formulario de argumentos), el prompt lo compara y toma el texto que falta de la conversación. Si aun así se pasa un texto como argumento y llega una sola palabra, el prompt lo considera cortado: el modelo toma el texto de la conversación o pide pegarlo como un mensaje. Otros clientes muestran los prompts MCP a su manera.
+Un texto en un archivo o en un conjunto de datos se pasa con una sola palabra: una ruta absoluta al archivo o un [enlace](tools/find_texts.md) `ests://datasets/...`. El modelo lo pasa entonces a las herramientas en `path`, y el texto no pasa por la conversación:
+
+```text
+/mcp__ests__readability_review ~/cartas/carta.txt
+```
+
+Para una comparación pegue ambos textos, primero el texto A. Si un texto se pasa como argumento completo (como ocurre en los clientes con un formulario de argumentos), el prompt lo compara y toma el texto que falta de la conversación. Si aun así se pasa un texto como argumento y llega una sola palabra que no es una ruta, el prompt lo considera cortado: el modelo toma el texto de la conversación o pide pegarlo como un mensaje. Otros clientes muestran los prompts MCP a su manera.

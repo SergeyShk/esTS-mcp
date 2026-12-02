@@ -35,7 +35,7 @@ def test_load_ests_concurrent(monkeypatch):
 
 
 def test_load_ests_modules():
-    """After load_ests, load_corpus and load_visualizers the tools import no modules of esTS, anyTS and matplotlib outside the lock"""
+    """After load_ests, load_corpus and load_visualizers the tools import no modules of esTS, anyTS and matplotlib outside the lock, and kwic, collocations and dispersion load no pandas and scipy.stats"""
     code = (
         "import sys\n"
         "from ests_mcp.compare import compare_texts, keyness\n"
@@ -44,32 +44,38 @@ def test_load_ests_modules():
         "from ests_mcp.inputs import load_corpus, load_ests, load_visualizers\n"
         "from ests_mcp.tools import analyze_text\n"
         "from ests_mcp.visualize import PLOTS, visualize\n"
+        "def new(before, prefixes=('ests.', 'anyts.')):\n"
+        "    return sorted(name for name in set(sys.modules) - before if name.startswith(prefixes))\n"
         "load_ests()\n"
         "before = set(sys.modules)\n"
         "text = open(sys.argv[1], encoding='utf-8').read()\n"
         "analyze_text(text, groups=tuple(GROUPS))\n"
-        "print(sorted(name for name in set(sys.modules) - before if name.startswith('ests.corpus')))\n"
-        "load_corpus()\n"
-        "before = set(sys.modules)\n"
-        "kwic('semilla', text, by_lemma=True)\n"
-        "collocations(text, node='semilla')\n"
-        "dispersion(text, words=['semilla'])\n"
-        "keyness(text, reference=text[:500], n=2)\n"
-        "compare_texts([text] * 2, [text] * 2, window=100)\n"
-        "new = set(sys.modules) - before\n"
-        "print(sorted(name for name in new if name.startswith(('ests.', 'anyts.'))))\n"
+        "print(new(before, 'ests.corpus'))\n"
+        "calls = [\n"
+        "    ('kwic', lambda: kwic('semilla', text, by_lemma=True)),\n"
+        "    ('collocations', lambda: collocations(text, node='semilla')),\n"
+        "    ('dispersion', lambda: dispersion(text, words=['semilla'])),\n"
+        "    ('keyness', lambda: keyness(text, reference=text[:500], n=2)),\n"
+        "    ('compare', lambda: compare_texts([text] * 2, [text] * 2, window=100)),\n"
+        "]\n"
+        "for module, call in calls:\n"
+        "    load_corpus(module)\n"
+        "    before = set(sys.modules)\n"
+        "    call()\n"
+        "    print(new(before))\n"
+        "    if module == 'dispersion':\n"
+        "        print(sorted({'pandas', 'scipy.stats'} & set(sys.modules)))\n"
         "load_visualizers()\n"
         "before = set(sys.modules)\n"
         "for chart in PLOTS:\n"
         "    visualize(chart, text, words=['semilla'])\n"
-        "new = set(sys.modules) - before\n"
-        "print(sorted(name for name in new if name.startswith(('ests.', 'anyts.', 'matplotlib'))))\n"
+        "print(new(before, ('ests.', 'anyts.', 'matplotlib')))\n"
     )
     semillas = Path(__file__).parent / "data" / "semillas.txt"
     run = subprocess.run(
         [sys.executable, "-c", code, str(semillas)], capture_output=True, text=True, check=True
     )
-    assert run.stdout.split() == ["[]", "[]", "[]"]
+    assert run.stdout.split() == ["[]"] * 8
 
 
 @pytest.mark.parametrize(
@@ -99,6 +105,22 @@ def test_prepare_text(monkeypatch):
     assert prepare_text("a" * 11, check=False) == "a" * 11
 
 
+@pytest.mark.parametrize(
+    ("label", "parameter"),
+    [("Text", "path"), ("Reference", "reference_path"), ("Corpus B", "b_paths")],
+)
+def test_prepare_text_link(label, parameter):
+    """A link to a dataset in a text argument is an error: analysed as a text it would give two words"""
+    link = "ests://datasets/spanish_sonnets/12"
+    with pytest.raises(ToolError) as info:
+        prepare_text(f" {link}\n", label)
+    assert (
+        str(info.value)
+        == f"{label}: {link} is a link to a dataset, not a text: pass it in {parameter}"
+    )
+    assert prepare_text(f"Véase {link}") == f"Véase {link}"
+
+
 def test_prepare_text_surrogate():
     with pytest.raises(ToolError, match=r"^Text is damaged: it has lone UTF-16 surrogate"):
         prepare_text("Hola \ud800 mundo")
@@ -111,6 +133,7 @@ def test_read_file(tmp_path, monkeypatch):
     for variable in ("HOME", "USERPROFILE"):
         monkeypatch.setenv(variable, str(tmp_path))
     assert read_file("~/text.txt") == TEXT
+    assert read_file(path.as_uri()) == TEXT
 
 
 @pytest.mark.parametrize(
@@ -120,7 +143,9 @@ def test_read_file(tmp_path, monkeypatch):
         (
             "latin1.txt",
             "Año".encode("latin-1"),
-            r"^Text: the file .*latin1\.txt is not in UTF-8$",
+            r"^Text: the file .*latin1\.txt is not a UTF-8 text file \(a Word or PDF document, "
+            r"or another encoding such as Windows-1252\): save it as plain text in UTF-8 or pass "
+            r"the text in text$",
         ),
         (
             "big.txt",

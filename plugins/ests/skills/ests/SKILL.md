@@ -65,7 +65,7 @@ The same reviews are prompts of the server `readability_review`, `officialese_re
 ### Administrative style
 
 1. `analyze_text` with the groups `style` and `syntax`.
-2. Assess the markers: verbal nouns (words with the same suffixes that do not come from verbs - canción, pimiento, paisaje, verdura - sort out), compound prepositions, parenthetical expressions and clichés (`style`, with the words found in `found`), split predicates, chains of de, the passive and the impersonal se, participial and gerund clauses and the ratio of nouns to verbs (`syntax`, find the constructions in the text yourself).
+2. Assess the markers: verbal nouns (the count also takes words with the same suffixes that do not come from verbs - canción, pimiento, paisaje, verdura: leave them out), compound prepositions, parenthetical expressions and clichés (`style`, with the words found in `found`), split predicates, chains of de, the passive and the impersonal se, participial and gerund clauses and the ratio of nouns to verbs (`syntax`, find the constructions in the text yourself).
 3. All the occurrences of a word in context are shown by `kwic`.
 4. For every example suggest a plain replacement: «realizar una revisión» - «revisar», «en el marco de» - «en», «proceder a la firma» - «firmar».
 

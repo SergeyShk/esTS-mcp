@@ -29,4 +29,10 @@ The arguments of the prompts are optional: without them a prompt takes the text 
 /mcp__ests__readability_review
 ```
 
-For a comparison paste both texts, text A first. If one text is passed as a full argument (as happens in clients with an argument form), the prompt compares it and takes the missing text from the conversation. If a text is passed as an argument anyway and a single word arrives, the prompt takes it as cut off: the model takes the text from the conversation or asks to paste it as a message. Other clients show MCP prompts in their own way.
+A text in a file or in a dataset is passed by one word: an absolute path to the file or a [link](tools/find_texts.md) `ests://datasets/...`. The model then passes it to the tools in `path`, and the text does not go through the conversation:
+
+```text
+/mcp__ests__readability_review ~/cartas/carta.txt
+```
+
+For a comparison paste both texts, text A first. If one text is passed as a full argument (as happens in clients with an argument form), the prompt compares it and takes the missing text from the conversation. If a text is passed as an argument anyway and a single word that is not a path arrives, the prompt takes it as cut off: the model takes the text from the conversation or asks to paste it as a message. Other clients show MCP prompts in their own way.
