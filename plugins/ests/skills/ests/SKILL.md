@@ -53,7 +53,7 @@ The group `lexical` and `keyness` without a reference need the frequency diction
 
 ## Reviews
 
-The same reviews are prompts of the server `readability_review`, `officialese_review`, `verse_review` and `compare_review`, called by the user (in Claude Code from the menu `/`, for example `/mcp__ests__readability_review`).
+The same reviews are prompts of the server `readability_review`, `officialese_review`, `verse_review` and `compare_review`, called by the user (in Claude Code from the menu `/`, for example `/mcp__ests__readability_review`, from the plugin `ests` - `/mcp__plugin_ests_ests__readability_review`).
 
 ### Readability
 
