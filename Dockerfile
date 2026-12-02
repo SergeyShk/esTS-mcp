@@ -12,7 +12,7 @@ COPY pyproject.toml uv.lock README.md README.es.md LICENSE.txt ./
 COPY ests_mcp ./ests_mcp
 RUN uv sync --locked --no-default-groups --no-editable \
     && /app/.venv/bin/ests-mcp download \
-    && rm -f "$ESTS_DATA_DIR"/dicts/*.zip
+    && rm -f "$ESTS_DATA_DIR"/dicts/*.tar.xz
 
 # Only the environment and the dictionary get into the image: uv, the sources and the archives stay in the build stage
 FROM python:3.13-slim
