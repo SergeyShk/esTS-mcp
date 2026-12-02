@@ -32,13 +32,22 @@ async def test_tools():
         tools = {tool.name: tool for tool in await client.list_tools()}
     assert {name: tool.title for name, tool in tools.items()} == {
         "analyze_text": "Analysis of a Spanish text",
+        "kwic": "Concordance",
+        "collocations": "Collocations",
+        "dispersion": "Dispersion of words",
+        "keyness": "Keywords",
+        "compare_texts": "Comparison of corpora",
     }
     for tool in tools.values():
         assert tool.annotations.read_only_hint
         assert tool.annotations.idempotent_hint
         assert not tool.annotations.open_world_hint
+    assert tools["kwic"].input_schema["required"] == ["keyword"]
+    for name in ("analyze_text", "collocations", "dispersion", "keyness", "compare_texts"):
+        assert "required" not in tools[name].input_schema
+    measure = tools["collocations"].input_schema["properties"]["measure"]
+    assert measure["enum"][0] == measure["default"] == "logdice"
     tool = tools["analyze_text"]
-    assert "required" not in tool.input_schema
     assert tool.description.startswith("Measure a Spanish text")
     groups = tool.input_schema["properties"]["groups"]
     assert groups["items"]["enum"] == list(GROUPS)
@@ -54,6 +63,15 @@ async def test_call():
     async with Client(mcp) as client:
         result = await client.call_tool("analyze_text", {"text": TEXT, "distributions": True})
     assert result.structured_content == analyze_text(TEXT, distributions=True)
+
+
+async def test_dispersion_words_limit():
+    async with Client(mcp) as client:
+        result = await client.call_tool(
+            "dispersion", {"text": TEXT, "words": ["perro"] * 201}, raise_on_error=False
+        )
+    assert result.is_error
+    assert "at most 200 items" in result.content[0].text
 
 
 @pytest.mark.parametrize(
@@ -124,7 +142,7 @@ async def test_http(tmp_path):
             except Exception:
                 await anyio.sleep(0.1)
         async with client:
-            assert len(await client.list_tools()) == 1
+            assert len(await client.list_tools()) == len(await mcp.list_tools())
             result = await client.call_tool("analyze_text", {"text": TEXT})
             assert result.structured_content["basic"]["n_words"]["value"] == 10
             long = await client.call_tool(

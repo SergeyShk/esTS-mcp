@@ -1,6 +1,8 @@
 from fastmcp import FastMCP
 
 from . import __version__
+from .compare import compare_texts, keyness
+from .corpus import collocations, dispersion, kwic
 from .tools import analyze_text
 
 INSTRUCTIONS = """Statistics of Spanish texts computed by the esTS library. The tools measure a text so that it is not judged by eye: every value comes with a description of what it computes, and the warnings of the result say when the values make no sense for the text.
@@ -11,10 +13,19 @@ Which tasks to call them for:
 - meter, metrical syllables, rhyme, line endings, strophes and sound patterns of a poem - analyze_text with the groups verse and phon;
 - morphology, lexical diversity, cohesion, word frequency - analyze_text with the groups morph, diversity, cohesion, lexical;
 - SEO metrics of a text for a site (nausea, water, spam) - analyze_text with the group style;
-- readability formulas of other languages for comparison with other tools - analyze_text with the group unadapted_readability.
+- readability formulas of other languages for comparison with other tools - analyze_text with the group unadapted_readability;
+- keywords of a text against the language or another text - keyness;
+- how a word is used, quotations with context - kwic;
+- set phrases and the company of a word - collocations; how evenly a word is spread over a text - dispersion;
+- how two texts or corpora differ in style, authorship, a text by a person or by a model - compare_texts.
 
 Pass a text from a file through path instead of sending it whole."""
 READ_ONLY = {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}
 
 mcp = FastMCP("esTS-mcp", instructions=INSTRUCTIONS, version=__version__)
 mcp.tool(analyze_text, title="Analysis of a Spanish text", annotations=READ_ONLY)
+mcp.tool(kwic, title="Concordance", annotations=READ_ONLY)
+mcp.tool(collocations, title="Collocations", annotations=READ_ONLY)
+mcp.tool(dispersion, title="Dispersion of words", annotations=READ_ONLY)
+mcp.tool(keyness, title="Keywords", annotations=READ_ONLY)
+mcp.tool(compare_texts, title="Comparison of corpora", annotations=READ_ONLY)

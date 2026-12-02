@@ -35,16 +35,26 @@ def test_load_ests_concurrent(monkeypatch):
 
 
 def test_load_ests_modules():
-    """After load_ests the tools import no modules of esTS and anyTS outside the lock"""
+    """After load_ests and load_corpus the tools import no modules of esTS and anyTS outside the lock"""
     code = (
         "import sys\n"
+        "from ests_mcp.compare import compare_texts, keyness\n"
+        "from ests_mcp.corpus import collocations, dispersion, kwic\n"
         "from ests_mcp.groups import GROUPS\n"
-        "from ests_mcp.inputs import load_ests\n"
+        "from ests_mcp.inputs import load_corpus, load_ests\n"
         "from ests_mcp.tools import analyze_text\n"
         "load_ests()\n"
         "before = set(sys.modules)\n"
         "text = open(sys.argv[1], encoding='utf-8').read()\n"
         "analyze_text(text, groups=tuple(GROUPS))\n"
+        "print(sorted(name for name in set(sys.modules) - before if name.startswith('ests.corpus')))\n"
+        "load_corpus()\n"
+        "before = set(sys.modules)\n"
+        "kwic('semilla', text, by_lemma=True)\n"
+        "collocations(text, node='semilla')\n"
+        "dispersion(text, words=['semilla'])\n"
+        "keyness(text, reference=text[:500], n=2)\n"
+        "compare_texts([text] * 2, [text] * 2, window=100)\n"
         "new = set(sys.modules) - before\n"
         "print(sorted(name for name in new if name.startswith(('ests.', 'anyts.'))))\n"
     )
@@ -52,7 +62,7 @@ def test_load_ests_modules():
     run = subprocess.run(
         [sys.executable, "-c", code, str(semillas)], capture_output=True, text=True, check=True
     )
-    assert run.stdout.strip() == "[]"
+    assert run.stdout.split() == ["[]", "[]"]
 
 
 @pytest.mark.parametrize(

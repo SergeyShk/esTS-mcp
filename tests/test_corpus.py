@@ -1,0 +1,248 @@
+from typing import get_args
+
+import pytest
+from anyts.constants import (
+    COLLOCATION_MEASURES as CORE_COLLOCATION_MEASURES,
+    DISPERSION_STATS_DESC,
+)
+from ests.corpus import collocations as ests_collocations, dispersion as ests_dispersion
+from fastmcp.exceptions import ToolError
+
+from ests_mcp.analysis import clean
+from ests_mcp.corpus import (
+    COLLOCATION_MEASURES,
+    DISPERSION_FIELDS,
+    CollocationMeasure,
+    collocations,
+    dispersion,
+    kwic,
+    one_word,
+    text_words,
+)
+
+TEXT = (
+    "El gato duerme. Los gatos juegan en el jardín, y el gato mira a los gatos. El perro duerme."
+)
+LANGUAGE_WARNING = "Word forms of the Spanish dictionary - only "
+
+
+def test_kwic():
+    result = kwic("gato", TEXT, window=2)
+    assert result == {
+        "n_matches": 2,
+        "matches": [
+            {"left": "El", "keyword": "gato", "right": "duerme. Los"},
+            {"left": "y el", "keyword": "gato", "right": "mira a"},
+        ],
+        "warnings": [],
+    }
+    assert kwic("gato", TEXT, by_lemma=True)["n_matches"] == 4
+
+
+def test_kwic_accents():
+    """An accent is part of the word form: solo and sólo are two words"""
+    assert kwic("sólo", "Solo vino. Sólo vino.")["n_matches"] == 1
+
+
+def test_kwic_limit():
+    result = kwic("gato", TEXT, by_lemma=True, limit=3)
+    assert len(result["matches"]) == 3
+    assert result["warnings"] == [
+        "Occurrences: 4, the first 3 are shown; the parameter limit gives more lines"
+    ]
+
+
+def test_kwic_max_limit(monkeypatch):
+    monkeypatch.setattr("ests_mcp.corpus.KWIC_LIMIT", 3)
+    result = kwic("gato", TEXT, by_lemma=True, limit=3)
+    assert result["warnings"] == [
+        "Occurrences: 4, the first 3 are shown; no more than 3 lines are shown per call"
+    ]
+
+
+def test_kwic_budget(monkeypatch):
+    """The size of the response is limited: fewer lines than limit, and the warning advises a smaller window"""
+    monkeypatch.setattr("ests_mcp.corpus.KWIC_BUDGET", 40)
+    result = kwic("gato", TEXT, by_lemma=True, window=3)
+    assert 1 <= len(result["matches"]) < 4
+    assert result["warnings"] == [
+        f"Occurrences: 4, the first {len(result['matches'])} are shown: the response is limited "
+        "to 40 characters of lines; decrease window to see more lines"
+    ]
+
+
+def test_kwic_not_found():
+    """Without occurrences of the word form the warning points to the search by lemma"""
+    assert kwic("gatas", TEXT)["warnings"] == [
+        "No occurrences. The search went by the word form: by_lemma finds the other forms of "
+        "the word"
+    ]
+    assert kwic("caballo", TEXT, by_lemma=True)["warnings"] == []
+
+
+def test_kwic_errors():
+    with pytest.raises(ToolError):
+        kwic("...", TEXT)
+
+
+def test_text_words_abbreviations():
+    """An abbreviation has one lemma with the period and without it, which the end of a sentence splits off"""
+    assert text_words("Vino el Sr. Hoy el Sr. García come.", lemmatize=True) == (
+        "venir",
+        "el",
+        "sr",
+        "hoy",
+        "el",
+        "sr",
+        "garcía",
+        "comer",
+    )
+    assert text_words("Vino el Sr. Hoy el Sr. García come.", lemmatize=False)[2:6] == (
+        "sr",
+        "hoy",
+        "el",
+        "sr",
+    )
+
+
+def test_query_abbreviation():
+    """An abbreviation of the query is the word of the text with and without lemmatize"""
+    text = "Vino D. Pedro. Habló con D. Pedro. Luego habló D."
+    for lemmatize in (True, False):
+        found = dispersion(text, words=["D."], parts=2, lemmatize=lemmatize)["words"][0]
+        assert (found["word"], found["freq"]) == ("d", 3)
+
+
+def test_collocations(semillas):
+    result = collocations(semillas, top_n=5)
+    expected = ests_collocations(text_words(semillas, lemmatize=True), top_n=5)
+    assert result["n_words"] == 252
+    assert [
+        (pair["left"], pair["right"], pair["freq_pair"], pair["score"])
+        for pair in result["collocations"]
+    ] == [(pair.left, pair.right, pair.freq_pair, clean(pair.score)) for pair in expected]
+    assert result["measure"].startswith("logdice: logDice (Rychlý 2008)")
+    assert "always stands side by side gets 11.7," in result["measure"]
+    assert result["warnings"] == []
+
+
+def test_collocations_node(semillas):
+    """The node goes to its lemma, as the words of the text"""
+    result = collocations(semillas, node="Semillas", min_freq=1, top_n=3)
+    assert result["collocations"]
+    assert all("semilla" in (pair["left"], pair["right"]) for pair in result["collocations"])
+    assert collocations(semillas, node="Semilla", lemmatize=False, min_freq=1)["collocations"]
+    with pytest.raises(ToolError, match=r"^One word is needed, got 'una semilla'$"):
+        collocations(semillas, node="una semilla")
+
+
+def test_collocations_side(semillas):
+    """side keeps the words on one side of node; without node it is an error of esTS"""
+    left = collocations(semillas, node="semilla", side="left", min_freq=1)["collocations"]
+    right = collocations(semillas, node="semilla", side="right", min_freq=1)["collocations"]
+    assert left and right
+    assert all(pair["right"] == "semilla" for pair in left)
+    assert all(pair["left"] == "semilla" for pair in right)
+    with pytest.raises(ToolError, match=r"^A side needs a node$"):
+        collocations(semillas, side="left")
+
+
+def test_collocations_measures():
+    assert list(get_args(CollocationMeasure)) == list(COLLOCATION_MEASURES)
+    assert set(COLLOCATION_MEASURES) == set(CORE_COLLOCATION_MEASURES)
+    result = collocations(TEXT, window=1, measure="mi", min_freq=1)
+    assert result["measure"].startswith("mi: mutual information MI")
+
+
+def test_collocations_window_scales():
+    """The scales of the Dice measures depend on the window: the frequency of a pair is divided by window"""
+    assert "always stands side by side gets 0.2," in collocations(TEXT, measure="dice")["measure"]
+    assert "gets 1," in collocations(TEXT, window=1, measure="min_sensitivity")["measure"]
+
+
+def test_collocations_absent_node(semillas):
+    assert collocations(semillas, node="perro", min_freq=1)["warnings"] == [
+        "The word is not in the text: perro"
+    ]
+    assert collocations(semillas, node="Perros", min_freq=1)["warnings"] == [
+        "The word is not in the text: Perros (perro)"
+    ]
+
+
+def test_collocations_not_found():
+    result = collocations(TEXT, min_freq=10)
+    assert result["collocations"] == []
+    assert result["warnings"] == [
+        "No pairs occur together 10 times or more at a distance of up to 5 words: decrease "
+        "min_freq or increase window"
+    ]
+
+
+def test_dispersion(semillas):
+    result = dispersion(semillas, words=["Semillas", "semilla", "el", "perro"], parts=5)
+    sequence = text_words(semillas, lemmatize=True)
+    assert result["n_words"] == len(sequence)
+    assert [item["word"] for item in result["words"]] == ["semilla", "el", "perro"]
+    expected = ests_dispersion(sequence, 5, word="el")[0]
+    assert result["words"][1] == {"word": "el", "freq": expected.freq} | {
+        field: clean(getattr(expected, field)) for field in DISPERSION_FIELDS
+    }
+    assert result["words"][2]["freq"] == 0
+    assert result["words"][2]["dp"] is None
+    assert result["warnings"] == [
+        "The words are not in the text: perro",
+        "The frequency of the words is below the number of parts (5): semilla. Such a word "
+        "cannot get into every part, and the measures of dispersion show concentration even "
+        "with the most even spread; for them decrease parts",
+    ]
+
+
+def test_dispersion_frequent(semillas):
+    """A word at least as frequent as the number of parts gets no warning"""
+    assert dispersion(semillas, words=["el"], parts=5)["warnings"] == []
+
+
+def test_dispersion_top(semillas):
+    result = dispersion(semillas, top_n=3)
+    assert [item["word"] for item in result["words"]] == ["el", "uno", "él"]
+    assert set(DISPERSION_FIELDS) == set(DISPERSION_STATS_DESC)
+
+
+def test_dispersion_errors():
+    with pytest.raises(ToolError, match=r"^There must be at least two parts"):
+        dispersion("El gato", parts=5)
+
+
+def test_query_lemma_in_text():
+    """A word of the query without context is the one of its lemmas that occurs in the text"""
+    came = "¿Vino tu hermano? No vino nadie. Mi hermano vino tarde."
+    assert collocations(came, node="vino", min_freq=1)["warnings"] == []
+    found = dispersion(came, words=["vino"], parts=2)["words"][0]
+    assert (found["word"], found["freq"]) == ("venir", 3)
+    # The word form of the query is a lemma itself and occurs in the text: it goes before the other lemma
+    wine = "El vino tinto es bueno. Bebo vino. Mi padre vino."
+    assert dispersion(wine, words=["vino"], parts=2)["words"][0]["word"] == "vino"
+
+
+def test_query_name():
+    """A name of the query is the name of the text, not the lemma of another word (Bailén - bailar)"""
+    text = (
+        "La batalla de Bailén fue en julio. Después de Bailén, el general batió a los franceses."
+    )
+    for word in ("Bailén", "bailén"):
+        found = dispersion(text, words=[word], parts=2)["words"][0]
+        assert (found["word"], found["freq"]) == ("bailén", 2)
+
+
+def test_one_word():
+    assert one_word("Gatos", lemmatize=True) == "gato"
+    assert one_word("Gatos", lemmatize=False) == "gatos"
+    with pytest.raises(ToolError):
+        one_word("...", lemmatize=True)
+
+
+def test_language_warnings():
+    for tool in (kwic, collocations, dispersion):
+        arguments = {"keyword": "cat"} if tool is kwic else {}
+        result = tool(text="The cat sleeps and the cat eats and the cat runs", **arguments)
+        assert result["warnings"][0].startswith(LANGUAGE_WARNING)
