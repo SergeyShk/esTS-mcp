@@ -9,7 +9,7 @@ from pydantic import Field
 
 from .analysis import clean
 from .errors import ests_errors
-from .inputs import PATH, TEXT, load_corpus, read_source
+from .inputs import PATH, TEXT, load_corpus, read_source, read_sources
 from .language import language_warnings
 
 if TYPE_CHECKING:
@@ -154,13 +154,14 @@ def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
     return max(known, key=counts.__getitem__) if known else found[0]
 
 
-def dispersion_warnings(found: Sequence["Dispersion"], parts: int) -> list[str]:
+def dispersion_warnings(found: Sequence["Dispersion"], parts: int, tip: str = "") -> list[str]:
     """
     Warnings about the words whose measures of dispersion say nothing
 
     Arguments:
         found (list[Dispersion]): Dispersion of the words by esTS
         parts (int): Number of the parts of the text
+        tip (str): Advice for the words less frequent than the parts, with its separator
 
     Returns:
         list[str]: The words absent from the text and the words less frequent than the parts
@@ -174,8 +175,7 @@ def dispersion_warnings(found: Sequence["Dispersion"], parts: int) -> list[str]:
         warnings.append(
             f"The frequency of the words is below the number of parts ({parts}): "
             f"{', '.join(rare)}. Such a word cannot get into every part, and the measures of "
-            "dispersion show concentration even with the most even spread; for them decrease "
-            "parts"
+            f"dispersion show concentration even with the most even spread{tip}"
         )
     return warnings
 
@@ -200,21 +200,27 @@ def kwic(
 ) -> dict[str, Any]:
     """Find every occurrence of a word or a phrase in a text with its context (KWIC concordance).
 
-    Use it to see how a word is used in the text and to quote it exactly. Words are compared ignoring case; accents are part of the word (solo and sólo are two words); with by_lemma - by the lemmas of esMorph in the context of the sentence (a word of the query by any lemma of its analyses: vino finds both the wine and the forms of venir). A phrase does not run across the end of a sentence.
+    Use it to see how a word is used in the text and to quote it exactly. Words are compared ignoring case; accents are part of the word (solo and sólo are two words); with by_lemma - by the lemmas of esMorph in the context of the sentence (a word of the query by any lemma of its analyses: vino finds both the wine and the forms of venir). A phrase does not run across the end of a sentence. The texts of a query link ests://datasets/...?<filters> are searched one by one: the context does not run into the next text.
 
-    The result has "n_matches" - the number of occurrences, and "matches" - the lines in the order of the text: the left context "left", the occurrence "keyword" as written in the text and the right context "right". The lines are limited by the parameter limit and by about 40 thousand characters of the response in all. The key "warnings" lists the warnings: a text not in Spanish, not all occurrences shown.
+    The result has "n_matches" - the number of occurrences, and "matches" - the lines in the order of the text: the left context "left", the occurrence "keyword" as written in the text and the right context "right"; a line of a text of a dataset also has the link "path" and the title "title" of that text. The lines are limited by the parameter limit and by about 40 thousand characters of the response in all. The key "warnings" lists the warnings: a text not in Spanish, not all occurrences shown.
     """
     load_corpus()
     from ests.corpus import kwic as ests_kwic
 
-    text = read_source(text, path)
-    warnings = language_warnings(text)
+    sources = read_sources(text, path)
+    warnings = language_warnings("\n\n".join(source.text for source in sources))
     with ests_errors():
-        lines = ests_kwic(text, keyword, window, by_lemma)
+        lines = [
+            (source, line)
+            for source in sources
+            for line in ests_kwic(source.text, keyword, window, by_lemma)
+        ]
     matches: list[dict[str, str]] = []
     size = 0
-    for line in lines[:limit]:
+    for source, line in lines[:limit]:
         match = {"left": line.left, "keyword": line.keyword, "right": line.right}
+        if source.link is not None:
+            match = {"path": source.link, "title": source.title or ""} | match
         size += sum(map(len, match.values()))
         if matches and size > KWIC_BUDGET:
             break
@@ -282,7 +288,7 @@ def collocations(
 ) -> dict[str, Any]:
     """Find the collocations of a text - pairs of words that occur together more often than by chance.
 
-    Use it for set phrases, terminology and the company of a word (the parameter node; side - only the words before or after it). A pair is ordered: the right word stands at most window words after the left one. The lemmas are those of esMorph in the context of the sentence, as kwic finds them with by_lemma.
+    Use it for set phrases, terminology and the company of a word (the parameter node; side - only the words before or after it). A pair is ordered: the right word stands at most window words after the left one. The lemmas are those of esMorph in the context of the sentence, as kwic finds them with by_lemma. The texts of a query link ests://datasets/...?<filters> go one after another, and at the junction of two texts the pairs are made of the words of both: the company within one text is more exact by a link to it.
 
     The result has "n_words" - the number of words of the text, "measure" - the measure and how to read it, and "collocations" - the pairs by decreasing measure: the left word "left", the right word "right", their frequencies "freq_left" and "freq_right", the frequency of the pair "freq_pair" and the value of the measure "score". freq_pair is the number of pairs of positions where the right word stands in the window after the left one: a word repeated in the window gives several pairs, so freq_pair can exceed the frequency of a word, and such a pair is a repetition, not a set phrase. The key "warnings" lists the warnings: a text not in Spanish, the word node is not in the text, no pairs of such frequency.
     """
@@ -336,7 +342,12 @@ def dispersion(
     ] = None,
     parts: Annotated[
         int,
-        Field(description="Number of parts of the text of about equal size", ge=2, le=100),
+        Field(
+            description="Number of parts of the text of about equal size; for a query link "
+            "ests://datasets/...?<filters> its texts are the parts",
+            ge=2,
+            le=100,
+        ),
     ] = 10,
     lemmatize: Annotated[
         bool, Field(description="Compare lemmas: the forms of a word count as one word")
@@ -348,7 +359,7 @@ def dispersion(
 ) -> dict[str, Any]:
     """Measure how evenly words are spread over a text (Gries's dispersion).
 
-    Use it to tell a word that runs through the whole text from a word gathered in one place: frequency does not tell them apart. The text is divided into the given number of parts of about equal size.
+    Use it to tell a word that runs through the whole text from a word gathered in one place: frequency does not tell them apart. The text is divided into the given number of parts of about equal size, and the texts of a query link ests://datasets/...?<filters> are the parts themselves, so the measure shows whether a word runs through the texts of the corpus.
 
     The result has "n_words" - the number of words of the text, "n_parts" - the number of parts, and "words" - the words in the order of the query or by decreasing frequency, with the frequency "freq" and the measures of dispersion:
     - dp: Gries's deviation of proportions DP, the main measure; 0 - the word is spread in proportion to the sizes of the parts, the largest value of about 1 - 1/n_parts - every occurrence in one part.
@@ -362,24 +373,30 @@ def dispersion(
     load_corpus()
     from ests.corpus import dispersion as ests_dispersion
 
-    text = read_source(text, path)
-    warnings = language_warnings(text)
+    sources = read_sources(text, path)
+    warnings = language_warnings("\n\n".join(source.text for source in sources))
     with ests_errors():
-        sequence = text_words(text, lemmatize)
-        table = ests_dispersion(sequence, parts)
+        by_text = [text_words(source.text, lemmatize) for source in sources]
+        sequence = tuple(chain.from_iterable(by_text))
+        sizes: int | list[int] = parts
+        if len(sources) > 1:
+            sizes = [len(items) for items in by_text if items]
+        table = ests_dispersion(sequence, sizes)
         if words:
             by_word = {item.word: item for item in table}
             targets = dict.fromkeys(one_word(word, lemmatize, sequence) for word in words)
             found = [
-                by_word.get(target) or ests_dispersion(sequence, parts, word=target)[0]
+                by_word.get(target) or ests_dispersion(sequence, sizes, word=target)[0]
                 for target in targets
             ]
         else:
             found = table[:top_n]
-    warnings += dispersion_warnings(found, parts)
+    n_parts = parts if isinstance(sizes, int) else len(sizes)
+    tip = "; for them decrease parts" if isinstance(sizes, int) else ""
+    warnings += dispersion_warnings(found, n_parts, tip)
     return {
         "n_words": len(sequence),
-        "n_parts": parts,
+        "n_parts": n_parts,
         "words": [
             {"word": item.word, "freq": item.freq}
             | {field: clean(getattr(item, field)) for field in DISPERSION_FIELDS}

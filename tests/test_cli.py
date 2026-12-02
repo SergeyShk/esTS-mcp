@@ -172,12 +172,30 @@ def test_download_os_error(downloads, monkeypatch, capsys):
     )
 
 
+def test_download_names(downloads, capsys, monkeypatch, literature):
+    """Names download their dictionaries and datasets; a downloaded dataset is skipped"""
+    fetched = []
+    monkeypatch.setattr(
+        "ests.datasets.SpanishSonnets.download", lambda self, force=False: fetched.append(force)
+    )
+    main(["download", "freq_dict", "spanish_sonnets", "spanish_literature"])
+    assert capsys.readouterr().out.splitlines()[1:] == [
+        "The frequency dictionary of Google Books Ngram: downloading...",
+        "The frequency dictionary of Google Books Ngram: downloaded",
+        "The dataset spanish_sonnets: downloading...",
+        "The dataset spanish_sonnets: downloaded",
+        "The dataset spanish_literature: already downloaded",
+    ]
+    assert downloads == [("FreqDict", False)]
+    assert fetched == [False]
+
+
 def test_download_unknown(capsys, downloads):
     with pytest.raises(SystemExit) as info:
         main(["download", "freq_dict", "sonnets"])
     assert info.value.code == 2
     assert capsys.readouterr().err.splitlines()[-1] == (
         "ests-mcp download: error: argument DATA: invalid choice: 'sonnets' (choose from "
-        "freq_dict)"
+        "freq_dict, spanish_literature, spanish_sonnets)"
     )
     assert downloads == []

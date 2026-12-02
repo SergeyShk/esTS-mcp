@@ -11,25 +11,7 @@ from ests_mcp.groups.verse import (
     VERSE_NOTES,
     verse_group,
 )
-
-# Luis de Góngora, Mientras por competir con tu cabello (1582)
-SONETO = """Mientras por competir con tu cabello,
-oro bruñido al sol relumbra en vano;
-mientras con menosprecio en medio el llano
-mira tu blanca frente el lilio bello;
-
-mientras a cada labio, por cogello,
-siguen más ojos que al clavel temprano,
-y mientras triunfa con desdén lozano
-de el luciente cristal tu gentil cuello,
-
-goza cuello, cabello, labio y frente,
-antes que lo que fue en tu edad dorada
-oro, lilio, clavel, cristal luciente,
-
-no sólo en plata o vïola troncada
-se vuelva, mas tú y ello juntamente
-en tierra, en humo, en polvo, en sombra, en nada."""
+from tests.conftest import REDONDILLAS, SONETO
 
 
 def test_verse_group():
@@ -48,18 +30,6 @@ def test_verse_group():
     assert "at most 4 lines away" in stats["p_rhymed"]["description"]
     assert SESEO[False] in stats["p_rhymed"]["description"]
     assert warnings == []
-
-
-# Sor Juana Inés de la Cruz, Hombres necios que acusáis (1689), the first two redondillas
-REDONDILLAS = """Hombres necios que acusáis
-a la mujer sin razón,
-sin ver que sois la ocasión
-de lo mismo que culpáis:
-
-si con ansia sin igual
-solicitáis su desdén,
-¿por qué queréis que obren bien
-si las incitáis al mal?"""
 
 
 def test_verse_stanza_schemes():

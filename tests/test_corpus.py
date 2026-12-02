@@ -246,3 +246,27 @@ def test_language_warnings():
         arguments = {"keyword": "cat"} if tool is kwic else {}
         result = tool(text="The cat sleeps and the cat eats and the cat runs", **arguments)
         assert result["warnings"][0].startswith(LANGUAGE_WARNING)
+
+
+def test_kwic_query_texts(literature):
+    """The texts of a query link are searched apart: a line names its text"""
+    result = kwic("pájaros", path="ests://datasets/spanish_literature?author=galdós", window=3)
+    assert result["n_matches"] == 2 + 12
+    first, second, third = result["matches"][:3]
+    assert (first["title"], second["title"], third["title"]) == ("Texto 1", "Texto 1", "Texto 2")
+    assert first["path"] == "ests://datasets/spanish_literature/0"
+    assert second["right"] == ""
+    assert third["left"] == "miraba a los"
+    assert "path" not in kwic("gato", TEXT)["matches"][0]
+
+
+def test_dispersion_query_texts(literature):
+    """The parts of the dispersion of a query link are its texts, not parts"""
+    result = dispersion(
+        path="ests://datasets/spanish_literature?genre=prose", words=["gato"], parts=5
+    )
+    assert result["n_parts"] == 4
+    assert result["words"][0]["freq"] == 2 + 12 + 3 + 4
+    assert result["words"][0]["dp"] == 0
+    assert result["warnings"] == []
+    assert dispersion(TEXT, parts=2)["n_parts"] == 2

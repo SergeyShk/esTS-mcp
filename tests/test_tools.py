@@ -1,11 +1,14 @@
+import re
+
 import pytest
 from fastmcp.exceptions import ToolError
 
-from ests_mcp.analysis import NO_WORDS_WARNING, Analysis, Options
+from ests_mcp.analysis import NO_WORDS_WARNING, UNDEFINED_PREFIX, Analysis, Options
 from ests_mcp.groups import GROUPS
 from ests_mcp.tools import analyze_text
 
 TEXT = "El perro come carne. La niña juega en el parque."
+PROSE = "ests://datasets/spanish_literature?genre=prose"
 
 
 def test_analyze_text():
@@ -82,3 +85,109 @@ def test_analyze_text_no_letters():
     warnings = analyze_text("123 456 7.89 2024", groups=("basic", "readability"))["warnings"]
     assert warnings[0].startswith("The text has no letters")
     assert NO_WORDS_WARNING.format(group="readability") in warnings
+
+
+def test_per_text(literature):
+    """per_text: a row for every text of a query link with the values of the statistics and a summary over the corpus"""
+    result = analyze_text(
+        path=PROSE, per_text=("basic.n_words", "readability.consensus_grade", "basic.n_words")
+    )
+    table = result["per_text"]
+    assert table["stats"] == ["basic.n_words", "readability.consensus_grade"]
+    assert [(row["title"], row["basic.n_words"]) for row in table["rows"]] == [
+        ("Texto 1", 12),
+        ("Texto 2", 72),
+        ("Texto 3", 18),
+        ("Texto 4", 24),
+    ]
+    first = table["rows"][0]
+    expected = analyze_text(path=first["path"])["readability"]["consensus_grade"]["value"]
+    assert first["readability.consensus_grade"] == expected
+    assert table["summary"]["basic.n_words"] == {"n": 4, "mean": 31.5, "min": 12, "max": 72}
+    assert set(result) == {"per_text", "warnings"}
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        ({"text": TEXT}, r"^per_text is computed by a link to a dataset in path"),
+        ({"path": "/texts/1.txt"}, r"^per_text is computed by a link to a dataset"),
+        ({"path": PROSE, "names": ("n_words",)}, r"is not «group.key»; the groups: basic,"),
+        (
+            {"path": PROSE, "names": ("basic.n_word",)},
+            r"^No text has the statistic basic.n_word; the group basic gave: n_sents, n_words,",
+        ),
+    ],
+)
+def test_per_text_errors(literature, arguments, message):
+    names = arguments.pop("names", ("basic.n_words",))
+    with pytest.raises(ToolError, match=message):
+        analyze_text(**arguments, per_text=names)
+
+
+def test_per_text_links(literature):
+    """The table comes both from a query link without filters and from a link to one record"""
+    names = ("basic.n_words",)
+    rows = analyze_text(path="ests://datasets/spanish_literature", per_text=names)["per_text"]
+    assert len(rows["rows"]) == 5
+    (row,) = analyze_text(path="ests://datasets/spanish_literature/0", per_text=names)["per_text"][
+        "rows"
+    ]
+    assert row["path"] == "ests://datasets/spanish_literature/0"
+
+
+def test_per_text_partial_key(literature, monkeypatch):
+    """A statistic the group gives not for every text is null for the others, not an error"""
+
+    def group(analysis):
+        stats = {"n_words": {"value": len(analysis.text)}}
+        if analysis.text.count("gato") > 2:
+            stats["extra"] = {"value": 1}
+        return stats, []
+
+    monkeypatch.setitem(GROUPS, "basic", group)
+    result = analyze_text(path=PROSE, per_text=("basic.extra",))
+    assert [row["basic.extra"] for row in result["per_text"]["rows"]] == [None, 1, 1, 1]
+    assert result["per_text"]["summary"]["basic.extra"] == {"n": 3, "mean": 1, "min": 1, "max": 1}
+
+
+def test_per_text_warnings(literature):
+    """The warnings of the texts are merged by template, of the undefined statistics only the requested ones"""
+    warnings = analyze_text(path=PROSE, per_text=("diversity.ttr",))["warnings"]
+    assert all(re.search(r" \(texts: \d\)$", warning) for warning in warnings)
+    assert any(
+        re.search(r"^Words in the text: 12-24, fewer than 50: .* \(texts: 3\)$", warning)
+        for warning in warnings
+    )
+    assert not any(warning.startswith(UNDEFINED_PREFIX) for warning in warnings)
+
+
+def test_per_text_dicts(sonnets):
+    """The summary of a dictionary statistic is the frequencies summed over the texts, of a string - the counts"""
+    result = analyze_text(
+        path="ests://datasets/spanish_sonnets",
+        per_text=("morph.pos", "verse.rhyme_schemes", "verse.meter"),
+    )
+    rows = result["per_text"]["rows"]
+    summary = result["per_text"]["summary"]
+    totals = summary["morph.pos"]["totals"]
+    assert totals["Noun"] == sum(row["morph.pos"].get("Noun", 0) for row in rows)
+    assert summary["verse.rhyme_schemes"]["totals"]["ABBA"] == 2
+    assert summary["verse.meter"] == {
+        "n": 3,
+        "counts": {"endecasílabo": 1, "octosílabo": 1, "eneasílabo": 1},
+    }
+
+
+def test_per_text_budget(sonnets, monkeypatch):
+    """The rows are limited in size, and the summary still covers all the texts"""
+    monkeypatch.setattr("ests_mcp.tools.ROWS_BUDGET", 200)
+    result = analyze_text(path="ests://datasets/spanish_sonnets", per_text=("morph.pos",))
+    table = result["per_text"]
+    assert 1 <= len(table["rows"]) < 3
+    assert table["summary"]["morph.pos"]["n"] == 3
+    assert result["warnings"][0] == (
+        f"Rows: {len(table['rows'])} of 3 are shown: the response is limited to 200 characters "
+        "of rows, and the summary covers all the texts; narrow the query or pass fewer "
+        "statistics to see more rows"
+    )
