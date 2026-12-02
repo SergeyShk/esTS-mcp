@@ -97,7 +97,14 @@ def test_compare_one_text(arguments, given, missing, truncated):
 
 
 @pytest.mark.parametrize("prompt", TEXT_PROMPTS)
-@pytest.mark.parametrize("argument", ["~/cartas/carta.txt", "ests://datasets/spanish_sonnets/12"])
+@pytest.mark.parametrize(
+    "argument",
+    [
+        "~/cartas/carta.txt",
+        "ests://datasets/spanish_sonnets/12",
+        "ests://datasets/spanish_literature?author=Rubén Darío",
+    ],
+)
 def test_text_source(prompt, argument):
     """A path to a file or a link to a dataset in the argument goes to the tools in path"""
     message = prompt(f" {argument} ")

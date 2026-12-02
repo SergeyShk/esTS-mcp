@@ -147,6 +147,26 @@ def check_length(length: int, label: str) -> None:
         )
 
 
+def is_link(text: str) -> bool:
+    """
+    Whether a text is a link to a dataset: one line, since the filters of a query link keep their spaces
+
+    Arguments:
+        text (str): Text
+
+    Returns:
+        bool: True for a link ests://datasets/...
+
+    Example:
+        >>> is_link(" ests://datasets/spanish_literature?author=Rubén Darío\\n")
+        True
+        >>> is_link("ests://datasets/spanish_sonnets/12\\nMientras por competir")
+        False
+    """
+    link = text.strip()
+    return link.startswith(DATASET_SCHEME) and "\n" not in link
+
+
 def prepare_text(text: str, label: str = "Text", check: bool = True) -> str:
     """
     Checking and normalizing a text passed to a tool
@@ -163,10 +183,9 @@ def prepare_text(text: str, label: str = "Text", check: bool = True) -> str:
         ToolError: If the text is a link to a dataset, has lone UTF-16 surrogates or is
             longer than the limit
     """
-    link = text.strip()
-    if link.startswith(DATASET_SCHEME) and len(link.split()) == 1:
+    if is_link(text):
         raise ToolError(
-            f"{label}: {link} is a link to a dataset, not a text: pass it in "
+            f"{label}: {text.strip()} is a link to a dataset, not a text: pass it in "
             f"{LINK_PARAMETERS.get(label, 'path')}"
         )
     try:

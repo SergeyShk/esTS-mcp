@@ -110,15 +110,18 @@ def test_prepare_text(monkeypatch):
     [("Text", "path"), ("Reference", "reference_path"), ("Corpus B", "b_paths")],
 )
 def test_prepare_text_link(label, parameter):
-    """A link to a dataset in a text argument is an error: analysed as a text it would give two words"""
-    link = "ests://datasets/spanish_sonnets/12"
-    with pytest.raises(ToolError) as info:
-        prepare_text(f" {link}\n", label)
-    assert (
-        str(info.value)
-        == f"{label}: {link} is a link to a dataset, not a text: pass it in {parameter}"
-    )
-    assert prepare_text(f"Véase {link}") == f"Véase {link}"
+    """A link to a dataset in a text argument is an error: analysed as a text it would give a few words"""
+    for link in (
+        "ests://datasets/spanish_sonnets/12",
+        "ests://datasets/spanish_literature?author=Rubén Darío",
+    ):
+        with pytest.raises(ToolError) as info:
+            prepare_text(f" {link}\n", label)
+        assert (
+            str(info.value)
+            == f"{label}: {link} is a link to a dataset, not a text: pass it in {parameter}"
+        )
+        assert prepare_text(f"Véase {link}") == f"Véase {link}"
 
 
 def test_prepare_text_surrogate():

@@ -1,4 +1,4 @@
-from .inputs import DATASET_SCHEME, local_path
+from .inputs import is_link, local_path
 
 READ_WARNINGS = (
     "First read the warnings in the responses of the tools: they say when the values are "
@@ -44,18 +44,17 @@ def is_source(argument: str) -> bool:
         argument (str): Argument of the prompt
 
     Returns:
-        bool: True for one word that is an absolute path («~» and file:// allowed) or a link ests://datasets/...
+        bool: True for one word that is an absolute path («~» and file:// allowed) or a link
+            ests://datasets/... (is_link)
 
     Example:
-        >>> is_source("~/carta.txt"), is_source("ests://datasets/spanish_sonnets/12")
+        >>> is_source("~/carta.txt"), is_source("ests://datasets/spanish_sonnets?author=Rubén Darío")
         (True, True)
         >>> is_source('"El'), is_source("El perro come carne.")
         (False, False)
     """
     word = argument.strip()
-    return len(word.split()) == 1 and (
-        word.startswith(DATASET_SCHEME) or local_path(word).is_absolute()
-    )
+    return is_link(word) or (len(word.split()) == 1 and local_path(word).is_absolute())
 
 
 def source(text: str) -> str:
@@ -63,10 +62,11 @@ def source(text: str) -> str:
     End of a prompt: the text passed or the instruction to take it from the conversation
 
     Description:
-        An empty argument means the text is already in the conversation, a path
-        to a file or a link to a dataset - that the tools read the text by path,
-        another argument of one word - that the client cut the text; then the
-        model takes the text from the conversation and tells how to call the prompt
+        A path to a file or a link to a dataset means that the tools read the
+        text by path, an empty argument - that the text is already in the
+        conversation, another argument of one word - that the client cut the
+        text; then the model takes the text from the conversation and tells
+        how to call the prompt
 
     Arguments:
         text (str): Text from the argument of the prompt
@@ -84,10 +84,10 @@ def source(text: str) -> str:
         >>> source('"El').startswith('The argument of the prompt came incomplete ("El)')
         True
     """
-    if is_text(text):
-        return f"Text:\n\n{text}"
     if is_source(text):
         return SOURCE.format(source=text.strip())
+    if is_text(text):
+        return f"Text:\n\n{text}"
     if not text.strip():
         return FROM_CONVERSATION
     return TRUNCATED.format(arguments=text.strip(), from_conversation=FROM_CONVERSATION)
