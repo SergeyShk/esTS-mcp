@@ -152,7 +152,10 @@ async def test_dispersion_words_limit():
         ({"text": ""}, "Text is not given: pass a text or a path to a file"),
         ({}, "Text is not given: pass a text or a path to a file"),
         ({"text": "..."}, "The data source has no words"),
-        ({"text": TEXT, "groups": []}, "at least 1 item"),
+        (
+            {"text": TEXT, "groups": []},
+            "No statistic groups are given; the groups: basic, readability, diversity, morph,",
+        ),
         (
             {"text": TEXT, "groups": ["unknown"]},
             "Input should be 'basic', 'readability', 'diversity', 'morph', 'phon', 'cohesion', "
@@ -237,3 +240,15 @@ async def test_http(tmp_path):
     finally:
         server.terminate()
         server.wait(10)
+
+
+async def test_per_text_without_groups(literature):
+    """With per_text the groups are not needed: an empty list passes the schema"""
+    arguments = {
+        "path": "ests://datasets/spanish_literature?genre=prose",
+        "groups": [],
+        "per_text": ["basic.n_words"],
+    }
+    async with Client(mcp) as client:
+        result = await client.call_tool("analyze_text", arguments)
+    assert len(result.structured_content["per_text"]["rows"]) == 4

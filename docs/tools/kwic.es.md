@@ -56,5 +56,5 @@ Errores: los [comunes a las herramientas](index.md#errors) y una palabra clave s
 | Campo | Tipo | Descripción |
 | :---- | :--- | :---------- |
 | `n_matches` | `integer` | Número de apariciones |
-| `matches` | `array[object]` | Las líneas en el orden del texto: el contexto izquierdo `left`, la aparición `keyword` tal como está escrita en el texto y el contexto derecho `right`; una línea de un texto de un conjunto de datos tiene también el enlace `path` y el título `title` de ese texto |
+| `matches` | `array[object]` | Las líneas en el orden del texto: el contexto izquierdo `left`, la aparición `keyword` tal como está escrita en el texto y el contexto derecho `right`; una línea de un [enlace de consulta](find_texts.md) con varios textos tiene también el enlace `path` y el título `title` de su texto |
 | `warnings` | `array[string]` | El texto no está en español, no se muestran todas las apariciones, no hay apariciones de una forma de la palabra |

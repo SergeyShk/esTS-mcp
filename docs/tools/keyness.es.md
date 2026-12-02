@@ -100,7 +100,7 @@ El segundo párrafo del Quijote, sobre los libros de caballerías, frente al pri
 | `reference` | `string` | La referencia |
 | `measure` | `string` | La medida de ordenación y cómo leer sus valores |
 | `keywords` | `array[object]` | Las palabras por medida descendente con los campos de abajo |
-| `warnings` | `array[string]` | El texto o la referencia no están en español, no hay palabras clave |
+| `warnings` | `array[string]` | El texto o la referencia no están en español, no hay palabras clave, hay palabras clave con `p_value` de 0,05 o más: su diferencia con la referencia puede deberse al azar |
 
 | Campo de la palabra | Descripción |
 | :------------------ | :---------- |

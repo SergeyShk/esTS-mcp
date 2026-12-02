@@ -128,9 +128,9 @@ def keyness(
 
     Use it to see how the vocabulary of a text differs from the language at large (the default reference is the frequency dictionary, downloaded by the command ests-mcp download) or from another text (reference or reference_path). Against the dictionary the words of the text are read in the context of their sentences and compared by the lemmas of the dictionary (a verb takes the first of its verb analyses: fue - ser, also in fue a casa), a proper noun by the lemma of its form taken alone, under which the dictionary counts the proper nouns as well, so a name that is also a form of another word appears as that word's lemma (Tomás - tomar, Batiste - batir); numbers and words with a hyphen, a period or letters outside Spanish are left out, and a word outside the dictionary gets its smallest frequency, so names, terms and typos get into the keywords. Against a text the words are compared in lower case, the lemmas by esMorph in the context of the sentence; with n from 2 - phrases of n consecutive words, which do not run across the end of a sentence nor the boundary of the texts of a query link ests://datasets/...?<filters>.
 
-    The result has "n_words" - the number of words of the text compared with the reference, "reference" - the reference, "measure" - the measure of the sorting and how to read it, and "keywords" - the words by decreasing measure: the frequency in the text "freq_target" and in the reference "freq_reference", the same per million words "ipm_target" and "ipm_reference", the log-likelihood "g2" (the significance, negative - the word is more frequent in the reference) with its p-value "p_value", Log Ratio "log_ratio" (the effect size; with a zero frequency in the reference - an estimate with the correction 0.5, can be below 0) and the value of the measure "score". p_value is not corrected for the number of words tested: p < 0.0001 (g2 from 15.13) is more reliable. The key "warnings" lists the warnings: a text not in Spanish, no keywords.
+    The result has "n_words" - the number of words of the text compared with the reference, "reference" - the reference, "measure" - the measure of the sorting and how to read it, and "keywords" - the words by decreasing measure: the frequency in the text "freq_target" and in the reference "freq_reference", the same per million words "ipm_target" and "ipm_reference", the log-likelihood "g2" (the significance, negative - the word is more frequent in the reference) with its p-value "p_value", Log Ratio "log_ratio" (the effect size; with a zero frequency in the reference - an estimate with the correction 0.5, can be below 0) and the value of the measure "score". p_value is not corrected for the number of words tested: p < 0.0001 (g2 from 15.13) is more reliable. The key "warnings" lists the warnings: a text not in Spanish, no keywords, keywords with p_value of 0.05 or more.
     """
-    load_corpus()
+    load_corpus("keyness")
     from anyts.constants import G2_CRITICAL_VALUES
     from ests.corpus import keyness as ests_keyness
     from ests.datasets.freq_dict import CORPUS_SIZE, WORD_PATTERN
@@ -187,16 +187,24 @@ def keyness(
         direction = "more" if positive else "less"
         warnings.append(f"No words are {direction} frequent in the text than in the reference")
     critical = ", ".join(f"{value} - p < {level}" for level, value in G2_CRITICAL_VALUES.items())
+    keywords = [
+        # esTS joins the words of an n-gram with "_", the response with a space, as in the text
+        {"word": keyword.word.replace("_", " ") if n > 1 else keyword.word}
+        | {field: clean(getattr(keyword, field)) for field in KEYWORD_FIELDS}
+        for keyword in found
+    ]
+    weak = [item["word"] for item in keywords if (item["p_value"] or 0) >= SIGNIFICANCE]
+    if weak:
+        warnings.append(
+            f"Keywords with p_value of {SIGNIFICANCE} or more: {', '.join(weak)} - their "
+            "difference from the reference can be chance; a longer text gives more reliable "
+            "keywords"
+        )
     return {
         "n_words": n_words,
         "reference": title,
         "measure": f"{measure}: {KEYNESS_MEASURES[measure].format(critical=critical)}",
-        "keywords": [
-            # esTS joins the words of an n-gram with "_", the response with a space, as in the text
-            {"word": keyword.word.replace("_", " ") if n > 1 else keyword.word}
-            | {field: clean(getattr(keyword, field)) for field in KEYWORD_FIELDS}
-            for keyword in found
-        ],
+        "keywords": keywords,
         "warnings": warnings,
     }
 
@@ -227,8 +235,8 @@ def coverage_warnings(
 
     Description:
         The texts without windows (shorter than a window or without words), the
-        rests of the texts shorter than a window if they take more than 10% of
-        the words of a corpus, and for the whole texts - mean lengths of the texts
+        words of the rests and of such texts if they take more than 10% of the
+        words of a corpus, and for the whole texts - mean lengths of the texts
         of the corpora that differ more than 1.25 times
 
     Arguments:
@@ -253,9 +261,10 @@ def coverage_warnings(
                 f"{dropped} of {len(items)}"
             )
         if size is not None:
-            total = sum(count for count, item in zip(sizes[label], items, strict=True) if item)
+            total = sum(sizes[label])
             lost = total - sum(map(len, items)) * size
             if lost > LOST_SHARE * total:
+                where = "the rests of the texts" + (" and the texts" if dropped else "")
                 advice = (
                     "a smaller window loses less text"
                     if size > MIN_WINDOW
@@ -263,7 +272,7 @@ def coverage_warnings(
                     "compares the whole texts"
                 )
                 warnings.append(
-                    f"The rests of the texts of corpus {label} shorter than a window of "
+                    f"The words of corpus {label} in {where} shorter than a window of "
                     f"{plural(size, 'word')} are left out of the comparison: {lost} of "
                     f"{plural(total, 'word')}; {advice}"
                 )
@@ -330,13 +339,13 @@ def compare_texts(
 ) -> dict[str, Any]:
     """Compare two corpora of texts by the features of style and find where they differ most.
 
-    Use it for authorship attribution and for comparing genres, translations, texts by a person and by a model. The texts are cut in order into windows of exactly window words (whole_texts - the whole texts), 210 features of esTS are computed for every window, and the distributions of a feature in the corpora A and B are compared. The rest of a text shorter than a window and a text shorter than a window are left out: the response warns about such texts and about losing more than 10% of the words of a corpus on the rests. The comparison needs two windows at least in each corpus. The syntactic parse takes most of the time: two corpora of 250 thousand characters each are compared in about 6 seconds, of 500 thousand - in about 12. Pass the texts from files through a_paths and b_paths.
+    Use it for authorship attribution and for comparing genres, translations, texts by a person and by a model. The texts are cut in order into windows of exactly window words (whole_texts - the whole texts), 210 features of esTS are computed for every window, and the distributions of a feature in the corpora A and B are compared. The rest of a text shorter than a window and a text shorter than a window are left out: the response warns about such texts and about losing more than 10% of the words of a corpus. The comparison needs two windows at least in each corpus. The syntactic parse takes most of the time: two corpora of 250 thousand characters each are compared in about 6 seconds, of 500 thousand - in about 12. Pass the texts from files through a_paths and b_paths.
 
     Features by prefix: basic_ - shares of long, complex, simple, mono- and polysyllabic words, of letters, spaces and marks, letters and syllables per word; readability_ - the readability formulas and the consensus grade; diversity_ - measures of lexical diversity; morph_ - shares of the parts of speech and of the features of one value among all the words (morph_pos_NOUN, morph_polarity_Neg) and of the values of the other features among the words that carry them (morph_mood_Sub, morph_tense_Imp), shares of the infinitive, gerund, participle, clitics, ser, adverbs in -mente and diminutives (morph_p_enclitics); sents_ - the mean length of a sentence in words, its standard deviation, coefficient of variation and the autocorrelation of adjacent lengths; punct_ - the marks by type per 1000 words and the share of the inverted ¿ and ¡ among the question and exclamation marks (punct_inverted_share); cohesion_ - the cohesion statistics: repetitions between sentences, pronouns, givenness, repetition of tense and mood, connectors per 1000 words; syntax_ - the statistics of the group syntax: dependency lengths, tree shape, clauses and the indices of L2SCA, chains, participial and gerund clauses, the passive and se, word order, similarity of adjacent sentences.
 
     The result has "window" - the size of a window (null - the whole texts), "n_windows" and "n_texts" - the number of windows and texts in A and B, and "features" - the features by decreasing absolute Cliff's delta, with equal delta by the relative difference of the medians: the means over the windows "mean_a" and "mean_b", the difference of the medians A - B "median_diff" with its 95% bootstrap interval "ci_low" - "ci_high", Cliff's delta "cliff_delta" (from -1 to 1: the share of the pairs of windows where A is greater minus the share where it is smaller; in absolute value from 0.147 - a small, from 0.33 - a medium, from 0.474 - a large effect, Romano et al. 2006) and the p-value of the Mann-Whitney U test with Holm's correction for the number of features "p_holm". The windows of one text are not independent: p_holm takes them as independent and is too small when a corpus has few texts, while the bootstrap interval takes whole texts and is undefined with one text in a corpus. The key "warnings" lists the warnings: a corpus not in Spanish, texts of the corpora of different length with whole_texts, texts or their rests left out of the comparison, one text in a corpus, no significant difference.
     """
-    load_corpus()
+    load_corpus("compare")
     from ests.corpus import compare_corpora, split_windows
     from ests.utils import iter_text_words
 

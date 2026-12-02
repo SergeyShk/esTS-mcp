@@ -117,6 +117,11 @@ def test_per_text(literature):
             {"path": PROSE, "names": ("basic.n_word",)},
             r"^No text has the statistic basic.n_word; the group basic gave: n_sents, n_words,",
         ),
+        (
+            {"path": PROSE, "names": ("basic.c_letters",)},
+            r"^No text has the statistic basic.c_letters; .*, syllables_entropy; the distributions "
+            r"are given with distributions=true$",
+        ),
     ],
 )
 def test_per_text_errors(literature, arguments, message):

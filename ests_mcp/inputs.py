@@ -2,6 +2,8 @@ import importlib
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 from fastmcp.exceptions import ToolError
 
@@ -15,6 +17,8 @@ PATH = (
     "argument"
 )
 DATASET_SCHEME = "ests://datasets/"
+FILE_SCHEME = "file://"
+LINK_PARAMETERS = {"Reference": "reference_path", "Corpus A": "a_paths", "Corpus B": "b_paths"}
 
 
 @dataclass(frozen=True)
@@ -40,16 +44,6 @@ ESTS_MODULES = (
     "ests.exceptions",
     "ests.extractors",
     "ests.utils",
-)
-
-# The corpus tools need pandas: their modules load on the first call of such a tool
-CORPUS_MODULES = (
-    "ests.corpus",
-    "ests.corpus.collocations",
-    "ests.corpus.compare",
-    "ests.corpus.dispersion",
-    "ests.corpus.keyness",
-    "ests.corpus.kwic",
 )
 
 VISUALIZER_MODULES = (
@@ -85,10 +79,20 @@ def load_ests() -> None:
     load_modules(ESTS_MODULES)
 
 
-def load_corpus() -> None:
-    """Importing esTS and the corpus modules of esTS once per process, under the same lock"""
+def load_corpus(module: str) -> None:
+    """
+    Importing esTS and one corpus module of esTS once per process, under the same lock
+
+    Description:
+        Every corpus tool loads only its own module: kwic, collocations and
+        dispersion need numpy, keyness - scipy.stats, compare - pandas and
+        scipy, whose first import on a fresh installation takes seconds
+
+    Arguments:
+        module (str): Module of ests.corpus: kwic, collocations, dispersion, keyness, compare
+    """
     load_modules(ESTS_MODULES)
-    load_modules(CORPUS_MODULES)
+    load_modules(("ests.corpus", f"ests.corpus.{module}"))
 
 
 def load_visualizers() -> None:
@@ -143,6 +147,26 @@ def check_length(length: int, label: str) -> None:
         )
 
 
+def is_link(text: str) -> bool:
+    """
+    Whether a text is a link to a dataset: one line, since the filters of a query link keep their spaces
+
+    Arguments:
+        text (str): Text
+
+    Returns:
+        bool: True for a link ests://datasets/...
+
+    Example:
+        >>> is_link(" ests://datasets/spanish_literature?author=Rubén Darío\\n")
+        True
+        >>> is_link("ests://datasets/spanish_sonnets/12\\nMientras por competir")
+        False
+    """
+    link = text.strip()
+    return link.startswith(DATASET_SCHEME) and "\n" not in link
+
+
 def prepare_text(text: str, label: str = "Text", check: bool = True) -> str:
     """
     Checking and normalizing a text passed to a tool
@@ -156,8 +180,14 @@ def prepare_text(text: str, label: str = "Text", check: bool = True) -> str:
         str: Normalized text (normalize)
 
     Raises:
-        ToolError: If the text has lone UTF-16 surrogates or is longer than the limit
+        ToolError: If the text is a link to a dataset, has lone UTF-16 surrogates or is
+            longer than the limit
     """
+    if is_link(text):
+        raise ToolError(
+            f"{label}: {text.strip()} is a link to a dataset, not a text: pass it in "
+            f"{LINK_PARAMETERS.get(label, 'path')}"
+        )
     try:
         text.encode("utf-8")
     except UnicodeEncodeError:
@@ -183,6 +213,25 @@ def restrict_files() -> None:
     _files_restricted = True
 
 
+def local_path(path: str) -> Path:
+    """
+    Path to a file from an argument of a tool
+
+    Arguments:
+        path (str): Path, «~» allowed, or a URI file://
+
+    Returns:
+        Path: Path with «~» expanded
+
+    Example:
+        >>> local_path("file:///datos/carta%20nueva.txt").as_posix()
+        '/datos/carta nueva.txt'
+    """
+    if path.startswith(FILE_SCHEME):
+        return Path(url2pathname(urlsplit(path).path))
+    return Path(path).expanduser()
+
+
 def read_file(path: str, label: str = "Text") -> str:
     """
     Reading a text from a file on the server machine
@@ -194,7 +243,7 @@ def read_file(path: str, label: str = "Text") -> str:
         read over HTTP (restrict_files)
 
     Arguments:
-        path (str): Absolute path to a UTF-8 text file, «~» allowed, or a link to a dataset
+        path (str): Absolute path to a UTF-8 text file, «~» and file:// allowed, or a link to a dataset
         label (str): What text it is, for the error messages
 
     Returns:
@@ -214,7 +263,7 @@ def read_file(path: str, label: str = "Text") -> str:
             f"{label}: the server runs over HTTP and reads files only from the directory "
             "ESTS_MCP_FILES_DIR, which is not set; pass the text as an argument"
         )
-    file = Path(path).expanduser()
+    file = local_path(path)
     if not file.is_absolute():
         raise ToolError(f"{label}: the path {path} is relative, an absolute path is needed")
     if settings.files_dir is not None:
@@ -235,7 +284,11 @@ def read_file(path: str, label: str = "Text") -> str:
             )
         return file.read_text(encoding="utf-8")
     except UnicodeDecodeError:
-        raise ToolError(f"{label}: the file {path} is not in UTF-8") from None
+        raise ToolError(
+            f"{label}: the file {path} is not a UTF-8 text file (a Word or PDF document, or "
+            "another encoding such as Windows-1252): save it as plain text in UTF-8 or pass "
+            "the text in text"
+        ) from None
     except OSError as error:
         raise ToolError(f"{label}: cannot read the file {path} - {error.strerror}") from None
 

@@ -31,7 +31,8 @@ Un error llega al agente como un error de la herramienta con un mensaje que dice
 
 - un argumento no pasa el esquema de la herramienta: un tipo erróneo, un número fuera del rango permitido, un valor que no está en la lista;
 - no se da ningún texto, o se da junto con una ruta a un archivo;
-- la ruta no es absoluta, el archivo no puede leerse, no está en UTF-8 o supera el límite;
+- un enlace a un conjunto de datos se da como el texto, no como la ruta;
+- la ruta no es absoluta (se acepta un URI `file://`), el archivo no puede leerse, no es un archivo de texto en UTF-8 (un documento de Word o PDF, otra codificación) o supera el límite;
 - el texto es más largo que el límite `ESTS_MCP_MAX_TEXT_LENGTH`;
 - el texto tiene caracteres sustitutos UTF-16 sueltos: ocurre cuando una cadena se corta en medio de un emoji;
 - un enlace a un conjunto de datos nombra un conjunto o un texto que no existe, un conjunto sin descargar, o textos más largos que el límite.

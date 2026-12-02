@@ -1,5 +1,6 @@
 import inspect
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal
@@ -8,6 +9,8 @@ from urllib.parse import parse_qsl, urlsplit
 from fastmcp.exceptions import ToolError
 from pydantic import Field
 
+from .analysis import plural
+from .data import download_hint
 from .errors import ests_errors
 from .inputs import DATASET_SCHEME, Source, load_ests
 from .settings import Settings
@@ -22,7 +25,9 @@ DATASETS = {
         "SpanishLiterature",
         "150 works by 33 authors of Spain, Latin America and the Philippines, from the Golden "
         "Age to the 1920s (Project Gutenberg, public domain): prose, poems, drama, publicism; "
-        "a book of poems is one text; authorship attribution and comparison of genres",
+        "a book of poems is one text; the lines of prose, drama and publicism are wrapped inside "
+        "the paragraphs, separated by blank lines; authorship attribution and comparison of "
+        "genres",
     ),
     "spanish_sonnets": (
         "SpanishSonnets",
@@ -48,6 +53,13 @@ QUERY_ESCAPES = str.maketrans({"%": "%25", "&": "%26", "=": "%3D", "#": "%23", "
 # The text, the file and the annotation of DISCO by line (metrical pattern, rhyme label)
 HIDDEN_FIELDS = ("text", "file", "meter", "rhyme")
 MIN_HINT_WORD = 3
+HINT_AUTHORS = 30
+WORD = re.compile(r"\w+")
+WRAPPED_LINES = (
+    "The lines of prose, drama and publicism of spanish_literature are wrapped inside the "
+    "paragraphs, and a paragraph ends with a blank line: for the paragraphs of the group "
+    "cohesion of analyze_text pass blank_lines=true"
+)
 
 
 def texts_dir() -> Path:
@@ -124,17 +136,27 @@ def check_downloaded(name: str) -> None:
     """
     if is_downloaded(name):
         return
-    if not is_writable(texts_dir()):
-        raise ToolError(
-            f"The dataset {name} is not downloaded, and the directory {texts_dir()} is read-only. "
-            f"For a Docker image the datasets are downloaded on the machine (ESTS_DATA_DIR=<dir> "
-            f"uvx ests-mcp download {name}) and mounted as a directory: -v "
-            f"<dir>/texts:{texts_dir()}:ro"
-        )
-    raise ToolError(
-        f"The dataset {name} is not downloaded: the command ests-mcp download {name} (uvx "
-        f"ests-mcp download {name} when the server runs through uvx) downloads it to the "
-        f"directory {texts_dir()}"
+    raise ToolError(f"The dataset {name} is not downloaded. {dataset_download_hint(name)}")
+
+
+def dataset_download_hint(name: str, what: str = "it") -> str:
+    """
+    How to download a dataset: the command, and for a read-only directory of the datasets
+    (a Docker image) - how to mount it
+
+    Arguments:
+        name (str): Dataset; «<dataset>» - any dataset
+        what (str): What is downloaded: «it», «a dataset»
+
+    Returns:
+        str: Sentences without the final period
+    """
+    if is_writable(texts_dir()):
+        return download_hint(what, name)
+    return (
+        f"The directory {texts_dir()} is read-only. For a Docker image the datasets are "
+        f"downloaded on the machine (ESTS_DATA_DIR=<dir> uvx ests-mcp download {name}) and "
+        f"mounted as a directory: -v <dir>/texts:{texts_dir()}:ro"
     )
 
 
@@ -197,7 +219,8 @@ def find_records(name: str, filters: dict[str, Any]) -> list[int]:
 
 def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
     """
-    Hint to an empty result: the authors of the dataset with a word of the author of the query
+    Hints to an empty result: the authors with the words of the author of the query and the
+    countries of the dataset
 
     Arguments:
         name (str): Dataset
@@ -206,26 +229,55 @@ def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
     Returns:
         list[str]: Hints
     """
+    hints = []
+    if "author" in filters:
+        hints.append(author_hint(name, str(filters["author"])))
+    if "country" in filters and not find_records(name, {"country": filters["country"]}):
+        countries = sorted({str(record["country"]) for record in dataset_records(name)} - {""})
+        hints.append(
+            f"No country of the dataset {name} matches «{filters['country']}»; the countries "
+            f"are in Spanish: {', '.join(countries)}"
+        )
+    return hints
+
+
+def author_hint(name: str, query: str) -> str:
+    """
+    Authors of the dataset with the most words of the author of the query
+
+    Description:
+        The words of the query of MIN_HINT_WORD letters or more are compared
+        with the words of the names regardless of case and accents; the authors
+        are named up to HINT_AUTHORS in alphabetical order
+
+    Arguments:
+        name (str): Dataset
+        query (str): Author of the query
+
+    Returns:
+        str: Hint: the authors with all the words of the query, else with some of them, else
+            that no author has them
+    """
     from anyts.datasets import fold_diacritics
 
-    if "author" not in filters:
-        return []
-    query = str(filters["author"])
-    words = [
-        fold_diacritics(word)
-        for word in query.replace(".", " ").split()
-        if len(word) >= MIN_HINT_WORD
-    ]
-    authors = sorted(
-        {
-            str(record["author"])
-            for record in dataset_records(name)
-            if any(word in fold_diacritics(str(record["author"])) for word in words)
-        }
+    words = {word for word in WORD.findall(fold_diacritics(query)) if len(word) >= MIN_HINT_WORD}
+    found: dict[str, int] = {}
+    for record in dataset_records(name):
+        author = str(record["author"])
+        found[author] = len(words & set(WORD.findall(fold_diacritics(author))))
+    best = max(found.values(), default=0)
+    if not best:
+        return f"No author of the dataset {name} has a word of «{query}»"
+    matched = sorted(author for author, count in found.items() if count == best)
+    authors = ", ".join(matched[:HINT_AUTHORS])
+    if len(matched) > HINT_AUTHORS:
+        authors += f" and {len(matched) - HINT_AUTHORS} more"
+    if best == len(words):
+        return f"Authors of the dataset {name} with the words of «{query}»: {authors}"
+    return (
+        f"No author of the dataset {name} has all the words of «{query}»; with some of them: "
+        f"{authors}"
     )
-    if not authors:
-        return []
-    return [f"Authors of the dataset {name} with a word of «{query}»: {', '.join(authors)}"]
 
 
 def split_parts(text: str, size: int) -> list[str]:
@@ -337,7 +389,9 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
                 "variable ESTS_MCP_MAX_TEXT_LENGTH"
             )
         if part is not None and not 1 <= part <= len(pieces):
-            raise ToolError(f"{label}: the text {uri} has {len(pieces)} parts, not {part}")
+            raise ToolError(
+                f"{label}: the text {uri} has {plural(len(pieces), 'part')}, not {part}"
+            )
         title = str(record["title"])
         if part is None:
             return [Source(text, uri, title)]
@@ -435,9 +489,9 @@ def find_texts(
 ) -> dict[str, Any]:
     """Find texts in the datasets of esTS and get links to them for the other tools.
 
-    Use it when a reference text or corpus is needed: the sonnets of a poet, the prose of a classic, the drama of an epoch. The texts do not come in the response: pass the link "path" (ests://datasets/<dataset>/<number>) to path, reference_path, a_paths or b_paths of any tool instead of a path to a file, or the link "query" to take all the texts found: analyze_text and collocations take them as one text (analyze_text with per_text - a table of the statistics of every text), kwic, dispersion and keyness tell the texts apart, in a_paths and b_paths of compare_texts they are separate texts of the corpus. A text longer than the server limit is taken by parts: "path" with ?part=<k>, k from 1 to "parts". Datasets: spanish_literature - 150 works by 33 authors of Spain, Latin America and the Philippines from the Golden Age to the 1920s (a book of poems is one text); spanish_sonnets - 4259 sonnets of DISCO from the 15th to the 20th century, the stanzas separated by blank lines. Each dataset has its own filters; a filter the dataset does not have gives an error with the list of those it has. A dataset needs downloading by the command ests-mcp download <dataset>; the resource ests://datasets shows what is downloaded.
+    Use it when a reference text or corpus is needed: the sonnets of a poet, the prose of a classic, the drama of an epoch. The texts do not come in the response: pass the link "path" (ests://datasets/<dataset>/<number>) to path, reference_path, a_paths or b_paths of any tool instead of a path to a file, or the link "query" to take all the texts found: analyze_text and collocations take them as one text (analyze_text with per_text - a table of the statistics of every text), kwic, dispersion and keyness tell the texts apart, in a_paths and b_paths of compare_texts they are separate texts of the corpus. A text longer than the server limit is taken by parts: "path" with ?part=<k>, k from 1 to "parts". Datasets: spanish_literature - 150 works by 33 authors of Spain, Latin America and the Philippines from the Golden Age to the 1920s (a book of poems is one text; the lines of prose, drama and publicism are wrapped inside the paragraphs, separated by blank lines); spanish_sonnets - 4259 sonnets of DISCO from the 15th to the 20th century, the stanzas separated by blank lines. Each dataset has its own filters; a filter the dataset does not have gives an error with the list of those it has. A dataset needs downloading by the command ests-mcp download <dataset>; the resource ests://datasets shows what is downloaded.
 
-    The result has "dataset" - the dataset, "n_found" - how many texts were found, "query" - the link to all the texts found, "query_chars" - their length together in characters, "max_text_length" - the server limit for a text, and "texts" - limit texts after the first offset: the link "path", the fields of the record of the dataset (author, title, genre, country, years; the period, gender and years of life of the author of a sonnet), the length "n_chars" in characters and, for a text longer than the limit, the number of parts "parts". The key "warnings" lists the hints if nothing was found (the authors with a word of the query) and how many texts are left beyond the page.
+    The result has "dataset" - the dataset, "n_found" - how many texts were found, "query" - the link to all the texts found, "query_chars" - their length together in characters, "max_text_length" - the server limit for a text, and "texts" - limit texts after the first offset: the link "path", the fields of the record of the dataset (author, title, genre, country, years; the period, gender and years of life of the author of a sonnet), the length "n_chars" in characters and, for a text longer than the limit, the number of parts "parts". The key "warnings" lists the hints if nothing was found (the authors and the countries of the dataset that match the query), how many texts are left beyond the page and, for prose, drama and publicism, that the paragraphs of cohesion need blank_lines.
     """
     load_ests()
     check_downloaded(dataset)
@@ -469,6 +523,8 @@ def find_texts(
         )
     elif found and offset >= len(found):
         warnings.append(f"Texts found: {len(found)}, and offset={offset} skips them all")
+    if any(records[number].get("genre") not in (None, "poems") for number in found):
+        warnings.append(WRAPPED_LINES)
     return {
         "dataset": dataset,
         "n_found": len(found),
@@ -498,6 +554,5 @@ def datasets_status() -> str:
         + "\n".join(rows)
         + "\n\nThe tool find_texts looks for texts; a link ests://datasets/<dataset>/<number> or "
         "a query ests://datasets/<dataset>?<filters> goes to path, reference_path, a_paths and "
-        "b_paths of the other tools. The command `ests-mcp download <dataset>` downloads a "
-        "dataset (`uvx ests-mcp download <dataset>` when the server runs through uvx).\n"
+        f"b_paths of the other tools. {dataset_download_hint('<dataset>', 'a dataset')}.\n"
     )

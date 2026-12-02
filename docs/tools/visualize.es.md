@@ -11,7 +11,7 @@ Un gráfico de un texto con las visualizaciones de esTS: la respuesta es una ima
 | `zipf` | La ley de Zipf: las frecuencias de las palabras por rango en escala logarítmica con un ajuste de Zipf-Mandelbrot | La pendiente `zipf_alpha` y las palabras más frecuentes |
 | `heaps` | La ley de Heaps: el crecimiento del número de palabras distintas con la longitud del texto | El exponente `heaps_beta` |
 | `spectrum` | El espectro de frecuencias: cuántas palabras distintas aparecen 1, 2, 3 y más veces | La proporción de hápax `hapax_ratio` |
-| `sentence_lengths` | Las longitudes de las oraciones en orden con una media móvil y la distribución | El número de oraciones, la longitud media, la menor y la mayor; la ventana de la media móvil es el 2 % de las oraciones, como mínimo 10, y para un texto más corto que la ventana no hay línea |
+| `sentence_lengths` | Las longitudes de las oraciones en orden con una media móvil y la distribución | El número de oraciones, la longitud media y la mediana, su desviación típica, la menor y la mayor; la ventana de la media móvil es el 2 % de las oraciones, como mínimo 10, y para un texto más corto que la ventana no hay línea |
 | `dispersion` | Los lugares de las `words` en el texto: cada aparición es un trazo | La frecuencia y la DP de Gries de cada palabra (véase [`dispersion`](dispersion.md)) |
 | `fingerprinting` | La huella literaria: el TTR de segmentos deslizantes como color, los lugares donde el vocabulario es más pobre o más rico | MATTR |
 | `rhythm` | El ritmo de un verso: los versos como filas de sílabas métricas, contadas con sinalefas y con la ley del acento final, con las tónicas resaltadas | El número de versos y el metro; para la prosa y un texto sin metro, una advertencia de que la imagen no dice nada del metro |
@@ -22,7 +22,7 @@ Errores: los [comunes a las herramientas](index.md#errors), un texto sin palabra
 
 ![Longitudes de las oraciones en el primer capítulo del Quijote](../img/visualize-sentence-lengths.png)
 
-El resumen de este gráfico: «Sentences: 37; words per sentence - mean 50.76, smallest 4, largest 125; the line is the moving average over 10 sentences».
+El resumen de este gráfico: «Sentences: 37; words per sentence - mean 50.76, median 42, standard deviation 27.51, smallest 4, largest 125; the line is the moving average over 10 sentences».
 
 ## Parámetros
 

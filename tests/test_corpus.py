@@ -1,3 +1,4 @@
+import json
 from typing import get_args
 
 import pytest
@@ -69,6 +70,14 @@ def test_kwic_budget(monkeypatch):
         f"Occurrences: 4, the first {len(result['matches'])} are shown: the response is limited "
         "to 40 characters of lines; decrease window to see more lines"
     ]
+
+
+def test_kwic_budget_json(monkeypatch):
+    """The budget counts the lines as JSON, with the keys and the quotes"""
+    lines = kwic("gato", TEXT, by_lemma=True, window=3)["matches"]
+    sizes = [len(json.dumps(line, ensure_ascii=False)) for line in lines]
+    monkeypatch.setattr("ests_mcp.corpus.KWIC_BUDGET", sizes[0] + sizes[1])
+    assert kwic("gato", TEXT, by_lemma=True, window=3)["matches"] == lines[:2]
 
 
 def test_kwic_not_found():
@@ -258,6 +267,8 @@ def test_kwic_query_texts(literature):
     assert second["right"] == ""
     assert third["left"] == "miraba a los"
     assert "path" not in kwic("gato", TEXT)["matches"][0]
+    (line,) = kwic("pájaros", path="ests://datasets/spanish_literature/0")["matches"][:1]
+    assert "path" not in line
 
 
 def test_dispersion_query_texts(literature):

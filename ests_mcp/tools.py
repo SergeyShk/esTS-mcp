@@ -10,6 +10,7 @@ from pydantic import Field
 from .analysis import UNDEFINED_PREFIX, Analysis, Options, Preset, clean
 from .errors import ests_errors
 from .groups import DEFAULT_GROUPS, GROUPS, Group
+from .groups.basic import BASIC_DISTRIBUTIONS
 from .inputs import DATASET_SCHEME, PATH, TEXT, load_ests, read_source, read_sources
 from .language import language_warnings
 
@@ -24,7 +25,7 @@ def analyze_text(
     path: Annotated[str | None, Field(description=PATH)] = None,
     groups: Annotated[
         tuple[Group, ...],
-        Field(description="Statistic groups; each is a key of the result", min_length=1),
+        Field(description="Statistic groups; each is a key of the result"),
     ] = DEFAULT_GROUPS,
     distributions: Annotated[
         bool,
@@ -104,6 +105,8 @@ def analyze_text(
     )
     if per_text:
         return texts_table(text, path, per_text, options)
+    if not groups:
+        raise ToolError(f"No statistic groups are given; the groups: {', '.join(GROUPS)}")
     text = read_source(text, path)
     analysis = Analysis(text, options)
     result: dict[str, Any] = {}
@@ -181,9 +184,16 @@ def texts_table(
         # A group without words gives no statistics at all, and its warning says why
         missing = [key for key in keys if known[group] and key not in known[group]]
         if missing:
+            hint = ""
+            if (
+                group == "basic"
+                and missing[0] in BASIC_DISTRIBUTIONS
+                and not options.distributions
+            ):
+                hint = "; the distributions are given with distributions=true"
             raise ToolError(
                 f"No text has the statistic {group}.{missing[0]}; the group {group} gave: "
-                f"{', '.join(known[group])}"
+                f"{', '.join(known[group])}{hint}"
             )
     summary = {name: column_summary([row[name] for row in rows]) for name in dict.fromkeys(names)}
     shown: list[dict[str, Any]] = []

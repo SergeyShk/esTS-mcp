@@ -3,8 +3,11 @@ import pytest
 from ests_mcp.prompts import (
     COMPARE_FROM_CONVERSATION,
     COMPARE_ONE_FROM_CONVERSATION,
+    COMPARE_PATHS,
+    COMPARE_SOURCE,
     FROM_CONVERSATION,
     READ_WARNINGS,
+    SOURCE,
     TRUNCATED,
     compare_review,
     officialese_review,
@@ -91,3 +94,45 @@ def test_compare_one_text(arguments, given, missing, truncated):
     text = next(argument for argument in arguments if len(argument.split()) > 1)
     assert message.endswith(f"{instruction}\n\nText {given}:\n\n{text}")
     assert f"Text {missing}:" not in message
+
+
+@pytest.mark.parametrize("prompt", TEXT_PROMPTS)
+@pytest.mark.parametrize(
+    "argument",
+    [
+        "~/cartas/carta.txt",
+        "ests://datasets/spanish_sonnets/12",
+        "ests://datasets/spanish_literature?author=Rubén Darío",
+    ],
+)
+def test_text_source(prompt, argument):
+    """A path to a file or a link to a dataset in the argument goes to the tools in path"""
+    message = prompt(f" {argument} ")
+    assert message.endswith(SOURCE.format(source=argument))
+    assert "came incomplete" not in message
+
+
+def test_compare_sources():
+    """The paths of the comparison go to a_paths and path, b_paths and reference_path"""
+    message = compare_review("~/a.txt", "ests://datasets/spanish_sonnets?author=Darío")
+    assert message.endswith(
+        COMPARE_SOURCE.format(label="A", source="~/a.txt", paths=COMPARE_PATHS["A"])
+        + "\n\n"
+        + COMPARE_SOURCE.format(
+            label="B",
+            source="ests://datasets/spanish_sonnets?author=Darío",
+            paths=COMPARE_PATHS["B"],
+        )
+    )
+    message = compare_review("~/a.txt", "El segundo texto.")
+    assert message.endswith(
+        "pass it in a_paths of compare_texts and path of keyness, not as a text.\n\nText B:\n\nEl segundo texto."
+    )
+    message = compare_review('"texto', "~/b.txt")
+    assert message.endswith(
+        TRUNCATED.format(
+            arguments='"texto', from_conversation=COMPARE_ONE_FROM_CONVERSATION.format(label="A")
+        )
+        + "\n\n"
+        + COMPARE_SOURCE.format(label="B", source="~/b.txt", paths=COMPARE_PATHS["B"])
+    )

@@ -52,7 +52,7 @@ def test_lexical_without_dict(data_dir):
         "The frequency dictionary of Google Books Ngram is not downloaded: the metrics "
         f"{', '.join(DICT_STATS)} are not computed. The command ests-mcp download"
     )
-    assert warning.endswith(f"to the directory {data_dir}")
+    assert f"to the directory {data_dir}; run it with the variable ESTS_DATA_DIR=" in warning
 
 
 NOT_FOUND = (

@@ -9,7 +9,8 @@ Measures a text with the statistics of esTS by groups: only the requested groups
 Errors - [those common to the tools](index.md#errors) and:
 
 - the text has no words for the `basic`, `diversity`, `morph`, `phon`, `cohesion`, `style` or `syntax` group; the `readability`, `lexical`, `verse` and `unadapted_readability` groups of such a text are empty, and a warning says why;
-- `per_text` without a query link in `path`, a statistic of `per_text` that is not «group.key» or that no text has.
+- an empty `groups` without `per_text`;
+- `per_text` without a query link in `path`, a statistic of `per_text` that is not «group.key» or that no text has (the distributions of the `basic` group need `distributions=true`).
 
 === "Call"
 

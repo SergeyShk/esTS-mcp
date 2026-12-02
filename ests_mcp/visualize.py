@@ -1,7 +1,7 @@
 import io
 from collections import Counter
 from collections.abc import Callable, Sequence
-from statistics import mean
+from statistics import mean, median, pstdev
 from typing import TYPE_CHECKING, Annotated, Literal
 
 from fastmcp.exceptions import ToolError
@@ -28,7 +28,7 @@ DISPERSION_PARTS = 10
 # The window of the moving average is 2% of the sentences, at least 10: otherwise it smooths nothing in a novel
 MIN_SENTENCE_WINDOW = 10
 SENTENCE_WINDOW_SHARE = 0.02
-# Compound verses of arte mayor reach some 20 syllables: a longer line is a paragraph of prose
+# Compound verses of arte mayor reach some 20 syllables: a longer line is prose
 VERSE_SYLLABLES = 25
 TOP_WORDS = 5
 
@@ -84,8 +84,9 @@ def sentence_lengths_plot(text: str, words: Sequence[str]) -> Plot:
         raise ToolError("The text has no sentences with words")
     window = max(MIN_SENTENCE_WINDOW, round(len(lengths) * SENTENCE_WINDOW_SHARE))
     summary = (
-        f"Sentences: {len(lengths)}; words per sentence - mean {clean(mean(lengths))}, "
-        f"smallest {min(lengths)}, largest {max(lengths)}"
+        f"Sentences: {len(lengths)}; words per sentence - mean {clean(mean(lengths)):g}, median "
+        f"{clean(median(lengths)):g}, standard deviation {clean(pstdev(lengths)):g}, smallest "
+        f"{min(lengths)}, largest {max(lengths)}"
     )
     # esTS draws the moving average only if there are at least as many sentences as the window
     if len(lengths) >= window:
@@ -158,8 +159,8 @@ def rhythm_plot(text: str, words: Sequence[str]) -> Plot:
     if long_lines:
         lines.append(
             f"Lines longer than {VERSE_SYLLABLES} syllables: {long_lines} of {vs.n_lines}. "
-            "This happens in prose, where a line is a paragraph: the rhythm of a verse is built "
-            "by its lines, and for prose the picture says nothing about the meter"
+            "This happens in prose, where a line is a paragraph or a part of one: the rhythm of a "
+            "verse is built by its lines, and for prose the picture says nothing about the meter"
         )
     elif vs.n_lines < VERSE_MIN_LINES:
         lines.append(
@@ -212,7 +213,7 @@ def visualize(
     - zipf: Zipf's law - the frequencies of the words by rank on a logarithmic scale with the Zipf-Mandelbrot fit; the summary - the slope and the most frequent words.
     - heaps: Heaps' law - the growth of the number of unique words with the length of the text; the summary - the exponent of the law.
     - spectrum: frequency spectrum - how many unique words occur 1, 2, 3 and more times; the summary - the share of hapaxes.
-    - sentence_lengths: the lengths of the sentences in order with the moving average and the distribution; the summary - the number, the mean, the smallest and the largest length and the window of the moving average (2% of the sentences, at least 10), if the line is drawn: a text shorter than 10 sentences has none.
+    - sentence_lengths: the lengths of the sentences in order with the moving average and the distribution; the summary - the number, the mean, the median, the standard deviation, the smallest and the largest length and the window of the moving average (2% of the sentences, at least 10), if the line is drawn: a text shorter than 10 sentences has none.
     - dispersion: the places of the words words (lemmas) in the text; the summary - the frequency and Gries's DP of every word.
     - fingerprinting: literary fingerprinting - the TTR of the moving segments in color, showing the places where the vocabulary is poorer or richer; the summary - MATTR.
     - rhythm: the rhythm of a verse - the lines as rows of metrical syllables with the stressed ones; the summary - the number of lines and the meter, and for prose and a text without a meter a warning that the picture says nothing about the meter.

@@ -1,3 +1,5 @@
+from .inputs import is_link, local_path
+
 READ_WARNINGS = (
     "First read the warnings in the responses of the tools: they say when the values are "
     "unstable or not computed (a short text, a dictionary not downloaded). Draw no conclusions "
@@ -16,6 +18,12 @@ COMPARE_ONE_FROM_CONVERSATION = (
     "The text {label} is in the previous messages of the conversation: a pasted text or an "
     "attached file. If it is not there, ask the user to send it and call no tools."
 )
+SOURCE = "The text is in {source}: pass it to the tools in path, not in text."
+COMPARE_SOURCE = "Text {label} is in {source}: pass it in {paths}, not as a text."
+COMPARE_PATHS = {
+    "A": "a_paths of compare_texts and path of keyness",
+    "B": "b_paths of compare_texts and reference_path of keyness",
+}
 TRUNCATED = (
     "The argument of the prompt came incomplete ({arguments}): a client such as Claude Code "
     "may cut it at the first space. {from_conversation} Tell the user that a long text should "
@@ -28,30 +36,56 @@ def is_text(argument: str) -> bool:
     return len(argument.split()) > 1
 
 
+def is_source(argument: str) -> bool:
+    """
+    Whether an argument of a prompt is where the text is: an absolute path to a file or a link to a dataset
+
+    Arguments:
+        argument (str): Argument of the prompt
+
+    Returns:
+        bool: True for one word that is an absolute path («~» and file:// allowed) or a link
+            ests://datasets/... (is_link)
+
+    Example:
+        >>> is_source("~/carta.txt"), is_source("ests://datasets/spanish_sonnets?author=Rubén Darío")
+        (True, True)
+        >>> is_source('"El'), is_source("El perro come carne.")
+        (False, False)
+    """
+    word = argument.strip()
+    return is_link(word) or (len(word.split()) == 1 and local_path(word).is_absolute())
+
+
 def source(text: str) -> str:
     """
     End of a prompt: the text passed or the instruction to take it from the conversation
 
     Description:
-        An empty argument means the text is already in the conversation, an
-        argument of one word - that the client cut the text; in both cases the
-        model takes the text from the conversation, and for a cut argument it
-        also tells how to call the prompt
+        A path to a file or a link to a dataset means that the tools read the
+        text by path, an empty argument - that the text is already in the
+        conversation, another argument of one word - that the client cut the
+        text; then the model takes the text from the conversation and tells
+        how to call the prompt
 
     Arguments:
         text (str): Text from the argument of the prompt
 
     Returns:
-        str: Text under a heading or the instruction to take it from the conversation
+        str: Text under a heading or the instruction to take it from a path or the conversation
 
     Example:
         >>> source("El perro come carne.")
         'Text:\\n\\nEl perro come carne.'
+        >>> source("ests://datasets/spanish_sonnets/12")
+        'The text is in ests://datasets/spanish_sonnets/12: pass it to the tools in path, not in text.'
         >>> source(" ") == FROM_CONVERSATION
         True
         >>> source('"El').startswith('The argument of the prompt came incomplete ("El)')
         True
     """
+    if is_source(text):
+        return SOURCE.format(source=text.strip())
     if is_text(text):
         return f"Text:\n\n{text}"
     if not text.strip():
@@ -84,8 +118,8 @@ def officialese_review(text: str = "") -> str:
 
 1. Call analyze_text with the groups style and syntax.
 2. {READ_WARNINGS}
-3. Assess the markers of the administrative style: verbal nouns (words with the same suffixes that do not come from verbs - canción, pimiento, paisaje, verdura - sort out), compound prepositions, parenthetical expressions and clichés (style), split predicates, chains of de, the passive and the impersonal se, participial and gerund clauses and the ratio of nouns to verbs (syntax).
-4. Give examples: the words and phrases of the markers of style are in their found, the constructions of syntax find in the text; to show all the occurrences of a word in context, call kwic.
+3. Assess the markers of the administrative style: verbal nouns (the count also takes words with the same suffixes that do not come from verbs - canción, pimiento, paisaje, verdura: leave them out), compound prepositions, parenthetical expressions and clichés (style), split predicates, chains of de, the passive and the impersonal se, participial and gerund clauses and the ratio of nouns to verbs (syntax).
+4. Give examples: the words and phrases of the markers of style are in their found; find the constructions of syntax in the text yourself; to show all the occurrences of a word in context, call kwic.
 5. For every example suggest a plain replacement: «realizar una revisión» - «revisar», «en el marco de» - «en», «proceder a la firma» - «firmar».
 
 {source(text)}"""
@@ -113,8 +147,11 @@ def compare_review(text_a: str = "", text_b: str = "") -> str:
     :param text_a: First text (A); not given - the text from the previous messages of the conversation
     :param text_b: Second text (B); not given - the text from the previous messages of the conversation
     """
-    given = {label: text for label, text in (("A", text_a), ("B", text_b)) if is_text(text)}
-    cut = [text.strip() for text in (text_a, text_b) if text.strip() and not is_text(text)]
+    arguments = {"A": text_a, "B": text_b}
+    given = {label: text for label, text in arguments.items() if is_text(text) or is_source(text)}
+    cut = [
+        text.strip() for label, text in arguments.items() if text.strip() and label not in given
+    ]
     if len(given) == 1:
         missing = COMPARE_ONE_FROM_CONVERSATION.format(label="B" if "A" in given else "A")
     else:
@@ -122,7 +159,13 @@ def compare_review(text_a: str = "", text_b: str = "") -> str:
     if cut:
         missing = TRUNCATED.format(arguments=", ".join(cut), from_conversation=missing)
     texts = "\n\n".join(
-        [missing] * bool(missing) + [f"Text {label}:\n\n{text}" for label, text in given.items()]
+        [missing] * bool(missing)
+        + [
+            COMPARE_SOURCE.format(label=label, source=text.strip(), paths=COMPARE_PATHS[label])
+            if is_source(text)
+            else f"Text {label}:\n\n{text}"
+            for label, text in given.items()
+        ]
     )
     return f"""Compare the two texts by style and vocabulary.
 

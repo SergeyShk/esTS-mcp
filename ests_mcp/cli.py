@@ -36,7 +36,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         prog="ests-mcp",
         description="MCP server for esTS: statistics of Spanish texts as tools for LLM "
         "agents. Without a command it runs the server, over stdio by default; the settings "
-        "are given by the environment variables ESTS_MCP_*",
+        "are given by the environment variables ESTS_MCP_*, the data directory by ESTS_DATA_DIR",
     )
     parser.add_argument(
         "--version",
@@ -71,7 +71,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         "set, otherwise the user data directory). Without arguments - all the dictionaries: "
         "the frequency dictionary of Google Books Ngram freq_dict (0.8 MB, 4 MB on disk) for "
         "the group lexical and the tool keyness. The datasets of find_texts are downloaded by "
-        "name: spanish_literature (19 MB, 64 MB on disk) and spanish_sonnets (0.9 MB, 4 MB on "
+        "name: spanish_literature (19 MB, 86 MB on disk) and spanish_sonnets (0.9 MB, 5 MB on "
         "disk)",
     )
     download_parser.add_argument(

@@ -1,6 +1,6 @@
 from collections.abc import Iterable, Sequence
 
-from .data import FREQ_DICT_TITLE, freq_dict
+from .data import FREQ_DICT_TITLE, download_hint, freq_dict
 from .groups.readability import READING_EASE
 from .inputs import load_ests
 from .settings import Settings
@@ -136,7 +136,6 @@ def data_status() -> str:
         "# Data of esTS-mcp\n\n"
         f"Data directory: {Settings.from_env().data_dir}\n\n"
         + "\n".join(rows)
-        + "\n\nThe command `ests-mcp download` downloads the dictionaries (`uvx ests-mcp "
-        "download` when the server runs through uvx). The datasets of find_texts are in the "
+        + f"\n\n{download_hint('the dictionaries')}. The datasets of find_texts are in the "
         "resource ests://datasets.\n"
     )
