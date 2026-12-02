@@ -1,6 +1,6 @@
 [project]
 name = "ests-mcp"
-version = "0.1.0.dev1"
+version = "0.1.0.dev2"
 description = "MCP server for esTS: statistics of Spanish texts as tools for LLM agents"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -39,7 +39,14 @@ classifiers = [
     "Typing :: Typed",
     "Natural Language :: Spanish",
 ]
-dependencies = []
+dependencies = [
+    "fastmcp>=4,<5",
+    "platformdirs>=4",
+    "pyests>=0.12,<0.13",
+]
+
+[project.scripts]
+ests-mcp = "ests_mcp.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/SergeyShk/esTS-mcp"
