@@ -1,6 +1,6 @@
 [project]
 name = "ests-mcp"
-version = "0.2.0.dev1"
+version = "0.2.0"
 description = "MCP server for esTS: statistics of Spanish texts as tools for LLM agents"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -40,6 +40,8 @@ classifiers = [
     "Natural Language :: Spanish",
 ]
 dependencies = [
+    # caio 1.0 (aiofile via fastmcp) has no wheels for Windows ARM64 and glibc < 2.34
+    "caio<1",
     "esmorph>=0.8,<0.9",
     "fastmcp>=4,<5",
     "platformdirs>=4",
