@@ -10,16 +10,21 @@
 
 <p align="center">
   <a href="https://sergeyshk.github.io/esTS-mcp/">Documentation</a> ·
+  <a href="https://pypi.org/project/ests-mcp/">PyPI</a> ·
   <a href="https://github.com/SergeyShk/esTS-mcp/blob/master/README.es.md">Español</a>
 </p>
 
 <p align="center">
+  <a href="https://pypi.org/project/ests-mcp/"><img src="https://img.shields.io/pypi/v/ests-mcp?logo=pypi&logoColor=FFE873" alt="Version"></a>
+  <a href="https://pypi.org/project/ests-mcp/"><img src="https://img.shields.io/pypi/pyversions/ests-mcp.svg?logo=python&logoColor=FFE873" alt="Supported Python versions"></a>
+  <a href="https://github.com/SergeyShk/esTS-mcp/actions/workflows/ci.yml"><img src="https://github.com/SergeyShk/esTS-mcp/actions/workflows/ci.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json" alt="Ruff"></a>
   <a href="https://github.com/SergeyShk/esTS-mcp/blob/master/LICENSE.txt"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License"></a>
 </p>
 
 ---
 
-**esTS-mcp** gives an LLM agent the tools of the [esTS](https://github.com/SergeyShk/esTS) library to measure a Spanish text instead of judging it by eye: readability with the school stage and reader age of Spain, lexical diversity, morphology, syntax, meter and rhyme, keywords, collocations, comparison of corpora, charts. Every value comes with a description, a reading by a scale where there is one, and warnings when the value is unstable or meaningless for the text.
+**esTS-mcp** gives an LLM agent the tools of the [esTS](https://github.com/SergeyShk/esTS) library to measure a Spanish text instead of judging it by eye. Every value comes with a description, a reading by a scale where there is one, and warnings when the value is unstable or meaningless for the text. The server answers in English.
 
 * **[`analyze_text`](https://sergeyshk.github.io/esTS-mcp/tools/analyze_text/)** - statistics of a text by groups: basic, readability with the school stage and the reader age, lexical diversity, morphology, phonostatistics, cohesion, style and the administrative style, lexical sophistication, verse, syntax, readability formulas of other languages
 * **[`kwic`](https://sergeyshk.github.io/esTS-mcp/tools/kwic/)** - occurrences of a word or a phrase with their context
@@ -28,12 +33,12 @@
 * **[`keyness`](https://sergeyshk.github.io/esTS-mcp/tools/keyness/)** - keywords against Spanish books or another text
 * **[`compare_texts`](https://sergeyshk.github.io/esTS-mcp/tools/compare_texts/)** - how two corpora of texts differ by style features
 * **[`visualize`](https://sergeyshk.github.io/esTS-mcp/tools/visualize/)** - a chart of a text as an image: Zipf's law, sentence lengths, places of words, the rhythm of a verse
-* **[`find_texts`](https://sergeyshk.github.io/esTS-mcp/tools/find_texts/)** - reference texts of the esTS datasets: the prose of Spanish and Latin American classics, the sonnets of DISCO
+* **[`find_texts`](https://sergeyshk.github.io/esTS-mcp/tools/find_texts/)** - reference texts from the esTS datasets: works of Spanish-language classics from the Golden Age to the 1920s, sonnets of the 15th-20th centuries
 * **[Resources and prompts](https://sergeyshk.github.io/esTS-mcp/resources/)** - the readability scales, ready reviews: readability, the administrative style, a poem, a comparison of two texts
 
 ## Installation
 
-The server runs through `uvx` from [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the package and Python itself. Connecting to Claude Code:
+The server runs with `uvx` from [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the package and Python itself. Connecting to Claude Code:
 
 ```bash
 claude mcp add ests -- uvx ests-mcp
@@ -54,7 +59,7 @@ The Claude Code plugin installs the server together with the [skill](https://ser
 /plugin install ests@ests-mcp
 ```
 
-Connecting to Claude Desktop, Cursor and other clients, the server over HTTP and the Docker image, the settings - in the [documentation](https://sergeyshk.github.io/esTS-mcp/installation/).
+Connecting to Claude Desktop, Cursor and other clients, the server over HTTP and the Docker image, and the settings are in the [documentation](https://sergeyshk.github.io/esTS-mcp/installation/).
 
 ## License
 

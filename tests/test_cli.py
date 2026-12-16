@@ -174,7 +174,11 @@ def test_download_os_error(downloads, monkeypatch, capsys):
 
 
 def test_download_names(downloads, capsys, monkeypatch, literature):
-    """Names download their dictionaries and datasets; a downloaded dataset is skipped"""
+    """Names download their dictionaries and datasets; a downloaded one loses the archive of 0.1.0"""
+    from ests.datasets.spanish_literature import ARCHIVE
+
+    archive = literature.parent / ARCHIVE
+    archive.write_bytes(b"")
     fetched = []
     monkeypatch.setattr(
         "ests.datasets.SpanishSonnets.download", lambda self, force=False: fetched.append(force)
@@ -189,6 +193,7 @@ def test_download_names(downloads, capsys, monkeypatch, literature):
     ]
     assert downloads == [("FreqDict", False)]
     assert fetched == [False]
+    assert not archive.exists()
 
 
 def test_download_unknown(capsys, downloads):
