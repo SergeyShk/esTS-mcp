@@ -40,6 +40,8 @@ classifiers = [
     "Natural Language :: Spanish",
 ]
 dependencies = [
+    # caio 1.0 (aiofile via fastmcp) has no wheels for Intel macOS, Windows ARM64 and glibc < 2.34
+    "caio<1",
     "esmorph>=0.8,<0.9",
     "fastmcp>=4,<5",
     "platformdirs>=4",
