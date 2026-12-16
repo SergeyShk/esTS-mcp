@@ -69,7 +69,7 @@ def test_dispersion(semillas):
     assert lines[1].startswith("el: ")
     assert lines[3:] == dispersion_warnings(
         [
-            ests_dispersion(text_words(semillas, True), 10, word=word)[0]
+            ests_dispersion(text_words(semillas, True), parts=10, word=word)[0]
             for word in ("semilla", "el", "perro")
         ],
         10,

@@ -16,7 +16,7 @@ from .inputs import DATASET_SCHEME, Source, load_ests
 from .settings import Settings
 
 if TYPE_CHECKING:
-    from ests.datasets.dataset import Dataset
+    from anyts.datasets import Dataset
 
 DatasetName = Literal["spanish_literature", "spanish_sonnets"]
 # The esTS class and what the dataset is good for to an agent
@@ -38,6 +38,7 @@ DATASETS = {
 }
 FILTERS = (
     "author",
+    "title",
     "genre",
     "period",
     "country",
@@ -50,8 +51,8 @@ FILTERS = (
 INT_FILTERS = ("year_from", "year_to", "min_len", "max_len")
 # The characters parse_qsl reads; accents and spaces stay as they are, so that an agent reads the link
 QUERY_ESCAPES = str.maketrans({"%": "%25", "&": "%26", "=": "%3D", "#": "%23", "+": "%2B"})
-# The text, the file and the annotation of DISCO by line (metrical pattern, rhyme label)
-HIDDEN_FIELDS = ("text", "file", "meter", "rhyme")
+# The text, the file, the identifier and the annotation of DISCO by line (metrical pattern, rhyme label)
+HIDDEN_FIELDS = ("text", "file", "id", "meter", "rhyme")
 MIN_HINT_WORD = 3
 HINT_AUTHORS = 30
 WORD = re.compile(r"\w+")
@@ -79,7 +80,7 @@ def open_dataset(name: str) -> "Dataset":
     """
     from ests import datasets
 
-    dataset: Dataset = getattr(datasets, DATASETS[name][0])(texts_dir())
+    dataset: Dataset = getattr(datasets, DATASETS[name][0])(data_dir=texts_dir())
     return dataset
 
 
@@ -179,19 +180,6 @@ def _records(name: str, directory: Path) -> tuple[dict[str, Any], ...]:
     return tuple(open_dataset(name).get_records())
 
 
-def record_key(record: dict[str, Any]) -> Any:
-    """
-    Key by which a record of a filter of esTS is found among all the records of the dataset
-
-    Arguments:
-        record (dict[str, Any]): esTS record
-
-    Returns:
-        Any: File of a work of the literature, identifier of a sonnet of DISCO
-    """
-    return record.get("file") or record["id"]
-
-
 def find_records(name: str, filters: dict[str, Any]) -> list[int]:
     """
     Numbers of the records of the dataset that pass the filters of get_records of esTS
@@ -212,9 +200,9 @@ def find_records(name: str, filters: dict[str, Any]) -> list[int]:
         raise ToolError(
             f"The dataset {name} has no filters {', '.join(unknown)}; it has: {', '.join(allowed)}"
         )
-    index = {record_key(record): number for number, record in enumerate(dataset_records(name))}
+    index = {record["id"]: number for number, record in enumerate(dataset_records(name))}
     with ests_errors():
-        return [index[record_key(record)] for record in open_dataset(name).get_records(**filters)]
+        return [index[record["id"]] for record in open_dataset(name).get_records(**filters)]
 
 
 def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
@@ -450,6 +438,10 @@ def find_texts(
         str | None,
         Field(description="Author, a part of the name regardless of case and accents"),
     ] = None,
+    title: Annotated[
+        str | None,
+        Field(description="Title, a part of it regardless of case, accents and punctuation"),
+    ] = None,
     genre: Annotated[
         Literal["prose", "poems", "drama", "publicism"] | None,
         Field(description="Genre of spanish_literature"),
@@ -489,13 +481,13 @@ def find_texts(
 ) -> dict[str, Any]:
     """Find texts in the datasets of esTS and get links to them for the other tools.
 
-    Use it when a reference text or corpus is needed: the sonnets of a poet, the prose of a classic, the drama of an epoch. The texts do not come in the response: pass the link "path" (ests://datasets/<dataset>/<number>) to path, reference_path, a_paths or b_paths of any tool instead of a path to a file, or the link "query" to take all the texts found: analyze_text and collocations take them as one text (analyze_text with per_text - a table of the statistics of every text), kwic, dispersion and keyness tell the texts apart, in a_paths and b_paths of compare_texts they are separate texts of the corpus. A text longer than the server limit is taken by parts: "path" with ?part=<k>, k from 1 to "parts". Datasets: spanish_literature - 150 works by 33 authors of Spain, Latin America and the Philippines from the Golden Age to the 1920s (a book of poems is one text; the lines of prose, drama and publicism are wrapped inside the paragraphs, separated by blank lines); spanish_sonnets - 4259 sonnets of DISCO from the 15th to the 20th century, the stanzas separated by blank lines. Each dataset has its own filters; a filter the dataset does not have gives an error with the list of those it has. A dataset needs downloading by the command ests-mcp download <dataset>; the resource ests://datasets shows what is downloaded.
+    Use it when a reference text or corpus is needed: the sonnets of a poet, the prose of a classic, the drama of an epoch. The texts do not come in the response: pass the link "path" (ests://datasets/<dataset>/<number>) to path, reference_path, a_paths or b_paths of any tool instead of a path to a file, or the link "query" to take all the texts found: analyze_text takes them as one text (with per_text - a table of the statistics of every text), kwic, collocations, dispersion and keyness tell the texts apart, in a_paths and b_paths of compare_texts they are separate texts of the corpus. A text longer than the server limit is taken by parts: "path" with ?part=<k>, k from 1 to "parts". Datasets: spanish_literature - 150 works by 33 authors of Spain, Latin America and the Philippines from the Golden Age to the 1920s (a book of poems is one text; the lines of prose, drama and publicism are wrapped inside the paragraphs, separated by blank lines); spanish_sonnets - 4259 sonnets of DISCO from the 15th to the 20th century, the stanzas separated by blank lines. Each dataset has its own filters; a filter the dataset does not have gives an error with the list of those it has. A dataset needs downloading by the command ests-mcp download <dataset>; the resource ests://datasets shows what is downloaded.
 
     The result has "dataset" - the dataset, "n_found" - how many texts were found, "query" - the link to all the texts found, "query_chars" - their length together in characters, "max_text_length" - the server limit for a text, and "texts" - limit texts after the first offset: the link "path", the fields of the record of the dataset (author, title, genre, country, years; the period, gender and years of life of the author of a sonnet), the length "n_chars" in characters and, for a text longer than the limit, the number of parts "parts". The key "warnings" lists the hints if nothing was found (the authors and the countries of the dataset that match the query), how many texts are left beyond the page and, for prose, drama and publicism, that the paragraphs of cohesion need blank_lines.
     """
     load_ests()
     check_downloaded(dataset)
-    values = (author, genre, period, country, gender, year_from, year_to, min_len, max_len)
+    values = (author, title, genre, period, country, gender, year_from, year_to, min_len, max_len)
     filters = {key: value for key, value in zip(FILTERS, values, strict=True) if value is not None}
     found = find_records(dataset, filters)
     records = dataset_records(dataset)

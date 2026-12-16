@@ -29,7 +29,7 @@ def test_readability_group():
         assert item.get("interpretation") == rs.describe(name)
     assert stats["consensus_grade"]["interpretation"] == "ESO (12-16 years)"
     assert stats["crawford_grade"]["interpretation"] == "primary school, grades 4-6 (9-12 years)"
-    assert stats["flesch_reading_easy"]["interpretation"] == "normal"
+    assert stats["flesch_reading_ease"]["interpretation"] == "normal"
     assert stats["mu_index"]["interpretation"] == "muy fácil"
     assert stats["lix"]["interpretation"] == "easy texts, fiction, newspaper articles"
     assert "interpretation" not in stats["gutierrez_polini_index"]
@@ -40,14 +40,14 @@ def test_readability_preset():
     """The preset sets the coefficients and the scale of the reading ease"""
     stats, _ = readability_group(Analysis(RIDDLE, Options(preset="classic")))
     classic = ReadabilityStats(RIDDLE, preset="classic")
-    assert stats["flesch_reading_easy"]["value"] == clean(classic.flesch_reading_easy)
-    assert classic.flesch_reading_easy != ReadabilityStats(RIDDLE).flesch_reading_easy
-    assert stats["flesch_reading_easy"]["interpretation"] == classic.describe(
-        "flesch_reading_easy"
+    assert stats["flesch_reading_ease"]["value"] == clean(classic.flesch_reading_ease)
+    assert classic.flesch_reading_ease != ReadabilityStats(RIDDLE).flesch_reading_ease
+    assert stats["flesch_reading_ease"]["interpretation"] == classic.describe(
+        "flesch_reading_ease"
     )
-    assert "Fernández Huerta" in stats["flesch_reading_easy"]["description"]
+    assert "Fernández Huerta" in stats["flesch_reading_ease"]["description"]
     general, _ = readability_group(Analysis(RIDDLE))
-    assert "Szigriszt-Pazos" in general["flesch_reading_easy"]["description"]
+    assert "Szigriszt-Pazos" in general["flesch_reading_ease"]["description"]
 
 
 def test_readability_numbers():

@@ -1,9 +1,13 @@
 import pytest
 from ests import MorphStats
-from ests.constants import MORPHOLOGY_MARKERS_DESC, MORPHOLOGY_STATS_DESC
+from ests.constants import (
+    MORPHOLOGY_MARKERS_BASE,
+    MORPHOLOGY_MARKERS_DESC,
+    MORPHOLOGY_STATS_DESC,
+)
 
 from ests_mcp.analysis import Analysis, clean
-from ests_mcp.groups.morph import MARKER_NOTES, morph_group
+from ests_mcp.groups.morph import MARKER_BASES, MARKER_NOTES, morph_group
 
 
 def test_morph_group(semillas):
@@ -73,3 +77,10 @@ def test_morph_clitics():
     assert stats["case"]["value"] == {"Dative": 1, "Accusative": 1}
     assert stats["p_imperative"]["value"] == 1.0
     assert stats["p_enclitics"]["value"] == 1.0
+
+
+def test_marker_bases():
+    """Every base of the shares of esTS has a name for the warning"""
+    assert set(MARKER_BASES) == set(MORPHOLOGY_MARKERS_BASE.values())
+    for name, base in MORPHOLOGY_MARKERS_BASE.items():
+        assert MORPHOLOGY_MARKERS_DESC[name].endswith(f" among the {MARKER_BASES[base]}")

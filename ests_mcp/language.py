@@ -1,5 +1,10 @@
 import re
 import unicodedata
+from functools import cache
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from esmorph import Analyzer
 
 MIN_LATIN_SHARE = 0.5
 MIN_KNOWN_SHARE = 0.75
@@ -9,6 +14,14 @@ NO_LETTERS = (
     "The text has no letters: esTS computes the statistics over words, and for a text of "
     "numbers and signs their values make no sense"
 )
+
+
+@cache
+def morph_analyzer() -> "Analyzer":
+    """Analyzer of esMorph: the analyses of a word without context and the tags of a document"""
+    from esmorph import Analyzer
+
+    return Analyzer()
 
 
 def language_warnings(text: str) -> list[str]:
@@ -52,9 +65,7 @@ def language_warnings(text: str) -> list[str]:
     words = [word.lower() for word in WORD.findall(text) if not word[0].isupper()]
     if len(words) < MIN_WORDS:
         return []
-    from ests.utils import get_morph_analyzer
-
-    analyzer = get_morph_analyzer()
+    analyzer = morph_analyzer()
     known = {word: analyzer.is_known(word) for word in set(words)}
     count = sum(known[word] for word in words)
     if count / len(words) < MIN_KNOWN_SHARE:

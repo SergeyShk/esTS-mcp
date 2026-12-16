@@ -1,3 +1,4 @@
+from functools import partial
 from math import ceil
 from typing import Annotated, Any, Literal
 
@@ -176,11 +177,10 @@ def keyness(
         if not n_words or not n_reference:
             raise ToolError(f"The {'text' if not n_words else 'reference'} has no words")
         title = f"Reference text, {plural(n_reference, 'word')}"
+    search = partial(ests_keyness, target, source, measure=measure, positive=positive, n=n)
     with ests_errors():
-        found = ests_keyness(target, source, measure, min_freq, positive, top_n, n)
-        rare = (
-            not found and min_freq > 1 and ests_keyness(target, source, measure, 1, positive, 1, n)
-        )
+        found = search(min_freq=min_freq, top_n=top_n)
+        rare = not found and min_freq > 1 and search(top_n=1)
     if rare:
         warnings.append(f"No keywords with a frequency of {min_freq} or more: decrease min_freq")
     elif not found:
@@ -339,11 +339,11 @@ def compare_texts(
 ) -> dict[str, Any]:
     """Compare two corpora of texts by the features of style and find where they differ most.
 
-    Use it for authorship attribution and for comparing genres, translations, texts by a person and by a model. The texts are cut in order into windows of exactly window words (whole_texts - the whole texts), 210 features of esTS are computed for every window, and the distributions of a feature in the corpora A and B are compared. The rest of a text shorter than a window and a text shorter than a window are left out: the response warns about such texts and about losing more than 10% of the words of a corpus. The comparison needs two windows at least in each corpus. The syntactic parse takes most of the time: two corpora of 250 thousand characters each are compared in about 6 seconds, of 500 thousand - in about 12. Pass the texts from files through a_paths and b_paths.
+    Use it for authorship attribution and for comparing genres, translations, texts by a person and by a model. The texts are cut in order into windows of exactly window words (whole_texts - the whole texts), 199 features of esTS are computed for every window, and the distributions of a feature in the corpora A and B are compared. The rest of a text shorter than a window and a text shorter than a window are left out: the response warns about such texts and about losing more than 10% of the words of a corpus. The comparison needs two windows at least in each corpus. The syntactic parse takes most of the time: two corpora of 250 thousand characters each are compared in about 6 seconds, of 500 thousand - in about 12. Pass the texts from files through a_paths and b_paths.
 
     Features by prefix: basic_ - shares of long, complex, simple, mono- and polysyllabic words, of letters, spaces and marks, letters and syllables per word; readability_ - the readability formulas and the consensus grade; diversity_ - measures of lexical diversity; morph_ - shares of the parts of speech and of the features of one value among all the words (morph_pos_NOUN, morph_polarity_Neg) and of the values of the other features among the words that carry them (morph_mood_Sub, morph_tense_Imp), shares of the infinitive, gerund, participle, clitics, ser, adverbs in -mente and diminutives (morph_p_enclitics); sents_ - the mean length of a sentence in words, its standard deviation, coefficient of variation and the autocorrelation of adjacent lengths; punct_ - the marks by type per 1000 words and the share of the inverted ¿ and ¡ among the question and exclamation marks (punct_inverted_share); cohesion_ - the cohesion statistics: repetitions between sentences, pronouns, givenness, repetition of tense and mood, connectors per 1000 words; syntax_ - the statistics of the group syntax: dependency lengths, tree shape, clauses and the indices of L2SCA, chains, participial and gerund clauses, the passive and se, word order, similarity of adjacent sentences.
 
-    The result has "window" - the size of a window (null - the whole texts), "n_windows" and "n_texts" - the number of windows and texts in A and B, and "features" - the features by decreasing absolute Cliff's delta, with equal delta by the relative difference of the medians: the means over the windows "mean_a" and "mean_b", the difference of the medians A - B "median_diff" with its 95% bootstrap interval "ci_low" - "ci_high", Cliff's delta "cliff_delta" (from -1 to 1: the share of the pairs of windows where A is greater minus the share where it is smaller; in absolute value from 0.147 - a small, from 0.33 - a medium, from 0.474 - a large effect, Romano et al. 2006) and the p-value of the Mann-Whitney U test with Holm's correction for the number of features "p_holm". The windows of one text are not independent: p_holm takes them as independent and is too small when a corpus has few texts, while the bootstrap interval takes whole texts and is undefined with one text in a corpus. The key "warnings" lists the warnings: a corpus not in Spanish, texts of the corpora of different length with whole_texts, texts or their rests left out of the comparison, one text in a corpus, no significant difference.
+    The result has "window" - the size of a window (null - the whole texts), "n_windows" and "n_texts" - the number of windows and texts in A and B, and "features" - the features by decreasing absolute Cliff's delta, the significant (p_holm < 0.05) first, with equal delta by the relative difference of the medians: the means over the windows "mean_a" and "mean_b", the difference of the medians A - B "median_diff" with its 95% bootstrap interval "ci_low" - "ci_high", Cliff's delta "cliff_delta" (from -1 to 1: the share of the pairs of windows where A is greater minus the share where it is smaller; in absolute value from 0.147 - a small, from 0.33 - a medium, from 0.474 - a large effect, Romano et al. 2006) and the p-value of the Mann-Whitney U test with Holm's correction for the number of features "p_holm". The windows of one text are not independent: p_holm takes them as independent and is too small when a corpus has few texts, while the bootstrap interval takes whole texts and is undefined with one text in a corpus. The key "warnings" lists the warnings: a corpus not in Spanish, texts of the corpora of different length with whole_texts, texts or their rests left out of the comparison, one text in a corpus, no significant difference.
     """
     load_corpus("compare")
     from ests.corpus import compare_corpora, split_windows
@@ -379,7 +379,7 @@ def compare_texts(
         size = auto_window(min(count for counts in sizes.values() for count in counts if count))
     with ests_errors():
         windows = {
-            label: [split_windows(text, size) for text in corpus]
+            label: [split_windows(text, window=size) for text in corpus]
             for label, corpus in corpora.items()
         }
     n_windows = {label.lower(): sum(map(len, items)) for label, items in windows.items()}
@@ -426,16 +426,24 @@ def compare_texts(
             "delta on so few windows is a rough estimate"
         )
     scale = table[["mean_A", "mean_B"]].abs().max(axis=1)
+    # The order of esTS - the significant first, by absolute delta within; with equal delta - medians
     ordered = table.assign(
-        delta=table["cliff_delta"].abs(), relative=(table["median_diff"].abs() / scale).fillna(0)
-    ).sort_values(["delta", "relative"], ascending=False, na_position="last", kind="stable")
+        significant=table["p_holm"] < SIGNIFICANCE,
+        delta=table["cliff_delta"].abs(),
+        relative=(table["median_diff"].abs() / scale).fillna(0),
+    ).sort_values(
+        ["significant", "delta", "relative"], ascending=False, na_position="last", kind="stable"
+    )
     shown = ordered.head(top_n)
-    last = shown["delta"].iloc[-1]
-    hidden = int((ordered["delta"].iloc[top_n:] == last).sum())
+    last = shown.iloc[-1]
+    rest = ordered.iloc[top_n:]
+    hidden = int(
+        ((rest["delta"] == last["delta"]) & (rest["significant"] == last["significant"])).sum()
+    )
     if hidden:
         warnings.append(
             f"Beyond top_n there are {plural(hidden, 'more feature')} with the same absolute "
-            f"Cliff's delta {clean(float(last))}: with equal delta the features are ordered by "
+            f"Cliff's delta {clean(float(last['delta']))}: with equal delta the features are ordered by "
             "the relative difference of the medians; top_n gives more features"
         )
     return {

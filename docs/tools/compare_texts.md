@@ -4,7 +4,7 @@
 compare_texts(a=[], b=[], a_paths=[], b_paths=[], window=null, whole_texts=false, top_n=15)
 ```
 
-Comparison of two corpora by style features - for authorship attribution, comparing genres and translations, human and model texts. The texts are cut into windows of `window` words, 210 features of esTS are computed for every window, and the distributions of every feature in the corpora A and B are compared. Syntactic parsing takes most of the time: two corpora of 250 thousand characters each are compared in about 6 seconds, of 500 thousand each in about 12. With `whole_texts` whole texts are compared, without windows. The features and comparison statistics are on the esTS page [Corpus comparison](https://sergeyshk.github.io/esTS/corpus/compare/).
+Comparison of two corpora by style features - for authorship attribution, comparing genres and translations, human and model texts. The texts are cut into windows of `window` words, 199 features of esTS are computed for every window, and the distributions of every feature in the corpora A and B are compared. Syntactic parsing takes most of the time: two corpora of 250 thousand characters each are compared in about 6 seconds, of 500 thousand each in about 12. With `whole_texts` whole texts are compared, without windows. The features and comparison statistics are on the esTS page [Corpus comparison](https://sergeyshk.github.io/esTS/corpus/compare/).
 
 A text is cut in a row into windows of exactly `window` words; a remainder shorter than a window and a text shorter than a window are left out of the comparison. The response warns about such texts and about a loss of more than 10% of the words of a corpus, and a smaller window loses less text. When whole texts are compared, the response warns if the mean text length differs noticeably between the corpora: features that depend on the text length differ because of it as well.
 
@@ -80,7 +80,7 @@ The opening and the portrait of the hero in Don Quijote (A) and in Galdós's Mar
       "warnings": [
         "The mean length of a text is 30 words in A and 48 in B: the features that depend on the length of a text (lexical diversity, shares and frequencies of words) differ because of it too; to compare passages of one length, compare by windows (whole_texts=false)",
         "No difference is significant after Holm's correction (p_holm < 0.05): windows in A: 2, in B: 2. It needs more texts; Cliff's delta on so few windows is a rough estimate",
-        "Beyond top_n there are 26 more features with the same absolute Cliff's delta 1.0: with equal delta the features are ordered by the relative difference of the medians; top_n gives more features"
+        "Beyond top_n there are 23 more features with the same absolute Cliff's delta 1.0: with equal delta the features are ordered by the relative difference of the medians; top_n gives more features"
       ]
     }
     ```
@@ -117,7 +117,7 @@ The opening and the portrait of the hero in Don Quijote (A) and in Galdós's Mar
 | `window` | `integer` | Window size; `null` - whole texts |
 | `n_windows` | `object` | Number of windows in A and B |
 | `n_texts` | `object` | Number of texts in A and B |
-| `features` | `array[object]` | Features by descending absolute Cliff's delta, with equal deltas by the relative difference of medians, with the fields below |
+| `features` | `array[object]` | Features by descending absolute Cliff's delta, the significant (`p_holm` < 0.05) first, with equal deltas by the relative difference of medians, with the fields below |
 | `warnings` | `array[string]` | A corpus is not in Spanish, the texts of the corpora differ in length, texts or their remainders are left out of the comparison, a corpus has one text, no difference is significant, features with the same Cliff's delta as the last one shown are beyond `top_n` |
 
 | Feature field | Description |

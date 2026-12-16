@@ -4,7 +4,7 @@
 compare_texts(a=[], b=[], a_paths=[], b_paths=[], window=null, whole_texts=false, top_n=15)
 ```
 
-La comparación de dos corpus por los rasgos de estilo: para la atribución de autoría, para comparar géneros y traducciones, textos humanos y de modelos. Los textos se cortan en ventanas de `window` palabras, para cada ventana se calculan 210 rasgos de esTS, y se comparan las distribuciones de cada rasgo en los corpus A y B. El análisis sintáctico se lleva la mayor parte del tiempo: dos corpus de 250 000 caracteres cada uno se comparan en unos 6 segundos; de 500 000, en unos 12. Con `whole_texts` se comparan los textos enteros, sin ventanas. Los rasgos y las estadísticas de la comparación están en la página de esTS [Comparación de corpus](https://sergeyshk.github.io/esTS/es/corpus/compare/).
+La comparación de dos corpus por los rasgos de estilo: para la atribución de autoría, para comparar géneros y traducciones, textos humanos y de modelos. Los textos se cortan en ventanas de `window` palabras, para cada ventana se calculan 199 rasgos de esTS, y se comparan las distribuciones de cada rasgo en los corpus A y B. El análisis sintáctico se lleva la mayor parte del tiempo: dos corpus de 250 000 caracteres cada uno se comparan en unos 6 segundos; de 500 000, en unos 12. Con `whole_texts` se comparan los textos enteros, sin ventanas. Los rasgos y las estadísticas de la comparación están en la página de esTS [Comparación de corpus](https://sergeyshk.github.io/esTS/es/corpus/compare/).
 
 Un texto se corta seguido en ventanas de exactamente `window` palabras; un resto más corto que una ventana y un texto más corto que una ventana quedan fuera de la comparación. La respuesta advierte de esos textos y de una pérdida de más del 10 % de las palabras de un corpus, y una ventana menor pierde menos texto. Cuando se comparan textos enteros, la respuesta advierte si la longitud media de los textos difiere notablemente entre los corpus: los rasgos que dependen de la longitud del texto también difieren por ella.
 
@@ -80,7 +80,7 @@ El comienzo y el retrato del protagonista en el Quijote (A) y en Marianela de Ga
       "warnings": [
         "The mean length of a text is 30 words in A and 48 in B: the features that depend on the length of a text (lexical diversity, shares and frequencies of words) differ because of it too; to compare passages of one length, compare by windows (whole_texts=false)",
         "No difference is significant after Holm's correction (p_holm < 0.05): windows in A: 2, in B: 2. It needs more texts; Cliff's delta on so few windows is a rough estimate",
-        "Beyond top_n there are 26 more features with the same absolute Cliff's delta 1.0: with equal delta the features are ordered by the relative difference of the medians; top_n gives more features"
+        "Beyond top_n there are 23 more features with the same absolute Cliff's delta 1.0: with equal delta the features are ordered by the relative difference of the medians; top_n gives more features"
       ]
     }
     ```
@@ -117,7 +117,7 @@ El comienzo y el retrato del protagonista en el Quijote (A) y en Marianela de Ga
 | `window` | `integer` | Tamaño de la ventana; `null`, textos enteros |
 | `n_windows` | `object` | Número de ventanas en A y en B |
 | `n_texts` | `object` | Número de textos en A y en B |
-| `features` | `array[object]` | Los rasgos por delta de Cliff absoluta descendente, con deltas iguales por la diferencia relativa de las medianas, con los campos de abajo |
+| `features` | `array[object]` | Los rasgos por delta de Cliff absoluta descendente, primero los significativos (`p_holm` < 0,05), con deltas iguales por la diferencia relativa de las medianas, con los campos de abajo |
 | `warnings` | `array[string]` | Un corpus no está en español, los textos de los corpus difieren en longitud, textos o sus restos quedan fuera de la comparación, un corpus tiene un solo texto, ninguna diferencia es significativa, hay rasgos con la misma delta de Cliff que el último mostrado más allá de `top_n` |
 
 | Campo del rasgo | Descripción |

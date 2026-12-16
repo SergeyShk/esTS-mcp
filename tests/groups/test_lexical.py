@@ -28,7 +28,7 @@ DICT_STATS = [
 
 def test_lexical_group(dicts):
     stats, warnings = lexical_group(Analysis(GATO))
-    expected = LexicalStats(GATO, freq_dict=FreqDict(dicts)).get_stats()
+    expected = LexicalStats(GATO, freq_dict=FreqDict(data_dir=dicts)).get_stats()
     assert list(LEXICAL_NOTES) == list(LEXICAL_STATS_DESC)
     assert {name: item["value"] for name, item in stats.items()} == {
         name: clean(value) for name, value in expected.items()

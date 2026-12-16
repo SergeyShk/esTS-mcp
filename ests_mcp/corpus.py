@@ -10,8 +10,8 @@ from pydantic import Field
 
 from .analysis import clean
 from .errors import ests_errors
-from .inputs import PATH, TEXT, load_corpus, read_source, read_sources
-from .language import language_warnings
+from .inputs import PATH, TEXT, load_corpus, read_sources
+from .language import language_warnings, morph_analyzer
 
 if TYPE_CHECKING:
     from anyseg import Token
@@ -72,16 +72,16 @@ def sentence_words(text: str, lemmatize: bool) -> list[tuple[str, ...]]:
         [('venir', 'el', 'vino'), ('dar', 'ya')]
     """
     from anyts.utils import has_words
-    from ests.utils import get_document, get_morph_analyzer, lemmatize as lemma
+    from ests.utils import get_document, lemmatize as lemma
 
     document = get_document(text)
     if lemmatize:
-        document = get_morph_analyzer().annotate(document)
+        document = morph_analyzer().annotate(document)
     tokens = (token for token in document.tokens if has_words(token.text))
 
     def word(token: "Token") -> str:
         form = token.text.removesuffix(".")
-        return (lemma(form, token.words[0].upos or "") if lemmatize else form).lower()
+        return (lemma(form, pos=token.words[0].upos or "") if lemmatize else form).lower()
 
     return [
         tuple(map(word, sent))
@@ -134,8 +134,6 @@ def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
         >>> one_word("vino", True, ["el", "vino", "tinto"]), one_word("vino", True, ["venir"])
         ('vino', 'venir')
     """
-    from ests.utils import get_morph_analyzer
-
     found = text_words(word, lemmatize)
     if len(found) != 1:
         raise ToolError(f"One word is needed, got {word!r}")
@@ -143,11 +141,10 @@ def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
         return found[0]
     counts = Counter(words)
     (form,) = text_words(word, lemmatize=False)
-    analyzer = get_morph_analyzer()
     known = [
         lemma
         for spelling in (form, form.capitalize())
-        for analysis in analyzer.analyze(spelling)
+        for analysis in morph_analyzer().analyze(spelling)
         if counts[lemma := analysis.lemma.lower()]
     ]
     if form in known:
@@ -214,7 +211,7 @@ def kwic(
         lines = [
             (source, line)
             for source in sources
-            for line in ests_kwic(source.text, keyword, window, by_lemma)
+            for line in ests_kwic(source.text, keyword, window=window, by_lemma=by_lemma)
         ]
     matches: list[dict[str, str]] = []
     size = 0
@@ -289,19 +286,28 @@ def collocations(
 ) -> dict[str, Any]:
     """Find the collocations of a text - pairs of words that occur together more often than by chance.
 
-    Use it for set phrases, terminology and the company of a word (the parameter node; side - only the words before or after it). A pair is ordered: the right word stands at most window words after the left one. The lemmas are those of esMorph in the context of the sentence, as kwic finds them with by_lemma. The texts of a query link ests://datasets/...?<filters> go one after another, and at the junction of two texts the pairs are made of the words of both: the company within one text is more exact by a link to it.
+    Use it for set phrases, terminology and the company of a word (the parameter node; side - only the words before or after it). A pair is ordered: the right word stands at most window words after the left one. The lemmas are those of esMorph in the context of the sentence, as kwic finds them with by_lemma. The texts of a query link ests://datasets/...?<filters> are read separately: a pair is not made of the words of two texts.
 
     The result has "n_words" - the number of words of the text, "measure" - the measure and how to read it, and "collocations" - the pairs by decreasing measure: the left word "left", the right word "right", their frequencies "freq_left" and "freq_right", the frequency of the pair "freq_pair" and the value of the measure "score". freq_pair is the number of pairs of positions where the right word stands in the window after the left one: a word repeated in the window gives several pairs, so freq_pair can exceed the frequency of a word, and such a pair is a repetition, not a set phrase. The key "warnings" lists the warnings: a text not in Spanish, the word node is not in the text, no pairs of such frequency.
     """
     load_corpus("collocations")
     from ests.corpus import collocations as ests_collocations
 
-    text = read_source(text, path)
-    warnings = language_warnings(text)
+    sources = read_sources(text, path)
+    warnings = language_warnings("\n\n".join(source.text for source in sources))
     with ests_errors():
-        words = text_words(text, lemmatize)
+        by_text = [text_words(source.text, lemmatize) for source in sources]
+        words = tuple(chain.from_iterable(by_text))
         node_word = None if node is None else one_word(node, lemmatize, words)
-        found = ests_collocations(words, window, measure, min_freq, node_word, top_n, side)
+        found = ests_collocations(
+            by_text,
+            window=window,
+            measure=measure,
+            min_freq=min_freq,
+            node=node_word,
+            top_n=top_n,
+            side=side,
+        )
     if node is not None and node_word not in words:
         shown = node_word if node_word == node.strip().lower() else f"{node} ({node_word})"
         warnings.append(f"The word is not in the text: {shown}")
@@ -382,12 +388,12 @@ def dispersion(
         sizes: int | list[int] = parts
         if len(sources) > 1:
             sizes = [len(items) for items in by_text if items]
-        table = ests_dispersion(sequence, sizes)
+        table = ests_dispersion(sequence, parts=sizes)
         if words:
             by_word = {item.word: item for item in table}
             targets = dict.fromkeys(one_word(word, lemmatize, sequence) for word in words)
             found = [
-                by_word.get(target) or ests_dispersion(sequence, sizes, word=target)[0]
+                by_word.get(target) or ests_dispersion(sequence, parts=sizes, word=target)[0]
                 for target in targets
             ]
         else:
