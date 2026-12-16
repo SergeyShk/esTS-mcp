@@ -61,7 +61,7 @@ One command downloads it:
 uvx ests-mcp download
 ```
 
-A repeated run skips what is already downloaded, `--force` downloads it again. The text datasets for [`find_texts`](tools/find_texts.md) are downloaded by the same command by name, several separated by spaces: `uvx ests-mcp download spanish_literature spanish_sonnets`; their sizes are in the [table of datasets](tools/find_texts.md). What the [`lexical`](tools/analyze_text.md#lexical) group computes without the dictionary is described with the group. The [`ests://data`](resources.md#resources) resource shows what is downloaded.
+A repeated run does not download again what is in place, but removes the archives that versions before 0.2.0 left next to the data; `--force` downloads it again. The text datasets for [`find_texts`](tools/find_texts.md) are downloaded by the same command by name, several separated by spaces: `uvx ests-mcp download spanish_literature spanish_sonnets`; their sizes are in the [table of datasets](tools/find_texts.md). What the [`lexical`](tools/analyze_text.md#lexical) group computes without the dictionary is described with the group. The [`ests://data`](resources.md#resources) resource shows what is downloaded.
 
 The data are kept in the user data directory and survive server updates:
 

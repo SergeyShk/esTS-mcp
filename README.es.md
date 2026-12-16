@@ -10,16 +10,21 @@
 
 <p align="center">
   <a href="https://sergeyshk.github.io/esTS-mcp/es/">Documentación</a> ·
+  <a href="https://pypi.org/project/ests-mcp/">PyPI</a> ·
   <a href="https://github.com/SergeyShk/esTS-mcp/blob/master/README.md">English</a>
 </p>
 
 <p align="center">
+  <a href="https://pypi.org/project/ests-mcp/"><img src="https://img.shields.io/pypi/v/ests-mcp?logo=pypi&logoColor=FFE873" alt="Versión"></a>
+  <a href="https://pypi.org/project/ests-mcp/"><img src="https://img.shields.io/pypi/pyversions/ests-mcp.svg?logo=python&logoColor=FFE873" alt="Versiones de Python"></a>
+  <a href="https://github.com/SergeyShk/esTS-mcp/actions/workflows/ci.yml"><img src="https://github.com/SergeyShk/esTS-mcp/actions/workflows/ci.yml/badge.svg" alt="Compilación"></a>
+  <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json" alt="Ruff"></a>
   <a href="https://github.com/SergeyShk/esTS-mcp/blob/master/LICENSE.txt"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="Licencia"></a>
 </p>
 
 ---
 
-**esTS-mcp** da a un agente LLM las herramientas de la biblioteca [esTS](https://github.com/SergeyShk/esTS) para medir un texto en español en lugar de juzgarlo a ojo: la legibilidad con la etapa escolar y la edad del lector de España, la diversidad léxica, la morfología, la sintaxis, el metro y la rima, las palabras clave, las colocaciones, la comparación de corpus, los gráficos. Cada valor llega con una descripción, una interpretación según una escala si la hay, y advertencias cuando el valor es inestable o carece de sentido para el texto.
+**esTS-mcp** da a un agente LLM las herramientas de la biblioteca [esTS](https://github.com/SergeyShk/esTS) para medir un texto en español en lugar de juzgarlo a ojo. Cada valor llega con una descripción, una interpretación según una escala si la hay, y advertencias cuando el valor es inestable o carece de sentido para el texto. El servidor responde en inglés.
 
 * **[`analyze_text`](https://sergeyshk.github.io/esTS-mcp/es/tools/analyze_text/)** - estadísticas de un texto por grupos: básicas, legibilidad con la etapa escolar y la edad del lector, diversidad léxica, morfología, fonoestadística, cohesión, estilo y lenguaje administrativo, complejidad léxica, verso, sintaxis, fórmulas de legibilidad de otros idiomas
 * **[`kwic`](https://sergeyshk.github.io/esTS-mcp/es/tools/kwic/)** - apariciones de una palabra o una frase con su contexto
@@ -28,7 +33,7 @@
 * **[`keyness`](https://sergeyshk.github.io/esTS-mcp/es/tools/keyness/)** - palabras clave frente a los libros en español o a otro texto
 * **[`compare_texts`](https://sergeyshk.github.io/esTS-mcp/es/tools/compare_texts/)** - en qué se diferencian dos corpus de textos por los rasgos de estilo
 * **[`visualize`](https://sergeyshk.github.io/esTS-mcp/es/tools/visualize/)** - un gráfico de un texto como imagen: la ley de Zipf, las longitudes de las oraciones, los lugares de las palabras, el ritmo de un verso
-* **[`find_texts`](https://sergeyshk.github.io/esTS-mcp/es/tools/find_texts/)** - textos de referencia de los conjuntos de datos de esTS: la prosa de los clásicos de España y de América Latina, los sonetos de DISCO
+* **[`find_texts`](https://sergeyshk.github.io/esTS-mcp/es/tools/find_texts/)** - textos de referencia de los conjuntos de datos de esTS: obras de los clásicos en español del Siglo de Oro a los años 1920, sonetos de los siglos XV-XX
 * **[Recursos y prompts](https://sergeyshk.github.io/esTS-mcp/es/resources/)** - las escalas de legibilidad, análisis listos: legibilidad, lenguaje administrativo, un poema, la comparación de dos textos
 
 ## Instalación
@@ -54,7 +59,7 @@ El plugin de Claude Code instala el servidor junto con la [skill](https://sergey
 /plugin install ests@ests-mcp
 ```
 
-La conexión a Claude Desktop, Cursor y otros clientes, el servidor por HTTP y la imagen de Docker, los ajustes - en la [documentación](https://sergeyshk.github.io/esTS-mcp/es/installation/).
+La conexión a Claude Desktop, Cursor y otros clientes, el servidor por HTTP, la imagen de Docker y los ajustes se describen en la [documentación](https://sergeyshk.github.io/esTS-mcp/es/installation/).
 
 ## Licencia
 
