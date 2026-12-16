@@ -65,7 +65,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Comparación de corpus - esTS-mcp" />
+<meta property="og:description" content="Servidor MCP para esTS: estadísticas de textos en español como herramientas para agentes LLM" />
+<meta property="og:image" content="https://sergeyshk.github.io/esTS-mcp/assets/images/social/es/tools/compare_texts.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://sergeyshk.github.io/esTS-mcp/es/tools/compare_texts/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Comparación de corpus - esTS-mcp" />
+<meta property="twitter:description" content="Servidor MCP para esTS: estadísticas de textos en español como herramientas para agentes LLM" />
+<meta property="twitter:image" content="https://sergeyshk.github.io/esTS-mcp/assets/images/social/es/tools/compare_texts.png" />
+</head>
   
   
     
@@ -1001,7 +1014,7 @@
 <h1 id="comparacion-de-corpus">Comparación de corpus<a class="headerlink" href="#comparacion-de-corpus" title="Permanent link">&para;</a></h1>
 <div class="signature highlight"><pre><span></span><code><span class="n">compare_texts</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="p">[],</span> <span class="n">b</span><span class="o">=</span><span class="p">[],</span> <span class="n">a_paths</span><span class="o">=</span><span class="p">[],</span> <span class="n">b_paths</span><span class="o">=</span><span class="p">[],</span> <span class="n">window</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">whole_texts</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
 </code></pre></div>
-<p>La comparación de dos corpus por los rasgos de estilo: para la atribución de autoría, para comparar géneros y traducciones, textos humanos y de modelos. Los textos se cortan en ventanas de <code>window</code> palabras, para cada ventana se calculan 210 rasgos de esTS, y se comparan las distribuciones de cada rasgo en los corpus A y B. El análisis sintáctico se lleva la mayor parte del tiempo: dos corpus de 250 000 caracteres cada uno se comparan en unos 6 segundos; de 500 000, en unos 12. Con <code>whole_texts</code> se comparan los textos enteros, sin ventanas. Los rasgos y las estadísticas de la comparación están en la página de esTS <a href="https://sergeyshk.github.io/esTS/es/corpus/compare/">Comparación de corpus</a>.</p>
+<p>La comparación de dos corpus por los rasgos de estilo: para la atribución de autoría, para comparar géneros y traducciones, textos humanos y de modelos. Los textos se cortan en ventanas de <code>window</code> palabras, para cada ventana se calculan 199 rasgos de esTS, y se comparan las distribuciones de cada rasgo en los corpus A y B. El análisis sintáctico se lleva la mayor parte del tiempo: dos corpus de 250 000 caracteres cada uno se comparan en unos 6 segundos; de 500 000, en unos 12. Con <code>whole_texts</code> se comparan los textos enteros, sin ventanas. Los rasgos y las estadísticas de la comparación están en la página de esTS <a href="https://sergeyshk.github.io/esTS/es/corpus/compare/">Comparación de corpus</a>.</p>
 <p>Un texto se corta seguido en ventanas de exactamente <code>window</code> palabras; un resto más corto que una ventana y un texto más corto que una ventana quedan fuera de la comparación. La respuesta advierte de esos textos y de una pérdida de más del 10 % de las palabras de un corpus, y una ventana menor pierde menos texto. Cuando se comparan textos enteros, la respuesta advierte si la longitud media de los textos difiere notablemente entre los corpus: los rasgos que dependen de la longitud del texto también difieren por ella.</p>
 <p>Cada corpus necesita al menos dos ventanas. Varios textos por corpus son más fiables: las ventanas de un mismo texto no son independientes, y con pocos textos <code>p_holm</code> sale demasiado pequeño.</p>
 <p>Errores: los <a href="../#errors">comunes a las herramientas</a> y además:</p>
@@ -1071,7 +1084,7 @@
 <span class="w">  </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">    </span><span class="s2">"The mean length of a text is 30 words in A and 48 in B: the features that depend on the length of a text (lexical diversity, shares and frequencies of words) differ because of it too; to compare passages of one length, compare by windows (whole_texts=false)"</span><span class="p">,</span>
 <span class="w">    </span><span class="s2">"No difference is significant after Holm's correction (p_holm &lt; 0.05): windows in A: 2, in B: 2. It needs more texts; Cliff's delta on so few windows is a rough estimate"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"Beyond top_n there are 26 more features with the same absolute Cliff's delta 1.0: with equal delta the features are ordered by the relative difference of the medians; top_n gives more features"</span>
+<span class="w">    </span><span class="s2">"Beyond top_n there are 23 more features with the same absolute Cliff's delta 1.0: with equal delta the features are ordered by the relative difference of the medians; top_n gives more features"</span>
 <span class="w">  </span><span class="p">]</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -1204,7 +1217,7 @@
 <tr>
 <td style="text-align: left;"><code>features</code></td>
 <td style="text-align: left;"><code>array[object]</code></td>
-<td style="text-align: left;">Los rasgos por delta de Cliff absoluta descendente, con deltas iguales por la diferencia relativa de las medianas, con los campos de abajo</td>
+<td style="text-align: left;">Los rasgos por delta de Cliff absoluta descendente, primero los significativos (<code>p_holm</code> &lt; 0,05), con deltas iguales por la diferencia relativa de las medianas, con los campos de abajo</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>warnings</code></td>
@@ -1310,7 +1323,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

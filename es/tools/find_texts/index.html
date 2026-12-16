@@ -65,7 +65,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Textos de los conjuntos de datos - esTS-mcp" />
+<meta property="og:description" content="Servidor MCP para esTS: estadísticas de textos en español como herramientas para agentes LLM" />
+<meta property="og:image" content="https://sergeyshk.github.io/esTS-mcp/assets/images/social/es/tools/find_texts.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://sergeyshk.github.io/esTS-mcp/es/tools/find_texts/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Textos de los conjuntos de datos - esTS-mcp" />
+<meta property="twitter:description" content="Servidor MCP para esTS: estadísticas de textos en español como herramientas para agentes LLM" />
+<meta property="twitter:image" content="https://sergeyshk.github.io/esTS-mcp/assets/images/social/es/tools/find_texts.png" />
+</head>
   
   
     
@@ -977,9 +990,9 @@
 
 
 <h1 id="textos-de-los-conjuntos-de-datos">Textos de los conjuntos de datos<a class="headerlink" href="#textos-de-los-conjuntos-de-datos" title="Permanent link">&para;</a></h1>
-<div class="signature highlight"><pre><span></span><code><span class="n">find_texts</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">author</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">genre</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">country</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">gender</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_from</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_to</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<div class="signature highlight"><pre><span></span><code><span class="n">find_texts</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">author</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">genre</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">country</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">gender</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_from</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">year_to</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">min_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">max_len</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 </code></pre></div>
-<p>Una búsqueda de textos en los conjuntos de datos de esTS: una referencia para <a href="../keyness/"><code>keyness</code></a> y <a href="../compare_texts/"><code>compare_texts</code></a> o una muestra para <a href="../analyze_text/"><code>analyze_text</code></a> sin buscar en la web. Los textos mismos no están en la respuesta: la herramienta devuelve enlaces a ellos, y los enlaces se pasan a <code>path</code>, <code>reference_path</code>, <code>a_paths</code> y <code>b_paths</code> de cualquier herramienta en lugar de una ruta a un archivo. El enlace <code>ests://datasets/&lt;dataset&gt;/&lt;number&gt;</code> es un texto. El enlace de consulta <code>ests://datasets/&lt;dataset&gt;?&lt;filters&gt;</code> son todos los textos encontrados. <a href="../analyze_text/"><code>analyze_text</code></a> y <a href="../collocations/"><code>collocations</code></a> los toman como un solo texto, y <code>analyze_text</code> con <code>per_text</code> da una tabla de estadísticas de cada texto con un resumen sobre el corpus. <a href="../kwic/"><code>kwic</code></a>, <a href="../dispersion/"><code>dispersion</code></a> y <a href="../keyness/"><code>keyness</code></a> distinguen los textos: una línea de la concordancia nombra su texto, los textos son las partes de la dispersión, las expresiones no pasan de un texto a otro. En <code>a_paths</code> y <code>b_paths</code> de <a href="../compare_texts/"><code>compare_texts</code></a> son textos separados del corpus. La longitud de los textos juntos, <code>query_chars</code> en la respuesta, está limitada por el límite del servidor para un texto <code>max_text_length</code>. Un texto más largo que el límite (el Quijote tiene 2 millones de caracteres) se toma por partes: la respuesta da su número de partes <code>parts</code>, y el enlace a una parte es <code>ests://datasets/&lt;dataset&gt;/&lt;number&gt;?part=&lt;k&gt;</code>.</p>
+<p>Una búsqueda de textos en los conjuntos de datos de esTS: una referencia para <a href="../keyness/"><code>keyness</code></a> y <a href="../compare_texts/"><code>compare_texts</code></a> o una muestra para <a href="../analyze_text/"><code>analyze_text</code></a> sin buscar en la web. Los textos mismos no están en la respuesta: la herramienta devuelve enlaces a ellos, y los enlaces se pasan a <code>path</code>, <code>reference_path</code>, <code>a_paths</code> y <code>b_paths</code> de cualquier herramienta en lugar de una ruta a un archivo. El enlace <code>ests://datasets/&lt;dataset&gt;/&lt;number&gt;</code> es un texto. El enlace de consulta <code>ests://datasets/&lt;dataset&gt;?&lt;filters&gt;</code> son todos los textos encontrados. <a href="../analyze_text/"><code>analyze_text</code></a> los toma como un solo texto, y con <code>per_text</code> da una tabla de estadísticas de cada texto con un resumen sobre el corpus. <a href="../kwic/"><code>kwic</code></a>, <a href="../collocations/"><code>collocations</code></a>, <a href="../dispersion/"><code>dispersion</code></a> y <a href="../keyness/"><code>keyness</code></a> distinguen los textos: una línea de la concordancia nombra su texto, los pares y las expresiones no pasan de un texto a otro, los textos son las partes de la dispersión. En <code>a_paths</code> y <code>b_paths</code> de <a href="../compare_texts/"><code>compare_texts</code></a> son textos separados del corpus. La longitud de los textos juntos, <code>query_chars</code> en la respuesta, está limitada por el límite del servidor para un texto <code>max_text_length</code>. Un texto más largo que el límite (el Quijote tiene 2 millones de caracteres) se toma por partes: la respuesta da su número de partes <code>parts</code>, y el enlace a una parte es <code>ests://datasets/&lt;dataset&gt;/&lt;number&gt;?part=&lt;k&gt;</code>.</p>
 <table>
 <thead>
 <tr>
@@ -994,17 +1007,17 @@
 <td style="text-align: left;"><code>spanish_literature</code></td>
 <td style="text-align: left;">150 obras de 33 autores de España, de América Latina y de Filipinas, del Siglo de Oro a los años 1920 (Project Gutenberg, dominio público): prosa, poesía, teatro, publicística; un libro de poemas es un solo texto; las líneas de la prosa, el teatro y la publicística están cortadas dentro de párrafos separados por líneas en blanco</td>
 <td style="text-align: left;"><code>author</code>, <code>genre</code>, <code>country</code>, <code>year_from</code>, <code>year_to</code></td>
-<td style="text-align: left;">86 MB</td>
+<td style="text-align: left;">67 MB</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>spanish_sonnets</code></td>
 <td style="text-align: left;">4259 sonetos del Diachronic Spanish Sonnet Corpus DISCO 5.0 en dominio público, siglos XV-XX; las estrofas están separadas por líneas en blanco</td>
 <td style="text-align: left;"><code>author</code>, <code>period</code>, <code>country</code>, <code>gender</code></td>
-<td style="text-align: left;">5 MB</td>
+<td style="text-align: left;">4 MB</td>
 </tr>
 </tbody>
 </table>
-<p>Ambos conjuntos tienen los filtros de longitud <code>min_len</code> y <code>max_len</code>. El autor y el país se encuentran por una parte del nombre sin distinguir mayúsculas ni tildes (en los sonetos «gongora» encuentra a Carlos Sigüenza y Góngora); el país de un soneto es el país de nacimiento de su autor. Un filtro que el conjunto no tiene da un error con la lista de los disponibles. Si no se encuentra nada, <code>warnings</code> nombra a los autores del conjunto con las palabras de la consulta y, para un país que no coincide con ninguno, los países del conjunto. Para la prosa, el teatro y la publicística <code>warnings</code> recuerda que los párrafos del grupo <a href="../analyze_text/#cohesion"><code>cohesion</code></a> necesitan <code>blank_lines=true</code>. <code>offset</code> da la página siguiente de la respuesta. Las descripciones de los conjuntos de datos y sus licencias están en las páginas de esTS <a href="https://sergeyshk.github.io/esTS/es/datasets/spanishliterature/">Literatura en español</a> y <a href="https://sergeyshk.github.io/esTS/es/datasets/spanishsonnets/">Sonetos en español</a>.</p>
+<p>Ambos conjuntos tienen el filtro <code>title</code> y los filtros de longitud <code>min_len</code> y <code>max_len</code>. El autor se encuentra por palabras enteras del nombre en cualquier orden, con una inicial en lugar de una palabra, sin distinguir mayúsculas ni tildes: «Martí» encuentra a José Martí pero no a Martínez, «B. Pérez Galdós» encuentra a Benito Pérez Galdós. El título y el país se encuentran por una parte del nombre sin distinguir mayúsculas ni tildes, el título tampoco la puntuación; el país de un soneto es el país de nacimiento de su autor. Un filtro que el conjunto no tiene da un error con la lista de los disponibles. Si no se encuentra nada, <code>warnings</code> nombra a los autores del conjunto con las palabras de la consulta y, para un país que no coincide con ninguno, los países del conjunto. Para la prosa, el teatro y la publicística <code>warnings</code> recuerda que los párrafos del grupo <a href="../analyze_text/#cohesion"><code>cohesion</code></a> necesitan <code>blank_lines=true</code>. <code>offset</code> da la página siguiente de la respuesta. Las descripciones de los conjuntos de datos y sus licencias están en las páginas de esTS <a href="https://sergeyshk.github.io/esTS/es/datasets/spanishliterature/">Literatura en español</a> y <a href="https://sergeyshk.github.io/esTS/es/datasets/spanishsonnets/">Sonetos en español</a>.</p>
 <p>Los conjuntos de datos no forman parte del paquete ni de la imagen de Docker. Cómo descargar un conjunto se describe en <a href="../../installation/#data">Datos</a>, y el recurso <a href="../../resources/#resources"><code>ests://datasets</code></a> muestra qué está descargado. Cómo montar los conjuntos de datos en la imagen se describe en <a href="../../installation/#http">Servidor por HTTP</a>.</p>
 <p>Errores: los <a href="../#errors">comunes a las herramientas</a>, un conjunto de datos sin descargar, un filtro que el conjunto no tiene y un valor de filtro erróneo: el año inicial posterior al final.</p>
 <h2 id="parametros">Parámetros<a class="headerlink" href="#parametros" title="Permanent link">&para;</a></h2>
@@ -1028,7 +1041,13 @@
 <td style="text-align: left;"><code>author</code></td>
 <td style="text-align: left;"><code>string</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Autor, una parte del nombre sin distinguir mayúsculas ni tildes</td>
+<td style="text-align: left;">Autor, palabras enteras del nombre en cualquier orden, con una inicial en lugar de una palabra, sin distinguir mayúsculas ni tildes</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>title</code></td>
+<td style="text-align: left;"><code>string</code></td>
+<td style="text-align: left;"><code>null</code></td>
+<td style="text-align: left;">Título, una parte de él sin distinguir mayúsculas, tildes ni puntuación</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>genre</code></td>
@@ -1202,7 +1221,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

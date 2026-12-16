@@ -65,7 +65,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Colocaciones - esTS-mcp" />
+<meta property="og:description" content="Servidor MCP para esTS: estadísticas de textos en español como herramientas para agentes LLM" />
+<meta property="og:image" content="https://sergeyshk.github.io/esTS-mcp/assets/images/social/es/tools/collocations.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://sergeyshk.github.io/esTS-mcp/es/tools/collocations/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Colocaciones - esTS-mcp" />
+<meta property="twitter:description" content="Servidor MCP para esTS: estadísticas de textos en español como herramientas para agentes LLM" />
+<meta property="twitter:image" content="https://sergeyshk.github.io/esTS-mcp/assets/images/social/es/tools/collocations.png" />
+</head>
   
   
     
@@ -980,7 +993,7 @@
 <div class="signature highlight"><pre><span></span><code><span class="n">collocations</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">measure</span><span class="o">=</span><span class="s2">"logdice"</span><span class="p">,</span> <span class="n">min_freq</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">node</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">lemmatize</span><span class="o">=</span><span class="n">true</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
 </code></pre></div>
 <p>Las colocaciones son pares de palabras que aparecen juntas más a menudo que por azar: expresiones fijas, términos, la compañía de una palabra (<code>node</code>). Un par está ordenado: la palabra derecha está como mucho <code>window</code> palabras después de la izquierda. Con <code>lemmatize</code> se comparan los lemas de esMorph en el contexto de la oración: «estado de ánimo» y «estados de ánimo» son un mismo par, y la palabra <code>node</code> toma aquel de sus lemas que aparece en el texto («vino» es el vino en un texto sobre el vino y venir en un texto donde alguien «vino a casa»). Las definiciones y las fórmulas de las medidas están en la página de esTS <a href="https://sergeyshk.github.io/esTS/es/corpus/collocations/">Colocaciones</a>.</p>
-<p>La frecuencia del par <code>freq_pair</code> es el número de pares de posiciones en los que la palabra derecha está dentro de la ventana después de la izquierda. Una palabra repetida dentro de la ventana da varios pares, así que <code>freq_pair</code> puede superar la frecuencia de una palabra, y un par así es una repetición y no una expresión fija. Los textos de un <a href="../find_texts/">enlace de consulta</a> van uno tras otro, y en la unión de dos textos se forman pares con las palabras de ambos: la compañía de una palabra dentro de un solo texto es más exacta con un enlace a él.</p>
+<p>La frecuencia del par <code>freq_pair</code> es el número de pares de posiciones en los que la palabra derecha está dentro de la ventana después de la izquierda. Una palabra repetida dentro de la ventana da varios pares, así que <code>freq_pair</code> puede superar la frecuencia de una palabra, y un par así es una repetición y no una expresión fija. Los textos de un <a href="../find_texts/">enlace de consulta</a> se leen por separado: un par no se forma con palabras de dos textos.</p>
 <p>Errores: los <a href="../#errors">comunes a las herramientas</a>, un texto sin palabras, un <code>node</code> que no es una sola palabra y <code>side</code> sin <code>node</code>.</p>
 <p>En el soneto de Góngora «Mientras por competir con tu cabello» la mayoría de los pares se reúnen en torno a «cuello», la palabra que cierra los cuartetos y abre la enumeración «goza cuello, cabello, labio y frente»:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Llamada</label><label for="__tabbed_1_2">Resultado</label></div>
@@ -1209,7 +1222,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   

@@ -65,7 +65,20 @@
 
     
     
-  </head>
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Corpus comparison - esTS-mcp" />
+<meta property="og:description" content="MCP server for esTS: statistics of Spanish texts as tools for LLM agents" />
+<meta property="og:image" content="https://sergeyshk.github.io/esTS-mcp/assets/images/social/tools/compare_texts.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://sergeyshk.github.io/esTS-mcp/tools/compare_texts/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Corpus comparison - esTS-mcp" />
+<meta property="twitter:description" content="MCP server for esTS: statistics of Spanish texts as tools for LLM agents" />
+<meta property="twitter:image" content="https://sergeyshk.github.io/esTS-mcp/assets/images/social/tools/compare_texts.png" />
+</head>
   
   
     
@@ -1001,7 +1014,7 @@
 <h1 id="corpus-comparison">Corpus comparison<a class="headerlink" href="#corpus-comparison" title="Permanent link">&para;</a></h1>
 <div class="signature highlight"><pre><span></span><code><span class="n">compare_texts</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="p">[],</span> <span class="n">b</span><span class="o">=</span><span class="p">[],</span> <span class="n">a_paths</span><span class="o">=</span><span class="p">[],</span> <span class="n">b_paths</span><span class="o">=</span><span class="p">[],</span> <span class="n">window</span><span class="o">=</span><span class="n">null</span><span class="p">,</span> <span class="n">whole_texts</span><span class="o">=</span><span class="n">false</span><span class="p">,</span> <span class="n">top_n</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
 </code></pre></div>
-<p>Comparison of two corpora by style features - for authorship attribution, comparing genres and translations, human and model texts. The texts are cut into windows of <code>window</code> words, 210 features of esTS are computed for every window, and the distributions of every feature in the corpora A and B are compared. Syntactic parsing takes most of the time: two corpora of 250 thousand characters each are compared in about 6 seconds, of 500 thousand each in about 12. With <code>whole_texts</code> whole texts are compared, without windows. The features and comparison statistics are on the esTS page <a href="https://sergeyshk.github.io/esTS/corpus/compare/">Corpus comparison</a>.</p>
+<p>Comparison of two corpora by style features - for authorship attribution, comparing genres and translations, human and model texts. The texts are cut into windows of <code>window</code> words, 199 features of esTS are computed for every window, and the distributions of every feature in the corpora A and B are compared. Syntactic parsing takes most of the time: two corpora of 250 thousand characters each are compared in about 6 seconds, of 500 thousand each in about 12. With <code>whole_texts</code> whole texts are compared, without windows. The features and comparison statistics are on the esTS page <a href="https://sergeyshk.github.io/esTS/corpus/compare/">Corpus comparison</a>.</p>
 <p>A text is cut in a row into windows of exactly <code>window</code> words; a remainder shorter than a window and a text shorter than a window are left out of the comparison. The response warns about such texts and about a loss of more than 10% of the words of a corpus, and a smaller window loses less text. When whole texts are compared, the response warns if the mean text length differs noticeably between the corpora: features that depend on the text length differ because of it as well.</p>
 <p>Each corpus needs at least two windows. Several texts per corpus are more reliable: the windows of one text are not independent, and with few texts <code>p_holm</code> is understated.</p>
 <p>Errors - <a href="../#errors">those common to the tools</a> and:</p>
@@ -1071,7 +1084,7 @@
 <span class="w">  </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">    </span><span class="s2">"The mean length of a text is 30 words in A and 48 in B: the features that depend on the length of a text (lexical diversity, shares and frequencies of words) differ because of it too; to compare passages of one length, compare by windows (whole_texts=false)"</span><span class="p">,</span>
 <span class="w">    </span><span class="s2">"No difference is significant after Holm's correction (p_holm &lt; 0.05): windows in A: 2, in B: 2. It needs more texts; Cliff's delta on so few windows is a rough estimate"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"Beyond top_n there are 26 more features with the same absolute Cliff's delta 1.0: with equal delta the features are ordered by the relative difference of the medians; top_n gives more features"</span>
+<span class="w">    </span><span class="s2">"Beyond top_n there are 23 more features with the same absolute Cliff's delta 1.0: with equal delta the features are ordered by the relative difference of the medians; top_n gives more features"</span>
 <span class="w">  </span><span class="p">]</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -1204,7 +1217,7 @@
 <tr>
 <td style="text-align: left;"><code>features</code></td>
 <td style="text-align: left;"><code>array[object]</code></td>
-<td style="text-align: left;">Features by descending absolute Cliff's delta, with equal deltas by the relative difference of medians, with the fields below</td>
+<td style="text-align: left;">Features by descending absolute Cliff's delta, the significant (<code>p_holm</code> &lt; 0.05) first, with equal deltas by the relative difference of medians, with the fields below</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>warnings</code></td>
@@ -1310,7 +1323,7 @@
       
       
     
-    <a href="https://www.linkedin.com/in/kouki91/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
+    <a href="https://www.linkedin.com/in/sshkarin/" target="_blank" rel="noopener" title="www.linkedin.com" class="md-social__link">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg>
     </a>
   
