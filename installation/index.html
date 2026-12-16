@@ -1136,7 +1136,7 @@
 <p>One command downloads it:</p>
 <div class="highlight"><pre><span></span><code>uvx<span class="w"> </span>ests-mcp<span class="w"> </span>download
 </code></pre></div>
-<p>A repeated run skips what is already downloaded, <code>--force</code> downloads it again. The text datasets for <a href="../tools/find_texts/"><code>find_texts</code></a> are downloaded by the same command by name, several separated by spaces: <code>uvx ests-mcp download spanish_literature spanish_sonnets</code>; their sizes are in the <a href="../tools/find_texts/">table of datasets</a>. What the <a href="../tools/analyze_text/#lexical"><code>lexical</code></a> group computes without the dictionary is described with the group. The <a href="../resources/#resources"><code>ests://data</code></a> resource shows what is downloaded.</p>
+<p>A repeated run does not download again what is in place, but removes the archives that versions before 0.2.0 left next to the data; <code>--force</code> downloads it again. The text datasets for <a href="../tools/find_texts/"><code>find_texts</code></a> are downloaded by the same command by name, several separated by spaces: <code>uvx ests-mcp download spanish_literature spanish_sonnets</code>; their sizes are in the <a href="../tools/find_texts/">table of datasets</a>. What the <a href="../tools/analyze_text/#lexical"><code>lexical</code></a> group computes without the dictionary is described with the group. The <a href="../resources/#resources"><code>ests://data</code></a> resource shows what is downloaded.</p>
 <p>The data are kept in the user data directory and survive server updates:</p>
 <table>
 <thead>
