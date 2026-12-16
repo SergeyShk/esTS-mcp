@@ -18,7 +18,7 @@ def test_readability_scales():
     assert f"| over 16 | {' | '.join(POSTGRADUATE_LEVEL)} |" in text
     for preset, description in READING_EASE.items():
         assert f"### {preset}\n\n{description}:" in text
-        for _, label in ReadabilityStats.preset_level_scales[preset]["flesch_reading_easy"]:
+        for _, label in ReadabilityStats.preset_level_scales[preset]["flesch_reading_ease"]:
             assert f" | {label} |" in text
     for name in ("mu_index", "lix"):
         for _, label in ReadabilityStats.level_scales[name]:

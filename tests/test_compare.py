@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import get_args
 
+import ests.corpus
+import pandas as pd
 import pytest
 from anyts.constants import G2_CRITICAL_VALUES, KEYNESS_MEASURES as CORE_KEYNESS_MEASURES
 from ests.corpus import compare_corpora, keyness as ests_keyness, text_features
@@ -36,7 +38,7 @@ def rows(keywords):
 def test_keyness_dictionary(dicts):
     """The default reference is the frequency dictionary: esTS reads the text in context"""
     result = keyness(GATO, min_freq=1)
-    expected = ests_keyness(GATO, FreqDict(dicts), top_n=20)
+    expected = ests_keyness(GATO, FreqDict(data_dir=dicts), top_n=20)
     assert result["n_words"] == 6
     assert result["reference"] == (
         "The frequency dictionary of Google Books Ngram (Spanish books of 1980-2019, "
@@ -201,10 +203,32 @@ def test_compare_texts_ties(semillas):
     ]
     assert relative == sorted(relative, reverse=True)
     assert result["warnings"][-1].startswith(
-        "Beyond top_n there are 115 more features with the same absolute Cliff's delta 1.0: "
+        "Beyond top_n there are 104 more features with the same absolute Cliff's delta 1.0: "
     )
     everything = compare_texts([semillas], [POEM], window=100, top_n=200)
     assert not any(item.startswith("Beyond top_n") for item in everything["warnings"])
+
+
+def test_compare_texts_significant_first(semillas, monkeypatch):
+    """The significant features go first, as in esTS: a rare feature with a chance large delta
+    does not overtake them, and a feature without statistics goes last"""
+    table = pd.DataFrame(
+        {
+            "n_texts_A": 2,
+            "n_texts_B": 2,
+            "mean_A": [1.0, 1.0, 1.0, 1.0],
+            "mean_B": [2.0, 2.0, 2.0, 2.0],
+            "median_diff": [-1.0, -1.0, -1.0, float("nan")],
+            "ci_low": float("nan"),
+            "ci_high": float("nan"),
+            "cliff_delta": [-1.0, 0.5, -0.8, float("nan")],
+            "p_holm": [1.0, 0.02, 0.01, float("nan")],
+        },
+        index=["rare", "weak", "strong", "empty"],
+    )
+    monkeypatch.setattr(ests.corpus, "compare_corpora", lambda *args, **kwargs: table)
+    result = compare_texts([semillas] * 2, [semillas] * 2, window=100)
+    assert [item["feature"] for item in result["features"]] == ["strong", "weak", "rare", "empty"]
 
 
 def test_compare_texts_single_texts(semillas):

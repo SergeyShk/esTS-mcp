@@ -91,7 +91,7 @@ def sentence_lengths_plot(text: str, words: Sequence[str]) -> Plot:
     # esTS draws the moving average only if there are at least as many sentences as the window
     if len(lengths) >= window:
         summary += f"; the line is the moving average over {window} sentences"
-    return lambda ax: sentence_lengths_plot(lengths, window, ax=ax), [summary]
+    return lambda ax: sentence_lengths_plot(lengths, window=window, ax=ax), [summary]
 
 
 def dispersion_plot(text: str, words: Sequence[str]) -> Plot:
@@ -103,7 +103,7 @@ def dispersion_plot(text: str, words: Sequence[str]) -> Plot:
         raise ToolError("chart=dispersion needs the words in words")
     sequence = text_words(text, lemmatize=True)
     targets = list(dict.fromkeys(one_word(word, True, sequence) for word in words))
-    found = [dispersion(sequence, DISPERSION_PARTS, word=target)[0] for target in targets]
+    found = [dispersion(sequence, parts=DISPERSION_PARTS, word=target)[0] for target in targets]
     lines = [
         f"{item.word}: {plural(item.freq, 'occurrence')}, DP {clean(item.dp)}"
         for item in found
@@ -123,7 +123,7 @@ def fingerprinting_plot(text: str, words: Sequence[str]) -> Plot:
     from ests.visualizers import fingerprinting
 
     ds = DiversityStats(text)
-    segment = ds.window_len
+    segment = ds.mattr_window_len
 
     def draw(ax: "Axes") -> None:
         fingerprinting([list(ds.words)], segment_len=segment, ax=ax)

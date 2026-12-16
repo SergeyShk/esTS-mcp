@@ -18,7 +18,7 @@ def freq_dict() -> "FreqDict":
     """Frequency dictionary of esTS from the directory of the dictionaries of the server"""
     from ests.datasets import FreqDict
 
-    return FreqDict(dicts_dir())
+    return FreqDict(data_dir=dicts_dir())
 
 
 def download_hint(what: str, target: str = "") -> str:

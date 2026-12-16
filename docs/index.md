@@ -113,7 +113,7 @@ Asked "what reader is this text written for?", the agent calls `analyze_text` wi
     {
       "readability": {
         "consensus_grade": {"value": 8.0, "interpretation": "ESO (12-16 years)"},
-        "flesch_reading_easy": {"value": 60.56, "interpretation": "normal"},
+        "flesch_reading_ease": {"value": 60.56, "interpretation": "normal"},
         "gutierrez_polini_index": {"value": 42.5},
         "crawford_grade": {"value": 4.881, "interpretation": "primary school, grades 4-6 (9-12 years)"},
         "mu_index": {"value": 80.78, "interpretation": "un poco fácil"},

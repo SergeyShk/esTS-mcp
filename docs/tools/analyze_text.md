@@ -156,7 +156,7 @@ Cohesion after Coh-Metrix and TAACO: overlaps of nouns, arguments and content wo
 
 SEO metrics by word forms - classic and academic nausea, water content, spam score and naturalness by Zipf's law - and the lexical markers of the administrative style: verbal nouns, compound prepositions («en el marco de»), parenthetical expressions, clichés («dar cumplimiento», «proceder a»). The SEO metrics have no norms for Spanish: texts are compared with each other. They are meant for website texts of a few hundred words, and on a text shorter than 200 or longer than 1000 words the response warns about it.
 
-Beyond the metrics of esTS the group gives the number of words `n_words`, the most frequent word forms `top_words` and the most frequent content words `nausea_words`, by which the academic nausea is computed. The markers of the administrative style come with the number of occurrences `count` and the words and phrases found `found`; a suffix of verbal nouns also catches nouns that come from no verb («ciencia», «distancia»). The syntactic markers of the administrative style are in the [`syntax`](#syntax) group: to check a text for it, take both groups.
+Beyond the metrics of esTS the group gives the number of words `n_words`, the most frequent word forms `top_words` and the most frequent content words `nausea_words`, by which the academic nausea is computed. The markers of the administrative style come with the number of occurrences `count` and the words and phrases found `found`; a suffix of verbal nouns also catches rarer nouns that come from no verb («pimiento», «vocación»). The syntactic markers of the administrative style are in the [`syntax`](#syntax) group: to check a text for it, take both groups.
 
 </div>
 

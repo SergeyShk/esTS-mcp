@@ -3,6 +3,14 @@ from typing import Any
 
 from ..analysis import Analysis, GroupResult, clean, stat, undefined_warnings
 
+# Names of the bases of the shares (MORPHOLOGY_MARKERS_BASE of esTS) for the warnings
+MARKER_BASES = {
+    "finite_forms": "finite forms",
+    "verb_forms": "verb forms",
+    "copulas": "copulas ser and estar",
+    "adverbs": "adverbs",
+    "nouns_adjectives_adverbs": "nouns, adjectives and adverbs",
+}
 # Limits of the annotation of esMorph that a share inherits, by the esTS documentation
 MARKER_NOTES = {
     "p_imperative": "esMorph reads the imperative of tú that has the form of the indicative "
@@ -20,9 +28,9 @@ def morph_group(analysis: Analysis) -> GroupResult:
         with each of its values in decreasing order, with the labels of the
         values of esTS, the share is taken of all the words; the words without
         the feature are not counted. The shares of the forms are get_markers;
-        a share without the forms it is taken of (its base in the description
-        of esTS: finite forms, verb forms, copulas, adverbs) is None and listed
-        in a warning
+        a share without the forms it is taken of (its base MORPHOLOGY_MARKERS_BASE
+        of esTS: finite forms, verb forms, copulas, adverbs, nouns, adjectives and
+        adverbs) is None and listed in a warning
 
     Arguments:
         analysis (Analysis): Text and settings
@@ -42,6 +50,7 @@ def morph_group(analysis: Analysis) -> GroupResult:
         (None, 4)
     """
     from ests import MorphStats
+    from ests.constants import MORPHOLOGY_MARKERS_BASE
 
     ms = MorphStats(analysis.text)
     n_words = len(ms.words)
@@ -62,7 +71,7 @@ def morph_group(analysis: Analysis) -> GroupResult:
         description = ms.markers_desc[name]
         note = "; ".join(filter(None, ("from 0 to 1", MARKER_NOTES.get(name))))
         result[name] = stat(share, f"{description}, {note}")
-        by_base[description.split(" among the ")[-1]][name] = result[name]
+        by_base[MARKER_BASES[MORPHOLOGY_MARKERS_BASE[name]]][name] = result[name]
     warnings = [
         warning
         for base, markers in by_base.items()

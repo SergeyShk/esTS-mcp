@@ -118,7 +118,7 @@ def officialese_review(text: str = "") -> str:
 
 1. Call analyze_text with the groups style and syntax.
 2. {READ_WARNINGS}
-3. Assess the markers of the administrative style: verbal nouns (the count also takes words with the same suffixes that do not come from verbs - canción, pimiento, paisaje, verdura: leave them out), compound prepositions, parenthetical expressions and clichés (style), split predicates, chains of de, the passive and the impersonal se, participial and gerund clauses and the ratio of nouns to verbs (syntax).
+3. Assess the markers of the administrative style: verbal nouns (the count also takes rarer words with the same suffixes that do not come from verbs - pimiento, verdura, vocación: leave them out), compound prepositions, parenthetical expressions and clichés (style), split predicates, chains of de, the passive and the impersonal se, participial and gerund clauses and the ratio of nouns to verbs (syntax).
 4. Give examples: the words and phrases of the markers of style are in their found; find the constructions of syntax in the text yourself; to show all the occurrences of a word in context, call kwic.
 5. For every example suggest a plain replacement: «realizar una revisión» - «revisar», «en el marco de» - «en», «proceder a la firma» - «firmar».
 

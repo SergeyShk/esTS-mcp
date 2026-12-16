@@ -6,7 +6,7 @@ collocations(text="", path=null, window=5, measure="logdice", min_freq=2, node=n
 
 Collocations - pairs of words that occur together more often than by chance: set phrases, terms, the company of a word (`node`). A pair is ordered: the right word stands at most `window` words after the left one. With `lemmatize` lemmas of esMorph in the context of the sentence are compared: «estado de ánimo» and «estados de ánimo» are one pair, and the word `node` takes that of its lemmas which occurs in the text («vino» is the wine in a text about wine and venir in a text where someone «vino a casa»). The definitions and formulas of the measures are on the esTS page [Collocations](https://sergeyshk.github.io/esTS/corpus/collocations/).
 
-The pair frequency `freq_pair` is the number of position pairs where the right word stands within the window after the left one. A word repeated within the window gives several pairs, so `freq_pair` can exceed the frequency of a word, and such a pair is a repetition rather than a set phrase. The texts of a [query link](find_texts.md) follow one another, and at the junction of two texts pairs are made of the words of both: the company of a word within one text is more exact by a link to it.
+The pair frequency `freq_pair` is the number of position pairs where the right word stands within the window after the left one. A word repeated within the window gives several pairs, so `freq_pair` can exceed the frequency of a word, and such a pair is a repetition rather than a set phrase. The texts of a [query link](find_texts.md) are read separately: a pair is not made of the words of two texts.
 
 Errors - [those common to the tools](index.md#errors), a text without words, a `node` that is not one word and `side` without `node`.
 

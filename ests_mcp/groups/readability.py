@@ -13,7 +13,7 @@ READABILITY_STATS = {
     "consensus_grade": "Consensus grade: median of the grade formulas (Crawford, SOL) and the "
     "Flesch reading ease turned into a grade by the scale of the preset; years of schooling "
     "needed to understand the text",
-    "flesch_reading_easy": "{reading_ease}",
+    "flesch_reading_ease": "{reading_ease}",
     "gutierrez_polini_index": "Comprehensibility of Gutiérrez de Polini by the word length in "
     "letters and the sentence length: the higher the easier the text; it has no scale, "
     "ordinary prose lies between 30 and 50, a text above 70 is read by a young child",

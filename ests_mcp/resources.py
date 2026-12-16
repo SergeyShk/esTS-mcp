@@ -85,7 +85,7 @@ def readability_scales() -> str:
         "reading ease by the second table of the preset.",
     ]
     for preset in PRESET_SCALES:
-        levels = ReadabilityStats.preset_level_scales[preset]["flesch_reading_easy"]
+        levels = ReadabilityStats.preset_level_scales[preset]["flesch_reading_ease"]
         reading_grades = ReadabilityStats.preset_reading_ease_grades[preset]
         sections += [
             f"### {preset}",

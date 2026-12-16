@@ -192,7 +192,7 @@ def test_dispersion(semillas):
     sequence = text_words(semillas, lemmatize=True)
     assert result["n_words"] == len(sequence)
     assert [item["word"] for item in result["words"]] == ["semilla", "el", "perro"]
-    expected = ests_dispersion(sequence, 5, word="el")[0]
+    expected = ests_dispersion(sequence, parts=5, word="el")[0]
     assert result["words"][1] == {"word": "el", "freq": expected.freq} | {
         field: clean(getattr(expected, field)) for field in DISPERSION_FIELDS
     }

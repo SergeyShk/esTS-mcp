@@ -23,9 +23,9 @@ STYLE_NOTES = {
     "zipf_naturalness": "agreement of the frequencies of the {top_n} most frequent word forms "
     "with Zipf's law",
     "verbal_nouns": "nouns in -ción, -sión, -miento, -anza, -encia, -ancia, -aje, -dura, -azgo "
-    "and the nouns of a verb without a suffix (uso, pago, envío), by lemma; "
-    f"{OFFICIALESE}. The suffix also catches nouns that come from no verb (ciencia, "
-    "distancia): sift them out of found",
+    "and the nouns of a verb without a suffix (uso, pago, envío), by lemma, without the frequent "
+    f"nouns of other origins (ciencia, distancia); {OFFICIALESE}. The suffix also catches rarer "
+    "nouns that come from no verb (pimiento, vocación): sift them out of found",
     "compound_prepositions": f"en el marco de, a efectos de, en virtud de and the like; "
     f"{OFFICIALESE}",
     "parentheticals": "sin embargo, es decir, por ejemplo, finalmente and the like, whatever "

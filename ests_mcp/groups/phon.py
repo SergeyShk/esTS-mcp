@@ -12,7 +12,7 @@ PHON_NOTES = {
     "the sounds",
     "p_heavy_clusters": "among the runs of consonant sounds inside a word, single consonants "
     "included",
-    "p_hiatus": "two vowels of a word in two syllables (poeta, día, búho)",
+    "hiatuses_per_word": "two vowels of a word in two syllables (poeta, día, búho)",
     "cv_entropy": "the higher, the more varied the phonetic shape of the words",
     "hardness": "voiceless obstruents to vowels and sonorants; the higher, the harder the sound",
     "alliteration": "windows of {window} words with a repeated consonant sound against a random "

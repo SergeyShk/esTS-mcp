@@ -1,9 +1,11 @@
 import sys
 
 import pytest
+from ests.corpus import collocations as ests_collocations
 from fastmcp.exceptions import ToolError
 
 from ests_mcp.compare import compare_texts, keyness
+from ests_mcp.corpus import collocations, text_words
 from ests_mcp.datasets import (
     DATASETS,
     FILTERS,
@@ -53,7 +55,6 @@ def test_find_sonnets(sonnets):
     assert result["texts"] == [
         {
             "path": "ests://datasets/spanish_sonnets/1",
-            "id": "2a",
             "period": "15th-17th",
             "author": "Sor Juana Inés de la Cruz",
             "title": "Redondillas",
@@ -77,6 +78,19 @@ def test_query_text(literature):
     assert result["reference"] == "Reference text, 84 words"
 
 
+def test_collocations_query_texts(literature):
+    """The texts of a query link are read separately: no pair is made across two texts"""
+    by_text = [text_words(source.text, True) for source in read_sources("", LITERATURE_QUERY)]
+    expected = ests_collocations(by_text, min_freq=1, top_n=50)
+    assert expected != ests_collocations(
+        [word for words in by_text for word in words], min_freq=1, top_n=50
+    )
+    result = collocations(path=LITERATURE_QUERY, min_freq=1, top_n=50)
+    assert [
+        (pair["left"], pair["right"], pair["freq_pair"]) for pair in result["collocations"]
+    ] == [(pair.left, pair.right, pair.freq_pair) for pair in expected]
+
+
 def test_dataset_links_over_http(literature, monkeypatch):
     """The links to the datasets are not files of the machine: over HTTP they are read without ESTS_MCP_FILES_DIR"""
     from ests_mcp import inputs
@@ -94,7 +108,7 @@ def test_dataset_links_over_http(literature, monkeypatch):
         ("ests://datasets/spanish_literature/abc", r"has no record abc"),
         (
             "ests://datasets/spanish_literature?period=19th",
-            r"has no filters period; it has: author, genre, country, year_from",
+            r"has no filters period; it has: author, title, genre, country, year_from",
         ),
         ("ests://datasets/spanish_literature?genre=novel", r"^Unknown genre novel"),
         ("ests://datasets/spanish_literature?min_len=100000", r"the query .* finds no texts"),
@@ -134,6 +148,7 @@ def test_filters():
     assert by_dataset == {
         "spanish_literature": [
             "author",
+            "title",
             "genre",
             "country",
             "year_from",
@@ -141,14 +156,25 @@ def test_filters():
             "min_len",
             "max_len",
         ],
-        "spanish_sonnets": ["author", "period", "country", "gender", "min_len", "max_len"],
+        "spanish_sonnets": [
+            "author",
+            "title",
+            "period",
+            "country",
+            "gender",
+            "min_len",
+            "max_len",
+        ],
     }
 
 
 def test_datasets_status(literature):
     text = datasets_status()
     assert "| spanish_literature | 150 works" in text
-    assert "| author, genre, country, year_from, year_to, min_len, max_len | downloaded |" in text
+    assert (
+        "| author, title, genre, country, year_from, year_to, min_len, max_len | downloaded |"
+        in text
+    )
     assert text.count("| not downloaded |") == len(DATASETS) - 1
     assert "The command ests-mcp download <dataset> (uvx ests-mcp download <dataset> when" in text
 
