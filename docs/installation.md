@@ -53,7 +53,7 @@ Most groups and tools work right away. The `lexical` group and `keyness` against
 
 | Data | Used by | Download | On disk |
 | :--- | :------ | :------- | :------ |
-| Frequency dictionary of Google Books Ngram | the `lexical` group, `keyness` without a reference text | 0.8 MB | 4 MB |
+| Frequency dictionary of Google Books Ngram | the `lexical` group, `keyness` without a reference text | 0.8 MB | 3 MB |
 
 One command downloads it:
 

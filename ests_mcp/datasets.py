@@ -436,7 +436,10 @@ def find_texts(
     dataset: Annotated[DatasetName, Field(description="Dataset of esTS")],
     author: Annotated[
         str | None,
-        Field(description="Author, a part of the name regardless of case and accents"),
+        Field(
+            description="Author, whole words of the name in any order, an initial standing for "
+            "a word, regardless of case and accents"
+        ),
     ] = None,
     title: Annotated[
         str | None,

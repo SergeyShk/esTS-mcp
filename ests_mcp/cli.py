@@ -69,9 +69,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         prog="ests-mcp download",
         description="Downloads the data of esTS to the data directory (ESTS_DATA_DIR if it is "
         "set, otherwise the user data directory). Without arguments - all the dictionaries: "
-        "the frequency dictionary of Google Books Ngram freq_dict (0.8 MB, 4 MB on disk) for "
+        "the frequency dictionary of Google Books Ngram freq_dict (0.8 MB, 3 MB on disk) for "
         "the group lexical and the tool keyness. The datasets of find_texts are downloaded by "
-        "name: spanish_literature (19 MB, 86 MB on disk) and spanish_sonnets (0.9 MB, 5 MB on "
+        "name: spanish_literature (19 MB, 67 MB on disk) and spanish_sonnets (0.9 MB, 4 MB on "
         "disk)",
     )
     download_parser.add_argument(

@@ -53,7 +53,7 @@ La mayoría de los grupos y de las herramientas funcionan de inmediato. El grupo
 
 | Datos | Los usa | Descarga | En disco |
 | :---- | :------ | :------- | :------- |
-| Diccionario de frecuencias de Google Books Ngram | el grupo `lexical`, `keyness` sin texto de referencia | 0,8 MB | 4 MB |
+| Diccionario de frecuencias de Google Books Ngram | el grupo `lexical`, `keyness` sin texto de referencia | 0,8 MB | 3 MB |
 
 Un comando lo descarga:
 
