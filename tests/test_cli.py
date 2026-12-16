@@ -123,7 +123,8 @@ def test_download(downloads, runs, capsys, data_dir):
         "The frequency dictionary of Google Books Ngram: already downloaded"
     ]
     main(["download", "--force"])
-    assert downloads == [("FreqDict", False), ("FreqDict", True)]
+    # What is in place goes to download() too: esTS removes the archives of earlier versions there
+    assert downloads == [("FreqDict", False), ("FreqDict", False), ("FreqDict", True)]
     assert runs == []
 
 

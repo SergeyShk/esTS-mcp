@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "ests-mcp",
   "display_name": "esTS",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "MCP server for esTS: statistics of Spanish texts as tools for LLM agents",
   "long_description": "Readability with the school stage and the age of the reader, the administrative style, verse meter, rhyme and strophes, lexical diversity, morphology, syntax, cohesion, keywords, concordance, collocations, text charts, reference texts of the esTS datasets and comparison of texts by style, computed by the esTS library. The frequency dictionary and the datasets are not in the bundle: they are downloaded with uv - the dictionary by `uvx ests-mcp download`, a dataset by `uvx ests-mcp download <dataset>` - and the bundle finds them in the same data directory.",
   "author": {

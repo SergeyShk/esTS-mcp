@@ -122,7 +122,8 @@ def download(names: Sequence[str] = (), force: bool = False) -> None:
 
     Description:
         Without names all the dictionaries are downloaded. What is downloaded
-        already is skipped unless force is set. The downloads are independent:
+        already is not downloaded again unless force is set, and the archives of
+        earlier versions next to it are removed. The downloads are independent:
         an error is printed with its cause, and the command ends with the code 1
         after trying all of them
 
@@ -142,11 +143,10 @@ def download(names: Sequence[str] = (), force: bool = False) -> None:
             done = bool(item.filepath)
         else:
             title, item, done = f"The dataset {name}", open_dataset(name), is_downloaded(name)
-        if done and not force:
-            print(f"{title}: already downloaded")
-            continue
-        print(f"{title}: downloading...", flush=True)
+        if not done or force:
+            print(f"{title}: downloading...", flush=True)
         try:
+            # esTS does not download what is in place, but removes the archive esTS 0.12 left
             item.download(force=force)
         except (EstsError, OSError) as error:
             # The message of an esTS download often has the cause already: it is not printed twice
@@ -155,6 +155,6 @@ def download(names: Sequence[str] = (), force: bool = False) -> None:
             print(f"{title}: cannot download - {error}{cause}", file=sys.stderr)
             failed = True
         else:
-            print(f"{title}: downloaded")
+            print(f"{title}: {'already downloaded' if done and not force else 'downloaded'}")
     if failed:
         sys.exit(1)
