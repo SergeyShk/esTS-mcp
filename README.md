@@ -20,6 +20,7 @@
   <a href="https://github.com/SergeyShk/esTS-mcp/actions/workflows/ci.yml"><img src="https://github.com/SergeyShk/esTS-mcp/actions/workflows/ci.yml/badge.svg" alt="Build"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json" alt="Ruff"></a>
   <a href="https://github.com/SergeyShk/esTS-mcp/blob/master/LICENSE.txt"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License"></a>
+  <a href="https://glama.ai/mcp/servers/SergeyShk/esTS-mcp"><img src="https://glama.ai/mcp/servers/SergeyShk/esTS-mcp/badges/score.svg" alt="Glama score"></a>
 </p>
 
 ---
