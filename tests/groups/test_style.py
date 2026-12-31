@@ -1,3 +1,4 @@
+import re
 from collections import Counter
 
 import pytest
@@ -33,6 +34,7 @@ def test_style_group(semillas):
     [
         ("El perro come carne.", ["zipf_naturalness"]),
         ("Sí, sí, sí.", ["zipf_naturalness", "verbal_nouns"]),
+        ("Juan quiere a María.", ["zipf_naturalness", "verbal_nouns"]),
     ],
 )
 def test_style_undefined(text, undefined):
@@ -103,3 +105,12 @@ def test_style_found_top(monkeypatch):
     )
     assert stats["verbal_nouns"]["count"] == 5
     assert stats["verbal_nouns"]["found"] == {"revisión": 3, "aprobación": 1}
+
+
+def test_verbal_noun_examples():
+    """The nouns the note names are counted, all but the frequent nouns of other origins"""
+    note = STYLE_NOTES["verbal_nouns"]
+    derived, others, sifted = re.findall(r"\((\w+(?:, \w+)+)\)", note)
+    text = "\n".join(f"Hay {noun}." for noun in ", ".join((derived, others, sifted)).split(", "))
+    found = style_group(Analysis(text))[0]["verbal_nouns"]["found"]
+    assert set(found) == {*derived.split(", "), *sifted.split(", ")}

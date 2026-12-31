@@ -10,7 +10,7 @@ Errors - [those common to the tools](index.md#errors) and:
 
 - the text has no words for the `basic`, `diversity`, `morph`, `phon`, `cohesion`, `style` or `syntax` group; the `readability`, `lexical`, `verse` and `unadapted_readability` groups of such a text are empty, and a warning says why;
 - an empty `groups` without `per_text`;
-- `per_text` without a query link in `path`, a statistic of `per_text` that is not «group.key» or that no text has (the distributions of the `basic` group need `distributions=true`).
+- `per_text` without a link to a dataset in `path`, a statistic of `per_text` that is not «group.key» or that no text has (the distributions of the `basic` group need `distributions=true`).
 
 === "Call"
 
@@ -61,7 +61,7 @@ Errors - [those common to the tools](index.md#errors) and:
 | `blank_lines` | `boolean` | `false` | A paragraph is the part of the text between blank lines rather than a line (the `cohesion` group): for a text whose lines are wrapped inside its paragraphs |
 | `seseo` | `boolean` | `false` | Read the rhyme with seseo (the `verse` group): z, and c before e and i, rhyme with s (voz - dos, taza - casa), as poets of Andalusia, the Canary Islands and America rhyme |
 | `descriptions` | `boolean` | `true` | Add descriptions to the statistics |
-| `per_text` | `array[string]` | `[]` | Statistics «group.key» (`verse.meter`, `readability.consensus_grade`), up to 10, for every text of the query link in `path`: the response is a table of texts instead of the groups |
+| `per_text` | `array[string]` | `[]` | Statistics «group.key» (`verse.meter`, `readability.consensus_grade`), up to 10, for every text of the link in `path`: the response is a table of texts instead of the groups |
 
 ## Groups { #groups }
 
@@ -99,7 +99,7 @@ Sentences, words, syllables, characters, letters, spaces and punctuation marks; 
 `readability` · [ReadabilityStats](https://sergeyshk.github.io/esTS/stats/readability_stats/) · [`ests://scales/readability`](../resources.md#resources)
 { .metric-meta }
 
-Consensus grade and the formulas for Spanish: the Flesch reading ease with the coefficients of the preset, Gutiérrez de Polini, Crawford, Legibilidad µ, SOL, LIX, RIX, reading time. The grade formulas (Crawford, SOL), the consensus grade and RIX read as a stage of the Spanish school system and the reader age; the reading ease, Legibilidad µ and LIX as a band of their own scale; Gutiérrez de Polini and the reading time have no scale. `readability_preset` sets the coefficients of the reading ease and its scale, from which the consensus grade also takes a grade; the other formulas do not depend on it. Numbers are not counted as words. On a text shorter than 30 sentences the formulas are unstable, and the response warns about it.
+Consensus grade and the formulas for Spanish: the Flesch reading ease with the coefficients of the preset, Gutiérrez de Polini, Crawford, Legibilidad µ, SOL, LIX, RIX, reading time. The grade formulas (Crawford, SOL), the consensus grade and RIX read as a stage of the Spanish school system and the reader age; the reading ease, Legibilidad µ and LIX as a band of their own scale; Gutiérrez de Polini and the reading time have no scale. `readability_preset` sets the coefficients of the reading ease and its scale, from which the consensus grade also takes a grade; the other formulas do not depend on it. Numbers are not counted as words. On a text shorter than 30 sentences the formulas are unstable, and on a text whose punctuation is lost they mean nothing: the response warns about both.
 
 </div>
 
@@ -132,7 +132,7 @@ Parts of speech and 15 grammatical features by esMorph in the context of the sen
 `phon` · [PhonStats](https://sergeyshk.github.io/esTS/stats/phon_stats/)
 { .metric-meta }
 
-Shares of vowels, sonorants, voiced and voiceless obstruents, the ratio of consonants to vowels, heavy consonant clusters, hiatuses inside words and at word junctions - the junctions open to a synalepha, junctions of 4 or more consonants, entropy of the consonant-vowel patterns of words, hardness, open syllables and syllable length, the indices of alliteration and assonance. Computed by the transcription of the words in the pronunciation of Spain: ch, ll, rr and qu are one sound, h is none.
+Shares of vowels, sonorants, voiced and voiceless obstruents, the ratio of consonants to vowels, heavy consonant clusters, hiatuses inside words and at word junctions - the junctions open to a synalepha, junctions of 4 or more consonants, entropy of the consonant-vowel patterns of words, hardness, open syllables and syllable length, the indices of alliteration and assonance. Computed by the transcription of the words in the pronunciation of Spain: ch, ll, rr and qu are one sound, h is none. The indices of alliteration and assonance are random on a text shorter than 100 words, and the response warns about it.
 
 </div>
 
@@ -178,7 +178,7 @@ Share of words found in the frequency dictionary of Google Books Ngram (Spanish 
 `verse` · [VerseStats](https://sergeyshk.github.io/esTS/stats/verse_stats/)
 { .metric-meta }
 
-Lines and stanzas, the meter and its metrical syllables counted with synalephas and the law of the final stress, lines off the meter and lines without its rhythmic stresses, the share of rhymed lines (consonante or asonante) and the rhyme schemes of the stanzas, aguda, llana and esdrújula endings, the strophes of the stanzas (cuarteto, redondilla, terceto, lira, décima) and the form of the poem (soneto, romance, silva). A line of the text is a line of verse, a blank line separates stanzas. The stresses come from the spelling: no dictionary is needed. With `seseo` z, and c before e and i, rhyme with s.
+Lines and stanzas, the meter and its metrical syllables counted with synalephas and the law of the final stress, lines off the meter and lines without its rhythmic stresses, the share of rhymed lines (consonante or asonante) and the rhyme schemes of the stanzas, aguda, llana and esdrújula endings, the strophes of the stanzas (cuarteto, redondilla, terceto, lira, décima) and the form of the poem (soneto, romance, silva). A line of the text is a line of verse, a blank line separates stanzas; a title and the name of the author count as lines too, so leave them out. The stresses come from the spelling: no dictionary is needed. With `seseo` z, and c before e and i, rhyme with s.
 
 </div>
 
@@ -189,7 +189,7 @@ Lines and stanzas, the meter and its metrical syllables counted with synalephas 
 `syntax` · [SyntaxStats](https://sergeyshk.github.io/esTS/stats/syntax_stats/)
 { .metric-meta }
 
-Syntax by the dependency tree of esSyntax: dependency length, depth and shape of the tree, words before the root, verb valency, clauses, subordinate and infinitive clauses, the L2SCA indices (T-units, verb phrases, coordinate phrases, complex nominals), coordination chains, noun modifiers, prepositional chains and chains of de («el aumento de la eficiencia del uso de los recursos»), participial and gerund clauses, the passive with ser and with se, impersonal se, infinitives, negations, split predicates («llevar a cabo», «hacer una revisión»), the order of subjects and objects, the similarity of adjacent sentences, the ratio of nouns to verbs. An infinitive clause («quiere salir», «salió para ayudar») is a clause of its own but not a subordinate one, while a periphrasis («puede salir», «tiene que venir») is one clause. The parser takes nearly every se without a subject of its own for the se of the passive, so the passive with se runs high and the impersonal se low: they are read together.
+Syntax by the dependency tree of esSyntax: dependency length, depth and shape of the tree, words before the root, verb valency, clauses, subordinate and infinitive clauses, the L2SCA indices (T-units, verb phrases, coordinate phrases, complex nominals), coordination chains, noun modifiers, prepositional chains and chains of de («el aumento de la eficiencia del uso de los recursos»), participial and gerund clauses, the passive with ser and with se, impersonal se, infinitives, negations, split predicates («llevar a cabo», «hacer una revisión»), the order of subjects and objects, the similarity of adjacent sentences, the ratio of nouns to verbs. An infinitive clause («quiere salir», «salió para ayudar») is a clause of its own but not a subordinate one, while a periphrasis («puede salir», «tiene que venir») is one clause. The parser takes most of the impersonal se («se vive bien») for the se of the passive or of a pronominal verb, so the impersonal sentences run low: the two are read together.
 
 </div>
 
@@ -217,4 +217,12 @@ A key for each requested group and `warnings`. A statistic of a group is an obje
 | `found` | `object` | For the markers of the administrative style of the `style` group: the words and phrases found with their frequencies, up to the 20 most frequent |
 | `description` | `string` | What the statistic computes; absent with `descriptions=false` |
 
-With `per_text` the response has the keys `per_text` and `warnings`. In `per_text`: `stats` - the requested statistics, `rows` - a row per text with the link `path`, the title `title` and the values of the statistics by the keys «group.key», `summary` - a summary of every statistic: for numbers the number of texts `n`, the mean `mean`, the smallest `min` and the greatest `max`, for strings (the meter) - `n` and the frequencies of the values `counts`, for dictionaries (parts of speech, rhyme schemes) - `n` and the summed frequencies `totals`, up to the 20 most frequent. For a text where the group does not give the statistic the value is `null`. The warnings come once each with the number of texts that have them, and the differing numbers of the texts in them as a range («Sentences in the text: 1-3, fewer than 30... (texts: 30)»).
+With `per_text` the response has the keys `per_text` and `warnings`. In `per_text`:
+
+| Field | Type | Description |
+| :---- | :--- | :---------- |
+| `stats` | `array[string]` | The requested statistics |
+| `rows` | `array[object]` | A row per text: the link `path`, the title `title` and the values by the keys «group.key», `null` where the group does not give the statistic; the rows are limited to about 40,000 characters, and a warning tells how many are shown |
+| `summary` | `object` | A summary of every statistic over all the texts: the number of texts `n` and for numbers the mean `mean`, the smallest `min` and the largest `max`, for strings (the meter) the frequencies of the values `counts`, for dictionaries (parts of speech, rhyme schemes) the summed frequencies `totals`, up to the 20 most frequent |
+
+A warning that several texts have comes once with the number of the texts, and the differing numbers in it as a range («Sentences in the text: 1-3, fewer than 30... (texts: 30)»).

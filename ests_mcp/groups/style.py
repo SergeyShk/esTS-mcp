@@ -1,10 +1,11 @@
 from collections import Counter
 
-from ..analysis import Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import Analysis, GroupResult, StatsWarning, reason_warnings, stat
 
 MIN_WORDS = 200
 MAX_WORDS = 1000
 TOP_FOUND = 20
+SEO_METRICS = ("classic_nausea", "academic_nausea", "water", "spam", "zipf_naturalness")
 
 OFFICIALESE = (
     "a marker of the administrative style the Spanish-language guides to plain language warn about"
@@ -38,7 +39,7 @@ FOUND_NOTE = (
 )
 STYLE_REASONS = {
     "zipf_naturalness": "every word of the text occurs once or the text repeats one word",
-    "verbal_nouns": "the text has no nouns",
+    "verbal_nouns": "the text has no common nouns",
 }
 
 
@@ -78,7 +79,7 @@ def style_group(analysis: Analysis) -> GroupResult:
     """
     from ests import StyleStats
 
-    ss = StyleStats(analysis.text)
+    ss = StyleStats(analysis.source)
     n_words = len(ss.words)
     found = ss.markers()
     stats = {
@@ -104,19 +105,23 @@ def style_group(analysis: Analysis) -> GroupResult:
             details = {"count": len(found[name]), "found": dict(counts.most_common(TOP_FOUND))}
         description = ": ".join(filter(None, (ss.stats_desc[name], note)))
         stats[name] = stat(value, description, details=details)
-    warnings = []
+    warnings: list[str] = []
     if n_words < MIN_WORDS:
         warnings.append(
-            f"Words in the text: {n_words}, fewer than {MIN_WORDS}. The SEO metrics are meant "
-            "for texts of several hundred words: on a short text the nausea, the spam and the "
-            "naturalness by Zipf's law are uninformative"
+            StatsWarning(
+                f"Words in the text: {n_words}, fewer than {MIN_WORDS}. The SEO metrics are meant "
+                "for texts of several hundred words: on a short text the nausea, the spam and the "
+                "naturalness by Zipf's law are uninformative",
+                SEO_METRICS,
+            )
         )
     elif n_words > MAX_WORDS:
         warnings.append(
-            f"Words in the text: {n_words}, more than {MAX_WORDS}. The classic nausea and the "
-            "spam grow with the length of the text: compare them only between texts of "
-            "a similar length"
+            StatsWarning(
+                f"Words in the text: {n_words}, more than {MAX_WORDS}. The classic nausea and the "
+                "spam grow with the length of the text: compare them only between texts of "
+                "a similar length",
+                ("classic_nausea", "spam"),
+            )
         )
-    for name, reason in STYLE_REASONS.items():
-        warnings += undefined_warnings({name: stats[name]}, reason)
-    return stats, warnings
+    return stats, warnings + reason_warnings(stats, STYLE_REASONS)

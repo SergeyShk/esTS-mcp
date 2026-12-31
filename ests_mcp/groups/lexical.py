@@ -1,7 +1,13 @@
-from collections import defaultdict
 from typing import Any
 
-from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import (
+    NO_WORDS_WARNING,
+    Analysis,
+    GroupResult,
+    StatsWarning,
+    reason_warnings,
+    stat,
+)
 from ..data import FREQ_DICT_TITLE, freq_dict, missing_warning
 
 CONTENT_WORDS = "nouns, proper nouns, adjectives, verbs and adverbs"
@@ -15,7 +21,7 @@ LEXICAL_NOTES = {
     "lemmas), from 0 to 1; the mean frequency, range and dispersion are taken only over "
     "the words found",
     "mean_ipm": "occurrences of the lemma per million words of the corpus, mean over the "
-    "words found; the lower, the rarer the words",
+    "words found; the lower, the rarer the words; the function words set it (el - 97,000)",
     "mean_ipm_content": f"the same among the {CONTENT_WORDS}",
     "mean_log_ipm": "mean decimal logarithm of the ipm of the words found, less dependent "
     "on the most frequent words",
@@ -33,7 +39,8 @@ LEXICAL_NOTES = {
     "p_top5000": BAND_NOTE.format(top="5000"),
     "p_top10000": BAND_NOTE.format(top="10,000"),
     "p_beyond_top10000": "the rest of the words, the words out of the list included (most "
-    "names of people and places among them), from 0 to 1",
+    "names of people and places among them), from 0 to 1; these shares leave out the "
+    "abbreviations and the single letters that are not in the list",
     "lexical_density": f"share of the {CONTENT_WORDS} among the words, from 0 to 1; "
     "auxiliaries and demonstratives are not content words",
     "p_proper_nouns": "names of people, places and organizations by the analysis of esMorph "
@@ -51,7 +58,6 @@ LEXICAL_REASONS = {
     "mean_ipm_content": CONTENT_NOT_FOUND_REASON,
     "mean_log_ipm_content": CONTENT_NOT_FOUND_REASON,
 }
-OTHER_REASON = "the value is undefined on such a text"
 
 
 def lexical_group(analysis: Analysis) -> GroupResult:
@@ -99,14 +105,9 @@ def lexical_group(analysis: Analysis) -> GroupResult:
             value = None
             missing.append(name)
         stats[name] = stat(value, ": ".join(filter(None, (title, LEXICAL_NOTES.get(name)))))
-    warnings = []
+    warnings: list[str] = []
     if missing:
-        consequence = f"the metrics {', '.join(missing)} are not computed"
-        warnings.append(missing_warning(FREQ_DICT_TITLE, consequence))
-    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, item in stats.items():
-        if name not in missing:
-            by_reason[LEXICAL_REASONS.get(name, OTHER_REASON)][name] = item
-    for reason, items in by_reason.items():
-        warnings += undefined_warnings(items, reason)
-    return stats, warnings
+        template = missing_warning(FREQ_DICT_TITLE, "the metrics {names} are not computed")
+        warnings.append(StatsWarning(template, missing))
+    computed = {name: item for name, item in stats.items() if name not in missing}
+    return stats, warnings + reason_warnings(computed, LEXICAL_REASONS)

@@ -1,23 +1,29 @@
-import json
 import re
 from collections import Counter
-from functools import partial
+from collections.abc import Sequence
 from typing import Annotated, Any, cast
 
 from fastmcp.exceptions import ToolError
 from pydantic import Field
 
-from .analysis import UNDEFINED_PREFIX, Analysis, Options, Preset, clean
+from .analysis import (
+    RESPONSE_BUDGET,
+    Analysis,
+    Options,
+    Preset,
+    StatsWarning,
+    clean,
+    within_budget,
+)
 from .errors import ests_errors
 from .groups import DEFAULT_GROUPS, GROUPS, Group
 from .groups.basic import BASIC_DISTRIBUTIONS
 from .inputs import DATASET_SCHEME, PATH, TEXT, load_ests, read_source, read_sources
-from .language import language_warnings
+from .language import language_warnings, markup_warnings
 
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 # Frequencies of a statistic that is a dictionary over a corpus: top_words of hundreds of texts has thousands of keys
 TOTALS_TOP = 20
-ROWS_BUDGET = 40_000
 
 
 def analyze_text(
@@ -81,20 +87,22 @@ def analyze_text(
 
     Use it to get exact numbers about a text instead of judging it by eye. Only the requested groups are computed. Pass a text from a file through path instead of sending it whole: this is faster, and the statistics are computed on the original text.
 
-    Statistic groups:
-    - basic: sentences, words, syllables, characters, letters, spaces and punctuation marks; unique, long (7 or more letters), complex (3 or more syllables), simple, monosyllabic and polysyllabic words with their share of all words; entropy of word lengths in letters and syllables.
-    - readability: readability - the consensus grade and the formulas for Spanish: the Flesch reading ease with the coefficients of the preset (Szigriszt-Pazos or Fernández Huerta), Gutiérrez de Polini, Crawford, Legibilidad µ, SOL, LIX, RIX and the reading time; the grade formulas, the consensus grade and RIX are read as a school stage of Spain and the reader age, the reading ease, Legibilidad µ and LIX as a band of their scales, Gutiérrez de Polini and the reading time have no scale.
-    - diversity: lexical diversity - TTR and its corrections, MATTR, MSTTR, MTLD, HD-D, the indices of Simpson, Yule and Honoré, Orlov's Z, entropy, the laws of Zipf and Heaps, burstiness of frequent words.
-    - morph: morphology by esMorph in the context of the sentence - parts of speech and 15 grammatical features (the number and share of words with each value) and the shares of the forms that mark the register: the moods among the finite forms (the imperative under-reported), the infinitive, gerund and participle, verb forms with clitics after and before them, ser against estar, adverbs in -mente, diminutives.
-    - phon: phonostatistics by the transcription in the pronunciation of Spain - shares of vowels, sonorants, voiced and voiceless obstruents, the ratio of consonants to vowels, heavy consonant clusters, hiatuses inside words and at the junctions of words, junctions of 4 or more consonants, entropy of the CV patterns, hardness, open syllables and syllable length, alliteration and assonance indices.
-    - cohesion: cohesion in the manner of Coh-Metrix - repetition of nouns, arguments and content words between sentences (adjacent, all pairs, the next two) and between adjacent paragraphs (a paragraph is a line of the text, with blank_lines a part between blank lines), pronouns and demonstratives, givenness, repetition of tense and mood, connectors per 1000 words - between and inside sentences, by class (causal, adversative, concessive, temporal, additive, conditional, reformulative) and kind.
-    - lexical: lexical sophistication by the frequencies of the language - share of the words found in the frequency dictionary of Google Books Ngram, mean frequency (ipm) and its logarithm, range and dispersion over the years, surprisal and perplexity, shares of the words among the 1000-10,000 most frequent lemmas, lexical density, shares of proper nouns and abbreviations. The metrics by the dictionary need it downloaded.
-    - verse: verse - lines and stanzas, the syllabic meter and its metrical syllables counted with synalephas and the law of the final stress, lines off the meter and without its rhythmic stresses, the share of rhymed lines (consonante or asonante; with seseo by the option seseo) and the rhyme schemes, aguda, llana and esdrújula endings, the strophes of the stanzas and the form of the poem (soneto, romance, silva). No dictionary is needed: the stresses come from the spelling.
-    - syntax: syntax by the dependency tree of esSyntax - dependency lengths, depth and shape of the tree, words before the root, verb valency, clauses, subordinate and infinitive clauses, the indices of L2SCA (T-units, verb phrases, coordinate phrases, complex nominals), coordination chains, noun modifiers, prepositional chains and chains of de (el aumento de la eficiencia del uso de los recursos), participial and gerund clauses, the passive with ser and with se, impersonal se, infinitives, negations, split predicates (llevar a cabo, hacer una revisión), the order of subjects and objects, similarity of adjacent sentences, the ratio of nouns to verbs. The parser overestimates the passive with se and underestimates the impersonal se: read the two together.
-    - style: SEO metrics over word forms - classic and academic nausea, water, spam and naturalness by Zipf's law, with no norms for Spanish (compare texts with each other), the most frequent word forms and the most frequent significant words the academic nausea is computed from, lexical markers of the administrative style with the words and phrases found: verbal nouns, compound prepositions, parenthetical expressions, clichés. The syntactic markers of the administrative style - split predicates, chains of de, the passive, participial and gerund clauses, the ratio of nouns to verbs - are in the group syntax: to check a text for the administrative style take style and syntax.
-    - unadapted_readability: readability formulas of English, German and Italian with their original coefficients - FORCAST, Linsear Write, Powers-Sumner-Kearl, EFLAW, the four Wiener Sachtextformeln, Dickes-Steiwer, Gulpease, Fucks, Strain, ELF, Wheeler-Smith; they give no Spanish grade and compare Spanish texts with each other and with other tools.
+    The result has a key for every requested group: a statistic with its value "value", its share "share" or its interpretation by a scale "interpretation", if it has them, and its description "description" - what it computes; the markers of the administrative style (group style) also have the number of occurrences "count" and what is found "found". The value null means the statistic is undefined on this text. The key "warnings" lists the reasons why the values may be unstable or make no sense for this text: a short text, a text not in Spanish, a dictionary not downloaded (then the warning names the command that downloads it). Read the warnings before drawing conclusions.
 
-    The result has a key for every requested group: a statistic with its value "value", its share "share" or its interpretation by a scale "interpretation", if it has them, and its description "description" - what it computes; the markers of the administrative style of the group style also have the number of occurrences "count" and the words and phrases found "found". The value null means the statistic is undefined on this text. The key "warnings" lists the reasons why the values may be unstable or make no sense for this text: a short text, a text not in Spanish, a dictionary not downloaded (then the warning names the command that downloads it). Read the warnings before drawing conclusions. With per_text the response is "per_text" instead of the groups: "rows" - a row for every text (the link "path", the title "title", the values by the keys «group.key»), "summary" - a summary over the corpus: for numbers the number of texts "n", the mean "mean", the smallest "min" and the largest "max", for strings (the meter) "n" and the frequencies of the values "counts", for dictionaries (parts of speech, rhyme schemes) "n" and the summed frequencies "totals", up to 20 most frequent; a text where the group does not give the statistic has null. The rows are limited to 40 thousand characters, and then a warning says how many are shown, while the summary covers all the texts. The warnings of the texts come once each with the number of texts that have them, and the numbers that differ in them as a range.
+    With per_text the response is "per_text" instead of the groups: "rows" - for every text the link "path", the title "title" and the values by the keys «group.key» (null where a text has none), "summary" - over all the texts: the number "n", "mean", "min" and "max" of numbers, "counts" of strings, "totals" of dictionaries.
+
+    Statistic groups:
+    - basic: sentences, words, syllables, letters and punctuation marks; unique, long (7 or more letters), complex (3 or more syllables) and monosyllabic words with their shares.
+    - readability: the formulas of Spanish and their consensus grade, read as a school stage of Spain and the reader age or by the bands of their scales, numbers not counted as words (the Flesch reading ease of Szigriszt-Pazos or Fernández Huerta, Gutiérrez de Polini, Crawford, Legibilidad µ, SOL, LIX, RIX); the reading time.
+    - diversity: lexical diversity - TTR and its corrections, MATTR, MTLD, HD-D, entropy, the laws of Zipf and Heaps.
+    - morph: parts of speech and 15 grammatical features in the context of the sentence; shares of the moods, the infinitive, gerund and participle, verb forms with clitics, ser against estar, adverbs in -mente, diminutives.
+    - phon: the sound of a text by the pronunciation of Spain - vowels, sonorants and obstruents, consonant clusters, hiatuses, syllables, alliteration and assonance.
+    - cohesion: links between sentences in the manner of Coh-Metrix - repetition of nouns and content words between sentences and between paragraphs (lines of the text, with blank_lines its parts between blank lines), pronouns, givenness, repetition of tense and mood, connectors by class.
+    - lexical: how rare the words are by the frequency dictionary of Google Books Ngram, which has to be downloaded; shares of the words among the 1000-10,000 most frequent lemmas, lexical density, proper nouns.
+    - verse: the syllabic meter counted with synalephas and the law of the final stress, consonante and asonante rhyme, rhyme schemes, line endings, strophes and the form of a poem (soneto, romance, silva). Keep the line breaks and leave out the title and the author.
+    - syntax: dependency lengths and depth of the tree, clauses and T-units, chains of de, participial and gerund clauses, the passive with ser and with se, impersonal se, negations, split predicates (llevar a cabo), word order, the ratio of nouns to verbs.
+    - style: verbal nouns, compound prepositions, parenthetical expressions and clichés of the administrative style; SEO metrics (nausea, water, spam), with no norms for Spanish. To check a text for the administrative style take style and syntax.
+    - unadapted_readability: formulas of English, German and Italian with their original coefficients, for comparison of texts with each other and with other tools; they give no Spanish grade.
     """
     load_ests()
     options = Options(
@@ -108,9 +116,9 @@ def analyze_text(
     if not groups:
         raise ToolError(f"No statistic groups are given; the groups: {', '.join(GROUPS)}")
     text = read_source(text, path)
-    analysis = Analysis(text, options)
+    analysis = Analysis(text, options, groups)
     result: dict[str, Any] = {}
-    warnings = language_warnings(text)
+    warnings = language_warnings(text) + markup_warnings(text)
     with ests_errors():
         for group in dict.fromkeys(groups):
             result[group], group_warnings = GROUPS[group](analysis)
@@ -133,9 +141,9 @@ def texts_table(
         of the link apart. A row of the table is the link and the title of the
         text and the values of the statistics; a text where the group does not
         give the statistic has None. The summary is column_summary. The warnings
-        of the texts are merged by merge_warnings, and of the undefined
-        statistics only the requested ones stay. The rows are limited to
-        ROWS_BUDGET characters of JSON, the summary covers all the texts
+        about other statistics of the groups (StatsWarning) are left out, the
+        others are merged by merge_warnings. The rows are limited to
+        RESPONSE_BUDGET characters, the summary covers all the texts
 
     Arguments:
         text (str): Text from the argument; the table is computed only by a link to a dataset
@@ -168,14 +176,16 @@ def texts_table(
     known: dict[str, dict[str, None]] = {group: {} for group in wanted}
     collected: list[str] = []
     for source in read_sources(text, path):
-        analysis = Analysis(source.text, options)
-        found = language_warnings(source.text)
+        analysis = Analysis(source.text, options, wanted)
+        found = language_warnings(source.text) + markup_warnings(source.text)
         row: dict[str, Any] = {"path": source.link, "title": source.title}
         for group, keys in wanted.items():
             with ests_errors():
                 stats, group_warnings = GROUPS[cast(Group, group)](analysis)
             known[group].update(dict.fromkeys(stats))
-            found += [item for item in map(partial(requested, keys), group_warnings) if item]
+            for warning in group_warnings:
+                about = warning.only(keys) if isinstance(warning, StatsWarning) else warning
+                found += [about] if about else []
             for key in keys:
                 row[f"{group}.{key}"] = stats[key]["value"] if key in stats else None
         collected += dict.fromkeys(found)
@@ -184,7 +194,12 @@ def texts_table(
         # A group without words gives no statistics at all, and its warning says why
         missing = [key for key in keys if known[group] and key not in known[group]]
         if missing:
-            hint = ""
+            reasons = [
+                item
+                for item in collected
+                if isinstance(item, StatsWarning) and missing[0] in item.names
+            ]
+            hint = "".join(f"; {item}" for item in merge_warnings(reasons))
             if (
                 group == "basic"
                 and missing[0] in BASIC_DISTRIBUTIONS
@@ -196,19 +211,13 @@ def texts_table(
                 f"{', '.join(known[group])}{hint}"
             )
     summary = {name: column_summary([row[name] for row in rows]) for name in dict.fromkeys(names)}
-    shown: list[dict[str, Any]] = []
-    size = 0
-    for row in rows:
-        size += len(json.dumps(row, ensure_ascii=False))
-        if shown and size > ROWS_BUDGET:
-            break
-        shown.append(row)
+    shown = within_budget(rows, RESPONSE_BUDGET)
     warnings = merge_warnings(collected)
     if len(shown) < len(rows):
         warnings.insert(
             0,
             f"Rows: {len(shown)} of {len(rows)} are shown: the response is limited to "
-            f"{ROWS_BUDGET} characters of rows, and the summary covers all the texts; narrow "
+            f"{RESPONSE_BUDGET} characters of rows, and the summary covers all the texts; narrow "
             "the query or pass fewer statistics to see more rows",
         )
     return {
@@ -217,31 +226,7 @@ def texts_table(
     }
 
 
-def requested(keys: list[str], warning: str) -> str | None:
-    """
-    Warning of a group for the table per_text: of the undefined statistics only the requested ones
-
-    Arguments:
-        keys (list[str]): Requested keys of the group
-        warning (str): Warning of the group
-
-    Returns:
-        str | None: Warning; None - no requested statistic is among the undefined ones
-
-    Example:
-        >>> requested(["mtld"], "Undefined on this text: hdd, mtld - the text is short")
-        'Undefined on this text: mtld - the text is short'
-        >>> requested(["ttr"], "Undefined on this text: hdd - the text is short") is None
-        True
-    """
-    if not warning.startswith(UNDEFINED_PREFIX):
-        return warning
-    names, _, reason = warning.removeprefix(UNDEFINED_PREFIX).partition(" - ")
-    shown = [name for name in names.split(", ") if name in keys]
-    return f"{UNDEFINED_PREFIX}{', '.join(shown)} - {reason}" if shown else None
-
-
-def merge_warnings(warnings: list[str]) -> list[str]:
+def merge_warnings(warnings: Sequence[str]) -> list[str]:
     """
     Equal warnings of different texts as one line with the number of texts
 
@@ -251,7 +236,7 @@ def merge_warnings(warnings: list[str]) -> list[str]:
         the largest
 
     Arguments:
-        warnings (list[str]): Warnings of all the texts, without repetitions within a text
+        warnings (Sequence[str]): Warnings of all the texts, without repetitions within a text
 
     Returns:
         list[str]: Warnings by decreasing number of texts

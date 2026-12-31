@@ -1,13 +1,12 @@
-from collections import defaultdict
 from typing import Any
 
-from ..analysis import Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import Analysis, GroupResult, reason_warnings, stat
 
 L2SCA_CLAUSES = "clauses without the predicates sharing a subject and the infinitive clauses"
 SE_NOTE = (
-    "the parser esSyntax labels nearly every se without a subject of its own as the se of "
-    "the passive (se fue, se vive bien included), so the passives with se run high and the "
-    "impersonal sentences low: read the two together"
+    "the parser esSyntax takes most of the impersonal se for the se of the passive (se vive "
+    "bien) or of a pronominal verb (se trabaja mucho) and at times confuses these two (el "
+    "aumento se analizó), so the impersonal sentences run low: read the two together"
 )
 # Notes to the descriptions of esTS where the name alone does not say how to read a statistic
 SYNTAX_NOTES = {
@@ -84,7 +83,7 @@ SYNTAX_NOTES = {
     "noun_verb_ratio": "the greater, the more nominal the style",
 }
 NO_LINKS_REASON = "the sentences of the text have no links between words"
-NO_VERBS_REASON = "the text has no verb forms"
+NO_VERBS_REASON = "the text has no verbs but auxiliaries and copulas"
 NO_CLAUSES_REASON = "the text has no clauses"
 NO_T_UNITS_REASON = "the text has no T-units"
 ONE_SENT_REASON = (
@@ -96,7 +95,7 @@ SYNTAX_REASONS = {
     "max_dependency_distance": NO_LINKS_REASON,
     "p_adjacent_dependencies": NO_LINKS_REASON,
     "words_before_root": "the roots of the sentences of the text are not words",
-    "verb_valency": "the text has no finite verbs",
+    "verb_valency": "the text has no finite verbs but auxiliaries and copulas",
     "mean_coordination_chain_len": "the text has no coordination chains",
     "mean_clause_len": NO_CLAUSES_REASON,
     "mean_t_unit_len": NO_T_UNITS_REASON,
@@ -116,7 +115,6 @@ SYNTAX_REASONS = {
     "syntax_similarity": ONE_SENT_REASON,
     "noun_verb_ratio": NO_VERBS_REASON,
 }
-OTHER_REASON = "the value is undefined on such a text"
 
 
 def syntax_group(analysis: Analysis) -> GroupResult:
@@ -124,7 +122,7 @@ def syntax_group(analysis: Analysis) -> GroupResult:
     Syntactic statistics of a text by the dependency tree of esSyntax
 
     Description:
-        The statistics of SyntaxStats of esTS on a string: the tokens and
+        The statistics of SyntaxStats of esTS on the parsed text: the tokens and
         sentences of anySeg - the same as in the other groups, the morphology
         of esMorph, the dependencies of esSyntax. The lengths of the
         dependencies, the shape of the tree, the clauses and the units of
@@ -152,15 +150,9 @@ def syntax_group(analysis: Analysis) -> GroupResult:
     """
     from ests import SyntaxStats
 
-    syntax = SyntaxStats(analysis.text)
+    syntax = SyntaxStats(analysis.document)
     stats: dict[str, Any] = {}
     for name, value in syntax.get_stats().items():
         description = ": ".join(filter(None, (syntax.stats_desc[name], SYNTAX_NOTES.get(name))))
         stats[name] = stat(value, description)
-    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, item in stats.items():
-        by_reason[SYNTAX_REASONS.get(name, OTHER_REASON)][name] = item
-    warnings = []
-    for reason, items in by_reason.items():
-        warnings += undefined_warnings(items, reason)
-    return stats, warnings
+    return stats, reason_warnings(stats, SYNTAX_REASONS)

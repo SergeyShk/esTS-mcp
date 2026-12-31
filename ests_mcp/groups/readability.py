@@ -1,4 +1,12 @@
-from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import (
+    NO_WORDS_WARNING,
+    Analysis,
+    GroupResult,
+    StatsWarning,
+    sentence_warnings,
+    stat,
+    undefined_warnings,
+)
 
 MIN_SENTS = 30
 READING_EASE = {
@@ -30,6 +38,10 @@ READABILITY_STATS = {
     "reading_time": "Reading time in minutes at {speed} words per minute, the silent reading "
     "speed of adults in Spanish",
 }
+# The others do not rest on the sentences
+SENTENCE_FORMULAS = tuple(
+    name for name in READABILITY_STATS if name not in ("mu_index", "reading_time")
+)
 
 
 def readability_group(analysis: Analysis) -> GroupResult:
@@ -82,11 +94,15 @@ def readability_group(analysis: Analysis) -> GroupResult:
     warnings = undefined_warnings(
         stats, "Legibilidad µ needs two or more words, not all of one length"
     )
+    warnings += sentence_warnings(rs.bs.n_words / rs.bs.n_sents, SENTENCE_FORMULAS)
     if rs.bs.n_sents < MIN_SENTS:
         warnings.append(
-            f"Sentences in the text: {rs.bs.n_sents}, fewer than {MIN_SENTS}. The readability "
-            "formulas rest on the mean sentence length, SMOG and SOL on a sample of 30 "
-            "sentences: on a short text the values are unstable, the consensus grade "
-            "included, it is a rough estimate"
+            StatsWarning(
+                f"Sentences in the text: {rs.bs.n_sents}, fewer than {MIN_SENTS}. The readability "
+                "formulas rest on the mean sentence length, SMOG and SOL on a sample of 30 "
+                "sentences: on a short text the values are unstable, the consensus grade "
+                "included, it is a rough estimate",
+                SENTENCE_FORMULAS,
+            )
         )
     return stats, warnings

@@ -1,7 +1,6 @@
-from collections import defaultdict
 from typing import Any
 
-from ..analysis import Analysis, GroupResult, clean, stat, undefined_warnings
+from ..analysis import Analysis, GroupResult, clean, reason_warnings, stat
 
 # Names of the bases of the shares (MORPHOLOGY_MARKERS_BASE of esTS) for the warnings
 MARKER_BASES = {
@@ -52,7 +51,7 @@ def morph_group(analysis: Analysis) -> GroupResult:
     from ests import MorphStats
     from ests.constants import MORPHOLOGY_MARKERS_BASE
 
-    ms = MorphStats(analysis.text)
+    ms = MorphStats(analysis.source)
     n_words = len(ms.words)
     result: dict[str, Any] = {}
     for name, counts in ms.get_stats(filter_none=True).items():
@@ -66,17 +65,16 @@ def morph_group(analysis: Analysis) -> GroupResult:
             "description": f"{ms.stats_desc[name]}: number of words with each value and their "
             "share of all the words",
         }
-    by_base: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, share in ms.get_markers().items():
-        description = ms.markers_desc[name]
-        note = "; ".join(filter(None, ("from 0 to 1", MARKER_NOTES.get(name))))
-        result[name] = stat(share, f"{description}, {note}")
-        by_base[MARKER_BASES[MORPHOLOGY_MARKERS_BASE[name]]][name] = result[name]
-    warnings = [
-        warning
-        for base, markers in by_base.items()
-        for warning in undefined_warnings(
-            markers, f"the text has no {base}, of which the share is taken"
+    markers = {
+        name: stat(
+            share,
+            f"{ms.markers_desc[name]}, "
+            + "; ".join(filter(None, ("from 0 to 1", MARKER_NOTES.get(name)))),
         )
-    ]
-    return result, warnings
+        for name, share in ms.get_markers().items()
+    }
+    reasons = {
+        name: f"the text has no {MARKER_BASES[base]}, of which the share is taken"
+        for name, base in MORPHOLOGY_MARKERS_BASE.items()
+    }
+    return result | markers, reason_warnings(markers, reasons)
