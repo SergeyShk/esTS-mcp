@@ -1,4 +1,5 @@
 import json
+from collections import Counter
 from typing import get_args
 
 import pytest
@@ -17,6 +18,7 @@ from ests_mcp.corpus import (
     collocations,
     dispersion,
     kwic,
+    lemma_warnings,
     one_word,
     sentence_words,
     text_words,
@@ -282,6 +284,23 @@ def test_query_name():
     for word in ("Bailén", "bailén"):
         found = dispersion(text, words=[word], parts=2)["words"][0]
         assert (found["word"], found["freq"]) == ("bailén", 2)
+
+
+def test_query_lemma_of_form():
+    """A word of the query goes by the lemma its form has in the text, not by a frequent lemma of another word"""
+    text = "Yo sé que él es alto. Es mi amigo y es bueno. Sé que las armas pesan. Armó la mesa. Armaba sillas."
+    result = dispersion(text, words=["sé", "armas"], parts=2)
+    assert [item["word"] for item in result["words"]] == ["saber", "arma"]
+    assert not any("occurrences of the form" in item for item in result["warnings"])
+    # A form absent from the text goes by the most frequent there of its lemmas
+    came = dispersion("Viene mi padre. Vienen mis hermanos.", words=["vino"], parts=2)
+    assert came["words"][0]["word"] == "venir"
+
+
+def test_lemma_warnings_share():
+    """One occurrence of a hundred with another lemma is not worth a warning"""
+    assert lemma_warnings({"fue": "ser"}, {"fue": Counter(ser=99, ir=1)}) == []
+    assert lemma_warnings({"fue": "ser"}, {"fue": Counter(ser=95, ir=5)}) != []
 
 
 def test_one_word():

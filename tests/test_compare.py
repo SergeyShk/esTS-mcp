@@ -297,16 +297,19 @@ def test_compare_texts_whole(semillas):
 
 
 def test_compare_texts_equal(semillas):
-    """Without a difference 20 windows are enough to say so, on fewer the test misses many"""
-    result = compare_texts([semillas * 8], [semillas * 8], window=100)
+    """Without a difference 20 windows and 4000 words are enough to say so, on less the test misses many"""
+    result = compare_texts([semillas * 16], [semillas * 16], window=200)
     assert result["n_windows"] == {"a": 20, "b": 20}
     assert {item["cliff_delta"] for item in result["features"]} == {0.0}
     assert result["warnings"][-1].endswith(
-        "in A: 20, in B: 20. The windows are enough, and no difference of the corpora is found"
+        "in A: 20, in B: 20. There is enough text, and no difference of the corpora is found"
     )
-    fewer = compare_texts([semillas * 7], [semillas * 8], window=100)["warnings"]
-    expected = "in A: 17, in B: 20. So few windows do not show that the corpora are alike"
-    assert any(expected in warning for warning in fewer)
+    few_words = compare_texts([semillas * 8], [semillas * 16], window=100)
+    few_windows = compare_texts([semillas * 16], [semillas * 16], window=250)
+    for less, a in ((few_words, 20), (few_windows, 16)):
+        assert less["n_windows"]["a"] == a
+        expected = "So little text does not show that the corpora are alike"
+        assert any(expected in warning for warning in less["warnings"])
 
 
 def test_compare_texts_paths(tmp_path, semillas):

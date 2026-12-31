@@ -15,6 +15,7 @@ from ests_mcp.datasets import (
     FILTERS,
     WRAPPED_LINES,
     dataset_filters,
+    dataset_records,
     datasets_status,
     find_texts,
     is_writable,
@@ -239,6 +240,11 @@ def test_record_text(literature, sonnets, data_dir, name, dataset):
     assert [record_text(name, number) for number in range(len(texts))] == texts
 
 
+def test_literature_cache(literature):
+    """The works, 90 MB, are not kept in the records"""
+    assert not any("text" in record for record in dataset_records("spanish_literature"))
+
+
 def test_find_texts_budget(sonnets, monkeypatch):
     """A page is cut by the size of the response, and the warning gives the next one"""
     texts = find_texts("spanish_sonnets")["texts"]
@@ -337,8 +343,12 @@ def test_words_hint_limit(sonnets, monkeypatch):
             "sencillos»; with some of them: Versos",
         ),
         ({"title": "Las"}, "No title of the dataset spanish_literature has a word of «Las»"),
+        (
+            {"title": "Versoz lejanos"},
+            "No title of the dataset spanish_literature has a word of «Versoz lejanos»",
+        ),
     ],
-    ids=["misspelled", "title", "stopword"],
+    ids=["misspelled", "title", "stopword", "absent"],
 )
 def test_words_hint(literature, filters, hint):
     """An empty result names the closest authors and titles"""
