@@ -20,7 +20,7 @@ FROM python:3.13-slim
 COPY --from=build /app/.venv /app/.venv
 COPY --from=build /opt/ests-mcp/data /opt/ests-mcp/data
 
-# The licenses of the server, esTS with the dictionary and the models of esMorph and esSyntax
+# The licenses of the server, the frequency dictionary, the dictionary of esMorph and the model of esSyntax
 LABEL io.modelcontextprotocol.server.name="io.github.SergeyShk/ests-mcp" \
       org.opencontainers.image.source="https://github.com/SergeyShk/esTS-mcp" \
       org.opencontainers.image.description="MCP server for esTS: statistics of Spanish texts as tools for LLM agents" \

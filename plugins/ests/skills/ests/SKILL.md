@@ -41,7 +41,7 @@ The group `lexical` and `keyness` without a reference need the frequency diction
 - Request only the groups needed: every group is a key of the response, extra ones swell it.
 - In repeated calls of `analyze_text` with the same groups pass `descriptions: false`: the descriptions are known from the first response.
 - Pass `readability_preset: classic` (Fernández Huerta) only when the user asks for it: without it the reading ease is read by the INFLESZ scale.
-- Leave the title and the name of the author out of a poem: they count as lines of verse, and the meter may stay undetermined because of them.
+- Leave the title and the name of the author out of a poem, of one from a file too: pass its lines in `text`. They count as lines of verse, and the meter and the form may stay undetermined because of them.
 
 ## How to read the response
 

@@ -71,4 +71,4 @@ The paragraphs of prose, drama and publicism are separated by blank lines: the [
 | Dataset | Fields of a record |
 | :------ | :----------------- |
 | `spanish_literature` | `genre`, `author`, `title`, `year_from` and `year_to` - the years of the first publication, `country` |
-| `spanish_sonnets` | `period`, `title`, `author` with the `country` of birth, the `gender` and the years of life `birth` and `death` |
+| `spanish_sonnets` | `period`, `title`, `author` with the `country` of birth, the `gender` and the years of life `birth` and `death` (`null` - unknown) |

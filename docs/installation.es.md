@@ -108,9 +108,9 @@ ESTS_DATA_DIR=~/ests-data uvx ests-mcp download spanish_sonnets
 docker run -p 127.0.0.1:8000:8000 -v ~/ests-data/texts:/opt/ests-mcp/data/texts:ro ghcr.io/sergeyshk/ests-mcp
 ```
 
-La imagen acepta solo las peticiones a `localhost` y `127.0.0.1`; para llegar a ella por el nombre o la dirección de la máquina, publique el puerto con `-p 8000:8000` y enumérelos en JSON: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`. Con un sistema de archivos de solo lectura (`--read-only`) los gráficos de `visualize` necesitan un directorio temporal: `--tmpfs /tmp`.
+La imagen acepta solo las peticiones a `localhost` y `127.0.0.1`; para llegar a ella por el nombre o la dirección de la máquina, publique el puerto con `-p 8000:8000`, solo en una red de confianza o detrás de un proxy con autorización, y enumérelos en JSON: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`. Con un sistema de archivos de solo lectura (`--read-only`) los gráficos de `visualize` necesitan un directorio temporal: `--tmpfs /tmp`.
 
-El código del servidor tiene la licencia MIT, y la imagen contiene además el diccionario de frecuencias (CC BY 3.0) y los modelos de [esMorph](https://github.com/SergeyShk/esMorph) y [esSyntax](https://github.com/SergeyShk/esSyntax) (CC BY-SA 4.0).
+El código del servidor tiene la licencia MIT, y la imagen contiene además el diccionario de frecuencias (CC BY 3.0) y el diccionario morfológico de [esMorph](https://github.com/SergeyShk/esMorph) y el modelo de [esSyntax](https://github.com/SergeyShk/esSyntax) (CC BY-SA 4.0).
 
 ## Ajustes { #settings }
 
