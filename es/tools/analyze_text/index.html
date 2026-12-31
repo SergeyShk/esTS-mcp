@@ -1273,7 +1273,7 @@
 <ul>
 <li>el texto no tiene palabras para el grupo <code>basic</code>, <code>diversity</code>, <code>morph</code>, <code>phon</code>, <code>cohesion</code>, <code>style</code> o <code>syntax</code>; los grupos <code>readability</code>, <code>lexical</code>, <code>verse</code> y <code>unadapted_readability</code> de un texto así quedan vacíos, y una advertencia dice por qué;</li>
 <li>un <code>groups</code> vacío sin <code>per_text</code>;</li>
-<li><code>per_text</code> sin un enlace de consulta en <code>path</code>, una estadística de <code>per_text</code> que no es «grupo.clave» o que ningún texto tiene (las distribuciones del grupo <code>basic</code> necesitan <code>distributions=true</code>).</li>
+<li><code>per_text</code> sin un enlace a un conjunto de datos en <code>path</code>, una estadística de <code>per_text</code> que no es «grupo.clave» o que ningún texto tiene (las distribuciones del grupo <code>basic</code> necesitan <code>distributions=true</code>).</li>
 </ul>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Llamada</label><label for="__tabbed_1_2">Resultado</label></div>
 <div class="tabbed-content">
@@ -1375,7 +1375,7 @@
 <td style="text-align: left;"><code>per_text</code></td>
 <td style="text-align: left;"><code>array[string]</code></td>
 <td style="text-align: left;"><code>[]</code></td>
-<td style="text-align: left;">Estadísticas «grupo.clave» (<code>verse.meter</code>, <code>readability.consensus_grade</code>), hasta 10, para cada texto del enlace de consulta en <code>path</code>: la respuesta es una tabla de textos en lugar de los grupos</td>
+<td style="text-align: left;">Estadísticas «grupo.clave» (<code>verse.meter</code>, <code>readability.consensus_grade</code>), hasta 10, para cada texto del enlace en <code>path</code>: la respuesta es una tabla de textos en lugar de los grupos</td>
 </tr>
 </tbody>
 </table>
@@ -1455,7 +1455,7 @@
 <div class="metric-card">
 <h3 id="readability">Legibilidad<a class="headerlink" href="#readability" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>readability</code> · <a href="https://sergeyshk.github.io/esTS/es/stats/readability_stats/">ReadabilityStats</a> · <a href="../../resources/#resources"><code>ests://scales/readability</code></a></p>
-<p>Grado de consenso y las fórmulas para el español: la facilidad de lectura de Flesch con los coeficientes del preajuste, Gutiérrez de Polini, Crawford, Legibilidad µ, SOL, LIX, RIX, el tiempo de lectura. Las fórmulas de grado (Crawford, SOL), el grado de consenso y RIX se interpretan como una etapa del sistema escolar español y la edad del lector; la facilidad de lectura, Legibilidad µ y LIX, como una banda de su propia escala; Gutiérrez de Polini y el tiempo de lectura no tienen escala. <code>readability_preset</code> fija los coeficientes de la facilidad de lectura y su escala, de la que el grado de consenso también toma un grado; las demás fórmulas no dependen de él. Los números no cuentan como palabras. En un texto de menos de 30 oraciones las fórmulas son inestables, y la respuesta lo advierte.</p>
+<p>Grado de consenso y las fórmulas para el español: la facilidad de lectura de Flesch con los coeficientes del preajuste, Gutiérrez de Polini, Crawford, Legibilidad µ, SOL, LIX, RIX, el tiempo de lectura. Las fórmulas de grado (Crawford, SOL), el grado de consenso y RIX se interpretan como una etapa del sistema escolar español y la edad del lector; la facilidad de lectura, Legibilidad µ y LIX, como una banda de su propia escala; Gutiérrez de Polini y el tiempo de lectura no tienen escala. <code>readability_preset</code> fija los coeficientes de la facilidad de lectura y su escala, de la que el grado de consenso también toma un grado; las demás fórmulas no dependen de él. Los números no cuentan como palabras. En un texto de menos de 30 oraciones las fórmulas son inestables, y en un texto que ha perdido la puntuación no significan nada: la respuesta advierte de ambas cosas.</p>
 </div>
 <div class="metric-card">
 <h3 id="diversity">Diversidad léxica<a class="headerlink" href="#diversity" title="Permanent link">&para;</a></h3>
@@ -1470,7 +1470,7 @@
 <div class="metric-card">
 <h3 id="phon">Fonoestadística<a class="headerlink" href="#phon" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>phon</code> · <a href="https://sergeyshk.github.io/esTS/es/stats/phon_stats/">PhonStats</a></p>
-<p>Las proporciones de vocales, sonantes y obstruyentes sonoras y sordas, la razón de consonantes y vocales, los grupos consonánticos pesados, los hiatos dentro de las palabras y en las uniones de palabras, las uniones abiertas a una sinalefa, las uniones de 4 o más consonantes, la entropía de los patrones de consonantes y vocales de las palabras, la dureza, las sílabas abiertas y la longitud de la sílaba, los índices de aliteración y de asonancia. Se calculan según la transcripción de las palabras en la pronunciación de España: ch, ll, rr y qu son un sonido, la h ninguno.</p>
+<p>Las proporciones de vocales, sonantes y obstruyentes sonoras y sordas, la razón de consonantes y vocales, los grupos consonánticos pesados, los hiatos dentro de las palabras y en las uniones de palabras, las uniones abiertas a una sinalefa, las uniones de 4 o más consonantes, la entropía de los patrones de consonantes y vocales de las palabras, la dureza, las sílabas abiertas y la longitud de la sílaba, los índices de aliteración y de asonancia. Se calculan según la transcripción de las palabras en la pronunciación de España: ch, ll, rr y qu son un sonido, la h ninguno. Los índices de aliteración y de asonancia son aleatorios en un texto de menos de 100 palabras, y la respuesta lo advierte.</p>
 </div>
 <div class="metric-card">
 <h3 id="cohesion">Cohesión<a class="headerlink" href="#cohesion" title="Permanent link">&para;</a></h3>
@@ -1491,12 +1491,12 @@
 <div class="metric-card">
 <h3 id="verse">Verso<a class="headerlink" href="#verse" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>verse</code> · <a href="https://sergeyshk.github.io/esTS/es/stats/verse_stats/">VerseStats</a></p>
-<p>Los versos y las estrofas, el metro y sus sílabas métricas contadas con sinalefas y con la ley del acento final, los versos fuera del metro y los versos sin sus acentos rítmicos, la proporción de versos rimados (en consonante o en asonante) y los esquemas de rima de las estrofas, las terminaciones agudas, llanas y esdrújulas, las estrofas (cuarteto, redondilla, terceto, lira, décima) y la forma del poema (soneto, romance, silva). Una línea del texto es un verso, una línea en blanco separa las estrofas. Los acentos salen de la ortografía: no hace falta ningún diccionario. Con <code>seseo</code> la z, y la c ante e y ante i, riman con la s.</p>
+<p>Los versos y las estrofas, el metro y sus sílabas métricas contadas con sinalefas y con la ley del acento final, los versos fuera del metro y los versos sin sus acentos rítmicos, la proporción de versos rimados (en consonante o en asonante) y los esquemas de rima de las estrofas, las terminaciones agudas, llanas y esdrújulas, las estrofas (cuarteto, redondilla, terceto, lira, décima) y la forma del poema (soneto, romance, silva). Una línea del texto es un verso, una línea en blanco separa las estrofas; el título y el nombre del autor también cuentan como versos, así que conviene quitarlos. Los acentos salen de la ortografía: no hace falta ningún diccionario. Con <code>seseo</code> la z, y la c ante e y ante i, riman con la s.</p>
 </div>
 <div class="metric-card">
 <h3 id="syntax">Sintaxis<a class="headerlink" href="#syntax" title="Permanent link">&para;</a></h3>
 <p class="metric-meta"><code>syntax</code> · <a href="https://sergeyshk.github.io/esTS/es/stats/syntax_stats/">SyntaxStats</a></p>
-<p>La sintaxis según el árbol de dependencias de esSyntax: la distancia de las dependencias, la profundidad y la forma del árbol, las palabras antes de la raíz, la valencia del verbo, las cláusulas, las cláusulas subordinadas y de infinitivo, los índices de L2SCA (unidades T, sintagmas verbales, sintagmas coordinados, nominales complejos), las cadenas de coordinación, los modificadores del sustantivo, las cadenas preposicionales y las cadenas de de («el aumento de la eficiencia del uso de los recursos»), las cláusulas de participio y de gerundio, la pasiva con ser y con se, el se impersonal, los infinitivos, las negaciones, los predicados escindidos («llevar a cabo», «hacer una revisión»), el orden de los sujetos y de los objetos, la semejanza de las oraciones contiguas, la razón de sustantivos y verbos. Una cláusula de infinitivo («quiere salir», «salió para ayudar») es una cláusula propia, pero no subordinada, mientras que una perífrasis («puede salir», «tiene que venir») es una sola cláusula. El analizador toma casi todo se sin sujeto propio por el se de la pasiva, así que la pasiva con se sale alta y el se impersonal bajo: se leen juntos.</p>
+<p>La sintaxis según el árbol de dependencias de esSyntax: la distancia de las dependencias, la profundidad y la forma del árbol, las palabras antes de la raíz, la valencia del verbo, las cláusulas, las cláusulas subordinadas y de infinitivo, los índices de L2SCA (unidades T, sintagmas verbales, sintagmas coordinados, nominales complejos), las cadenas de coordinación, los modificadores del sustantivo, las cadenas preposicionales y las cadenas de de («el aumento de la eficiencia del uso de los recursos»), las cláusulas de participio y de gerundio, la pasiva con ser y con se, el se impersonal, los infinitivos, las negaciones, los predicados escindidos («llevar a cabo», «hacer una revisión»), el orden de los sujetos y de los objetos, la semejanza de las oraciones contiguas, la razón de sustantivos y verbos. Una cláusula de infinitivo («quiere salir», «salió para ayudar») es una cláusula propia, pero no subordinada, mientras que una perífrasis («puede salir», «tiene que venir») es una sola cláusula. El analizador toma la mayor parte de los se impersonales («se vive bien») por el se de la pasiva o de un verbo pronominal, así que el número de las oraciones impersonales sale bajo: se lee junto con el de las pasivas con se.</p>
 </div>
 <div class="metric-card">
 <h3 id="unadapted_readability">Fórmulas de otros idiomas<a class="headerlink" href="#unadapted_readability" title="Permanent link">&para;</a></h3>
@@ -1546,7 +1546,34 @@
 </tr>
 </tbody>
 </table>
-<p>Con <code>per_text</code> la respuesta tiene las claves <code>per_text</code> y <code>warnings</code>. En <code>per_text</code>: <code>stats</code>, las estadísticas pedidas; <code>rows</code>, una fila por texto con el enlace <code>path</code>, el título <code>title</code> y los valores de las estadísticas por las claves «grupo.clave»; <code>summary</code>, un resumen de cada estadística: para los números, el número de textos <code>n</code>, la media <code>mean</code>, el menor <code>min</code> y el mayor <code>max</code>; para las cadenas (el metro), <code>n</code> y las frecuencias de los valores <code>counts</code>; para los diccionarios (las categorías gramaticales, los esquemas de rima), <code>n</code> y las frecuencias sumadas <code>totals</code>, hasta las 20 más frecuentes. Para un texto en el que el grupo no da la estadística el valor es <code>null</code>. Las advertencias llegan una vez cada una con el número de textos que las tienen, y las cifras distintas de los textos en ellas como un intervalo («Sentences in the text: 1-3, fewer than 30... (texts: 30)»).</p>
+<p>Con <code>per_text</code> la respuesta tiene las claves <code>per_text</code> y <code>warnings</code>. En <code>per_text</code>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Campo</th>
+<th style="text-align: left;">Tipo</th>
+<th style="text-align: left;">Descripción</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>stats</code></td>
+<td style="text-align: left;"><code>array[string]</code></td>
+<td style="text-align: left;">Las estadísticas pedidas</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>rows</code></td>
+<td style="text-align: left;"><code>array[object]</code></td>
+<td style="text-align: left;">Una fila por texto: el enlace <code>path</code>, el título <code>title</code> y los valores por las claves «grupo.clave», <code>null</code> donde el grupo no da la estadística; las filas se limitan a unos 40 000 caracteres, y una advertencia dice cuántas se muestran</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>summary</code></td>
+<td style="text-align: left;"><code>object</code></td>
+<td style="text-align: left;">Un resumen de cada estadística sobre todos los textos: el número de textos <code>n</code> y, para los números, la media <code>mean</code>, el menor <code>min</code> y el mayor <code>max</code>; para las cadenas (el metro), las frecuencias de los valores <code>counts</code>; para los diccionarios (las categorías gramaticales, los esquemas de rima), las frecuencias sumadas <code>totals</code>, hasta las 20 más frecuentes</td>
+</tr>
+</tbody>
+</table>
+<p>Una advertencia común a varios textos llega una vez con el número de los textos, y las cifras distintas en ella como un intervalo («Sentences in the text: 1-3, fewer than 30... (texts: 30)»).</p>
 
 
 
