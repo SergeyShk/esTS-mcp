@@ -136,81 +136,106 @@ def text_words(text: str, lemmatize: bool) -> tuple[str, ...]:
     return tuple(chain.from_iterable(sentence_words(text, lemmatize)))
 
 
-def one_word(word: str, lemmatize: bool, words: Sequence[str] = ()) -> str:
+def one_word(word: str, lemmatize: bool) -> str:
     """
     Word of a query in the form the words of a text are compared in (text_words)
-
-    Description:
-        A word of a query has no context. Its analyses are those of the word form
-        and of its capitalized spelling, which alone gets the analysis of a name
-        (Bailén, not bailar). If the word form is the lemma of one of them and
-        occurs among the words of the text, it is taken (vino, not venir), else
-        the most frequent in the text of their lemmas (vino in a text with venir
-        and no vino - venir), and without them the lemma of text_words
 
     Arguments:
         word (str): Word passed to a tool
         lemmatize (bool): Replace the word with its lemma
-        words (list[str]): Words of the text (text_words)
 
     Returns:
         str: Word in lower case or its lemma
 
     Raises:
         ToolError: If the string holds not one word
-
-    Example:
-        >>> one_word("vino", True, ["el", "vino", "tinto"]), one_word("vino", True, ["venir"])
-        ('vino', 'venir')
     """
     found = text_words(word, lemmatize)
     if len(found) != 1:
         raise ToolError(f"One word is needed, got {word!r}")
-    if not lemmatize or not words:
-        return found[0]
-    counts = Counter(words)
-    (form,) = text_words(word, lemmatize=False)
-    known = [
-        lemma
-        for variant in (form, form.capitalize())
-        for analysis in morph_analyzer().analyze(variant)
-        if counts[lemma := analysis.lemma.lower()]
-    ]
-    if form in known:
-        return form
-    return max(known, key=counts.__getitem__) if known else found[0]
+    return found[0]
+
+
+def query_words(
+    words: Iterable[str], pairs: Iterable[tuple[str, str]], lemmatize: bool, tip: str = ""
+) -> tuple[dict[str, str], list[str]]:
+    """
+    Words of a query as they are compared with the words of a text, and the warnings about them
+
+    Description:
+        With lemmatize a word goes by one lemma, though without context its form
+        may have several. If the form itself is one of them and the text has this
+        lemma, it is taken (vino, not venir), else the lemma of the most
+        occurrences of the form in the text (sé - saber); for a form absent from
+        the text - the most frequent there of its lemmas. The occurrences of the
+        form with another lemma are not counted: lemma_warnings
+
+    Arguments:
+        words (Iterable[str]): Words passed to a tool
+        pairs (Iterable[tuple[str, str]]): Forms and words of the text (read_words)
+        lemmatize (bool): The words of the text are lemmas
+        tip (str): Advice of the warnings with its separator
+
+    Returns:
+        tuple[dict[str, str], list[str]]: Word of the query - the word it is compared by; warnings
+
+    Raises:
+        ToolError: If a string of the query holds not one word
+
+    Example:
+        >>> query_words(["vino"], [("vino", "vino"), ("tinto", "tinto")], True)
+        ({'vino': 'vino'}, [])
+        >>> query_words(["vino"], [("vino", "venir")], True)
+        ({'vino': 'venir'}, [])
+    """
+    chosen = {word: one_word(word, lemmatize) for word in words}
+    if not lemmatize:
+        return chosen, []
+    forms = {word: one_word(word, lemmatize=False) for word in chosen}
+    found: dict[str, Counter[str]] = {form: Counter() for form in forms.values()}
+    counts: Counter[str] = Counter()
+    for form, lemma in pairs:
+        counts[lemma] += 1
+        if form.lower() in found:
+            found[form.lower()][lemma] += 1
+    for word, form in forms.items():
+        # The capitalized spelling alone gets the analysis of a name (Bailén, not bailar)
+        known = [
+            lemma
+            for variant in (form, form.capitalize())
+            for analysis in morph_analyzer().analyze(variant)
+            if counts[lemma := analysis.lemma.lower()]
+        ]
+        if form in known:
+            chosen[word] = form
+        elif found[form]:
+            ((chosen[word], _),) = found[form].most_common(1)
+        elif known:
+            chosen[word] = max(known, key=counts.__getitem__)
+    return chosen, lemma_warnings(chosen, {word: found[form] for word, form in forms.items()}, tip)
 
 
 def lemma_warnings(
-    chosen: Mapping[str, str], pairs: Iterable[tuple[str, str]], tip: str = ""
+    chosen: Mapping[str, str], found: Mapping[str, Counter[str]], tip: str = ""
 ) -> list[str]:
     """
     Warnings about the words of a query whose form has other lemmas in the text
 
-    Description:
-        A word of a query goes by one lemma (one_word), and the occurrences of its
-        form with another lemma are not counted: fue - ser and ir
-
     Arguments:
-        chosen (Mapping[str, str]): Words passed to a tool with the lemma each goes by
-        pairs (Iterable[tuple[str, str]]): Forms and lemmas of the text (read_words)
+        chosen (Mapping[str, str]): Words of the query with the lemma each goes by
+        found (Mapping[str, Counter[str]]): Lemmas of the occurrences of the form of every word
         tip (str): Advice with its separator
 
     Returns:
         list[str]: Warnings about the words with 5% of the occurrences or more left out
 
     Example:
-        >>> lemma_warnings({"fue": "ser"}, [("fue", "ser"), ("Fue", "ser"), ("fue", "ir")])
+        >>> lemma_warnings({"fue": "ser"}, {"fue": Counter(ser=2, ir=1)})
         ['fue: 2 of the 3 occurrences of the form have the lemma ser and are counted, the others are read as ir (1)']
     """
-    forms = {word: text_words(word, lemmatize=False)[0] for word in chosen}
-    lemmas: dict[str, Counter[str]] = {form: Counter() for form in forms.values()}
-    for form, lemma in pairs:
-        if form.lower() in lemmas:
-            lemmas[form.lower()][lemma] += 1
     warnings = []
     for word, lemma in chosen.items():
-        counts = lemmas[forms[word]]
+        counts = found[word]
         others = counts.total() - counts[lemma]
         if others < max(1, OTHER_LEMMAS * counts.total()):
             continue
@@ -370,10 +395,10 @@ def collocations(
         words = list(chain.from_iterable(by_text))
         node_word = None
         if node is not None:
-            node_word = one_word(node, lemmatize, words)
-            if lemmatize:
-                pairs = chain.from_iterable(texts)
-                warnings += lemma_warnings({node: node_word}, pairs, FORM_TIP)
+            pairs = chain.from_iterable(texts)
+            chosen, lemma_notes = query_words([node], pairs, lemmatize, FORM_TIP)
+            node_word = chosen[node]
+            warnings += lemma_notes
         found = ests_collocations(
             by_text,
             window=window,
@@ -478,9 +503,9 @@ def dispersion(
         table = ests_dispersion(sequence, parts=sizes)
         if words:
             by_word = {item.word: item for item in table}
-            chosen = {word: one_word(word, lemmatize, sequence) for word in words}
-            if lemmatize:
-                warnings += lemma_warnings(chosen, chain.from_iterable(texts), FORM_TIP)
+            pairs = chain.from_iterable(texts)
+            chosen, lemma_notes = query_words(words, pairs, lemmatize, FORM_TIP)
+            warnings += lemma_notes
             found = [
                 by_word.get(target) or ests_dispersion(sequence, parts=sizes, word=target)[0]
                 for target in dict.fromkeys(chosen.values())

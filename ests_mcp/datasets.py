@@ -3,7 +3,7 @@ import os
 import re
 from difflib import get_close_matches
 from functools import lru_cache
-from itertools import accumulate
+from itertools import accumulate, chain
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 from urllib.parse import parse_qsl, urlsplit
@@ -275,8 +275,8 @@ def words_hint(name: str, field: Literal["author", "title"], query: str) -> str:
         The words of the query of MIN_HINT_WORD letters or more, except the
         articles and prepositions (HINT_STOPWORDS), are compared with the words
         of the names regardless of case and accents, and if no name has any of
-        them - the words closest to them in spelling; the names are given up to
-        HINT_NAMES in alphabetical order
+        them - the words closest to them in spelling, if every word has one; the
+        names are given up to HINT_NAMES in alphabetical order
 
     Arguments:
         name (str): Dataset
@@ -306,9 +306,12 @@ def words_hint(name: str, field: Literal["author", "title"], query: str) -> str:
     best, found = matched(words)
     if not best:
         known = sorted(set().union(*vocabulary.values()))
-        close = {item for word in words for item in get_close_matches(word, known, 1, CLOSE_WORD)}
+        close = [get_close_matches(word, known, 1, CLOSE_WORD) for word in words]
         hint = f"No {field} of the dataset {name} has a word of «{query}»"
-        return f"{hint}; close to it: {matched(close)[1]}" if close else hint
+        # An absent work has a word close to some other title too: Lazarillo de Tormes - Tres novelas
+        if not close or not all(close):
+            return hint
+        return f"{hint}; close to it: {matched(set(chain.from_iterable(close)))[1]}"
     if best == len(words):
         return f"{field.capitalize()}s of the dataset {name} with the words of «{query}»: {found}"
     return (

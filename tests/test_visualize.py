@@ -149,18 +149,19 @@ def test_sentence_window_short():
 
 
 def test_rhythm_prose(semillas):
-    """In prose a line is a paragraph: no meter, and the picture shows the whole lines"""
-    _, _, summary = unpack(visualize("rhythm", semillas))
+    """In prose a line is a paragraph: no meter, and a title does not cut the picture"""
+    text = f"Las semillas\n\n{semillas}"
+    _, _, summary = unpack(visualize("rhythm", text))
     lines = summary.splitlines()
-    assert lines[0] == "Lines: 3; meter (meter of the group verse): not determined"
+    assert lines[0] == "Lines: 4; meter (meter of the group verse): not determined"
     assert lines[2].startswith("The meter is not determined: more than a tenth of the lines")
     assert lines[2].endswith("; the picture shows the syllables without a meter")
     assert lines[3:] == [
-        "Lines longer than 25 syllables, as the paragraphs of prose and the long lines of free "
-        "verse: 3 of 3"
+        "Lines longer than 30 syllables, as the paragraphs of prose and the long lines of free "
+        "verse: 3 of 4"
     ]
-    right = max(map(len, VerseStats(semillas).patterns)) + 0.5
-    assert axes("rhythm", semillas).get_xlim()[1] == right
+    right = max(map(len, VerseStats(text).patterns)) + 0.5
+    assert axes("rhythm", text).get_xlim()[1] == right
 
 
 def test_rhythm_dedication():
@@ -172,7 +173,7 @@ def test_rhythm_dedication():
     _, _, summary = unpack(visualize("rhythm", text))
     assert "meter (meter of the group verse): endecasílabo, 11 metrical syllables" in summary
     assert summary.splitlines()[2:] == [
-        "Lines longer than 25 syllables, as the paragraphs of prose and the long lines of free "
+        "Lines longer than 30 syllables, as the paragraphs of prose and the long lines of free "
         "verse: 1 of 15; the picture is cut at the longest of the other lines"
     ]
     assert axes("rhythm", text).get_xlim()[1] == 11.5
@@ -195,17 +196,18 @@ def axes(chart, text, words=()):
     return ax
 
 
-def test_zipf_picture(semillas):
-    """The frequencies of all the words by rank with the fit, no word under the legend in a small image"""
-    ax = axes("zipf", semillas)
+def test_zipf_picture():
+    """The frequencies of all the words by rank with the fit, none of them under the legend in a small image"""
+    ax = axes("zipf", REDONDILLAS)
     curve, fit = ax.get_lines()
-    counts = sorted(Counter(DiversityStats(semillas).words).values(), reverse=True)
+    counts = sorted(Counter(DiversityStats(REDONDILLAS).words).values(), reverse=True)
     assert list(curve.get_ydata()) == counts
     assert fit.get_label().startswith("Zipf-Mandelbrot")
     ax.figure.set_size_inches(4, 3)
     ax.figure.draw_without_rendering()
-    legend = ax.get_legend().get_window_extent()
-    assert not [item for item in ax.texts if item.get_window_extent().overlaps(legend)]
+    (legend,) = ax.figure.legends
+    assert ax.get_legend() is None
+    assert not legend.get_window_extent().overlaps(ax.get_tightbbox())
 
 
 def test_heaps_picture(semillas):
