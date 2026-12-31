@@ -10,7 +10,7 @@ Un texto se corta seguido en ventanas de exactamente `window` palabras; un resto
 
 Cada corpus necesita al menos dos ventanas. Varios textos por corpus son más fiables: las ventanas de un mismo texto no son independientes, y con pocos textos `p_holm` sale demasiado pequeño.
 
-Compare dos textos de longitud parecida, a partir de 1000 palabras: la ventana por defecto da a cada uno al menos 10 ventanas. Con menos de 8 en ambos nada es significativo, y cuantas más ventanas hay, más a menudo difieren hasta los fragmentos de un mismo texto. Con un texto mucho más largo la respuesta aconseja tomar un fragmento de él.
+Compare dos textos de longitud parecida, a partir de 1000 palabras: la ventana por defecto da a cada uno al menos 10 ventanas. Con menos de 8 en ambos nada es significativo, y cuantas más ventanas hay, más a menudo difieren hasta los fragmentos de un mismo texto. De un texto mucho más largo tome un fragmento de la longitud del corto.
 
 Errores: los [comunes a las herramientas](index.md#errors) y además:
 
