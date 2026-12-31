@@ -264,3 +264,10 @@ def test_per_text_budget(sonnets, monkeypatch):
         "of rows, and the summary covers all the texts; narrow the query or pass fewer "
         "statistics to see more rows"
     )
+
+
+def test_repeated_warning():
+    """Several groups warn about lost punctuation, and the response has one warning"""
+    groups = ("readability", "syntax", "unadapted_readability")
+    warnings = analyze_text("gato perro " * 101, groups=groups)["warnings"]
+    assert sum(item.startswith("The sentences have more than 100 words") for item in warnings) == 1

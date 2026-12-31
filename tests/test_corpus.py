@@ -274,6 +274,10 @@ def test_query_lemma_in_text():
     # The word form of the query is a lemma itself and occurs in the text: it goes before the other lemma
     wine = "El vino tinto es bueno. Bebo vino. Mi padre vino."
     assert dispersion(wine, words=["vino"], parts=2)["words"][0]["word"] == "vino"
+    # The lemma that is spelled as the form belongs to another word: every vino here is venir
+    other = "¿Vino tu hermano? No vino nadie. Me gustan los vinos."
+    found = dispersion(other, words=["vino"], parts=2)["words"][0]
+    assert (found["word"], found["freq"]) == ("venir", 2)
 
 
 def test_query_name():

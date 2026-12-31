@@ -88,3 +88,25 @@ def test_lexical_new_metric(dicts, monkeypatch):
     monkeypatch.setattr(LexicalStats, "p_rare", 0.5, raising=False)
     stats, _ = lexical_group(Analysis(GATO))
     assert stats["p_rare"] == {"value": 0.5, "description": "Share of rare words"}
+
+
+def test_lexical_damaged_dict(damaged_dict):
+    """A damaged dictionary does not fail the call: the metrics by the dictionary are None with a warning"""
+    stats, warnings = lexical_group(Analysis(GATO))
+    assert stats["coverage"]["value"] is None
+    assert stats["p_top1000"]["value"] is not None
+    assert warnings[0].startswith(
+        "The frequency dictionary of Google Books Ngram is damaged: the metrics "
+    )
+    assert "ests-mcp download --force" in warnings[0]
+
+
+def test_lexical_value_error(dicts, monkeypatch):
+    """A ValueError with a sound dictionary is an error, not a damaged dictionary"""
+
+    def fail(self):
+        raise ValueError("another error")
+
+    monkeypatch.setattr(LexicalStats, "coverage", property(fail))
+    with pytest.raises(ValueError, match="another error"):
+        lexical_group(Analysis(GATO))

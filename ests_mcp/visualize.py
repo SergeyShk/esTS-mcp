@@ -46,14 +46,7 @@ def zipf_plot(text: str, words: Sequence[str]) -> Plot:
     ds = DiversityStats(text)
     counts = Counter(ds.words)
     top = ", ".join(f"{word} ({count})" for word, count in counts.most_common(TOP_WORDS))
-
-    def draw(ax: "Axes") -> None:
-        zipf(counts, ax=ax, show_fit=True)
-        # In a small image the legend of esTS covers the words, and no corner is free of them
-        ax.legend().remove()
-        ax.figure.legend(loc="outside lower center", ncols=2, fontsize="x-small")
-
-    return draw, [
+    return lambda ax: zipf(counts, ax=ax, show_fit=True), [
         diversity_line("zipf_alpha", ds.zipf_alpha),
         f"Words: {len(ds.words)}, unique: {len(counts)}; the most frequent: {top}",
         *length_warnings(len(ds.words)),
@@ -195,6 +188,26 @@ def rhythm_plot(text: str, words: Sequence[str]) -> Plot:
     return draw, lines
 
 
+def chart_figure(draw: Callable[["Axes"], object], width: int, height: int) -> "Figure":
+    """Picture of a chart with a given size in pixels"""
+    from matplotlib.figure import Figure
+
+    figure = Figure(figsize=(width / DPI, height / DPI), dpi=DPI, layout="constrained")
+    ax = figure.subplots()
+    draw(ax)
+    legend_below(ax)
+    return figure
+
+
+def legend_below(ax: "Axes") -> None:
+    """The legend under the chart: in a small picture it covers the data or narrows the axes"""
+    if legend := ax.get_legend():
+        labels = [text.get_text() for text in legend.get_texts()]
+        handles = [handle for handle in legend.legend_handles if handle]
+        legend.remove()
+        ax.figure.legend(handles, labels, loc="outside lower center", fontsize="x-small")
+
+
 def diversity_line(name: str, value: float, **params: object) -> str:
     """Line of the summary with a measure of the group diversity: its name, value and description, as in analyze_text"""
     return f"{name}: {clean(value)} - {DIVERSITY_STATS[name].format(**params)}"
@@ -240,14 +253,10 @@ def visualize(
     The labels of the charts are in English. The result is the image and the text of the summary; the last lines of the summary are warnings, if there are any.
     """
     load_visualizers()
-    from matplotlib.figure import Figure
-
     text = read_source(text, path)
     with ests_errors():
         draw, lines = PLOTS[chart](text, words)
-        figure = Figure(figsize=(width / DPI, height / DPI), dpi=DPI, layout="constrained")
-        draw(figure.subplots())
         buffer = io.BytesIO()
-        figure.savefig(buffer, format="png")
+        chart_figure(draw, width, height).savefig(buffer, format="png")
     summary = "\n".join(lines + language_warnings(text))
     return ToolResult(content=[Image(data=buffer.getvalue(), format="png"), summary])

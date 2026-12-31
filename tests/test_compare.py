@@ -403,3 +403,11 @@ def test_compare_texts_limit(monkeypatch, semillas):
 def test_keyness_empty_path(dicts):
     """An empty path is a path not given: the reference is the dictionary"""
     assert keyness(GATO, reference_path="") == keyness(GATO)
+
+
+def test_keyness_damaged_dictionary(damaged_dict):
+    with pytest.raises(
+        ToolError,
+        match=r"^The frequency dictionary of Google Books Ngram is damaged: the keywords are not",
+    ):
+        keyness(GATO)

@@ -223,6 +223,6 @@ Con `per_text` la respuesta tiene las claves `per_text` y `warnings`. En `per_te
 | :---- | :--- | :---------- |
 | `stats` | `array[string]` | Las estadísticas pedidas |
 | `rows` | `array[object]` | Una fila por texto: el enlace `path`, el título `title` y los valores por las claves «grupo.clave», `null` donde el grupo no da la estadística; las filas se limitan a unos 40 000 caracteres, y una advertencia dice cuántas se muestran |
-| `summary` | `object` | Un resumen de cada estadística sobre todos los textos: el número de textos `n` y, para los números, la media `mean`, el menor `min` y el mayor `max`; para las cadenas (el metro), las frecuencias de los valores `counts`; para los diccionarios (las categorías gramaticales, los esquemas de rima), las frecuencias sumadas `totals`, hasta las 20 más frecuentes |
+| `summary` | `object` | Un resumen de cada estadística sobre todos los textos: `n` - cuántos textos la tienen; para los números, la media `mean`, el menor `min` y el mayor `max`; para las cadenas (el metro), las frecuencias de los valores `counts`; para los diccionarios (las categorías gramaticales, los esquemas de rima), las frecuencias sumadas `totals`, hasta las 20 más frecuentes |
 
 Una advertencia común a varios textos llega una vez con el número de los textos, y las cifras distintas en ella como un intervalo («Sentences in the text: 1-3, fewer than 30... (texts: 30)»).

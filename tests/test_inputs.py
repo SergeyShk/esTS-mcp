@@ -182,9 +182,10 @@ def test_read_file_bom(tmp_path):
         (r"{\rtf1\ansi El perro come carne.}", r"is an RTF document, and its markup would be"),
         ("<!DOCTYPE html>\n<p>El perro</p>", r"is an HTML document, and its markup would be"),
         ('<?xml version="1.0"?>\n<html><p>El perro</p></html>', r"is an HTML document"),
+        ('<?xml version="1.0"?>\n<FictionBook><p>El</p></FictionBook>', r"is an FB2 document"),
         (" \n", r"texto\.txt is empty$"),
     ],
-    ids=["rtf", "html", "xhtml", "empty"],
+    ids=["rtf", "html", "xhtml", "fb2", "empty"],
 )
 def test_read_file_content(tmp_path, content, message):
     """A file of a text with markup is not counted as words, an empty one is named"""
@@ -212,7 +213,14 @@ def test_empty_path():
     [("Text", "path"), ("Reference", "reference_path"), ("Corpus A", "a_paths")],
 )
 @pytest.mark.parametrize(
-    "path", ["/datos/mi carta.txt", "~/carta.md", "file:///datos/a.txt", r"C:\textos\a.txt"]
+    "path",
+    [
+        "/datos/mi carta.txt",
+        "~/carta.md",
+        "file:///datos/a.txt",
+        r"C:\textos\a.txt",
+        "C:/textos/mi carta.txt",
+    ],
 )
 def test_prepare_text_path(path, label, parameter):
     """A path passed as a text is not read as a text of a few words"""

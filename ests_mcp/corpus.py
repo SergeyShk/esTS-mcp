@@ -164,11 +164,11 @@ def query_words(
 
     Description:
         With lemmatize a word goes by one lemma, though without context its form
-        may have several. If the form itself is one of them and the text has this
-        lemma, it is taken (vino, not venir), else the lemma of the most
+        may have several. If the form itself is the lemma of at least one of its
+        occurrences, it is taken (vino, not venir), else the lemma of the most
         occurrences of the form in the text (sé - saber); for a form absent from
-        the text - the most frequent there of its lemmas. The occurrences of the
-        form with another lemma are not counted: lemma_warnings
+        the text - the form itself or the most frequent there of its lemmas. The
+        occurrences of the form with another lemma are not counted: lemma_warnings
 
     Arguments:
         words (Iterable[str]): Words passed to a tool
@@ -206,10 +206,11 @@ def query_words(
             for analysis in morph_analyzer().analyze(variant)
             if counts[lemma := analysis.lemma.lower()]
         ]
-        if form in known:
+        lemmas = found[form]
+        if form in known and (form in lemmas or not lemmas):
             chosen[word] = form
-        elif found[form]:
-            ((chosen[word], _),) = found[form].most_common(1)
+        elif lemmas:
+            ((chosen[word], _),) = lemmas.most_common(1)
         elif known:
             chosen[word] = max(known, key=counts.__getitem__)
     return chosen, lemma_warnings(chosen, {word: found[form] for word, form in forms.items()}, tip)

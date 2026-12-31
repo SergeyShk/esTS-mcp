@@ -59,6 +59,13 @@ def test_data_status_downloaded(dicts):
     assert "ests-mcp download" not in text
 
 
+def test_data_status_damaged(damaged_dict, data_dir):
+    text = data_status()
+    assert "| lexical, keyness | damaged |" in text
+    assert "The command ests-mcp download --force (uvx ests-mcp download --force when" in text
+    assert f"ESTS_DATA_DIR={data_dir}" in text
+
+
 @pytest.mark.parametrize("resource", [readability_scales, data_status])
 def test_markdown(resource):
     assert resource().startswith("# ")

@@ -1,6 +1,13 @@
+import re
 from typing import Any
 
-from ..analysis import Analysis, GroupResult, reason_warnings, stat
+from ..analysis import Analysis, GroupResult, reason_warnings, sentence_warnings, stat
+
+# The statistics that grow with the length of a sentence
+SENTENCE_STATS = re.compile(
+    r"\w+_per_sent|(?:mean|std|max)_dependency_distance|\w*t_units?\w*|tree_depth"
+    r"|words_before_root|p_complex_sents"
+)
 
 L2SCA_CLAUSES = "clauses without the predicates sharing a subject and the infinitive clauses"
 SE_NOTE = (
@@ -156,4 +163,6 @@ def syntax_group(analysis: Analysis) -> GroupResult:
     for name, value in syntax.get_stats().items():
         description = ": ".join(filter(None, (syntax.stats_desc[name], SYNTAX_NOTES.get(name))))
         stats[name] = stat(value, description)
-    return stats, reason_warnings(stats, SYNTAX_REASONS)
+    names = filter(SENTENCE_STATS.fullmatch, stats)
+    warnings = sentence_warnings(syntax.n_words / syntax.n_sents, names)
+    return stats, warnings + reason_warnings(stats, SYNTAX_REASONS)

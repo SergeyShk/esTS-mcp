@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from ests_mcp.compare import MIN_WINDOW
@@ -8,6 +10,7 @@ from ests_mcp.prompts import (
     COMPARE_SOURCE,
     FROM_CONVERSATION,
     LIKE_FILE,
+    QUOTES,
     READ_WARNINGS,
     SOURCE,
     TRUNCATED,
@@ -18,6 +21,8 @@ from ests_mcp.prompts import (
 )
 
 TEXT = "El perro come carne."
+# Without a drive a path is not absolute in Windows
+FILE = str(Path(__file__).with_name("carta.txt"))
 TEXT_PROMPTS = [readability_review, officialese_review, verse_review]
 
 
@@ -102,6 +107,7 @@ def test_compare_one_text(arguments, given, missing, truncated):
 @pytest.mark.parametrize(
     "argument",
     [
+        FILE,
         "~/cartas/carta.txt",
         "~/Mis ensayos/carta.txt",
         "ests://datasets/spanish_sonnets/12",
@@ -111,7 +117,7 @@ def test_compare_one_text(arguments, given, missing, truncated):
 def test_text_source(prompt, argument):
     """A path to a file or a link to a dataset in the argument goes to the tools in path"""
     message = prompt(f" {argument} ")
-    assert message.endswith(SOURCE.format(source=argument))
+    assert message.endswith(f"\n\n{SOURCE.format(source=argument)} {QUOTES}")
     assert "came incomplete" not in message
 
 
@@ -119,7 +125,8 @@ def test_compare_sources():
     """The paths of the comparison go to a_paths and path, b_paths and reference_path"""
     message = compare_review("~/a.txt", "ests://datasets/spanish_sonnets?author=Darío")
     assert message.endswith(
-        COMPARE_SOURCE.format(label="A", source="~/a.txt", paths=COMPARE_PATHS["A"])
+        f"\n\n{QUOTES}\n\n"
+        + COMPARE_SOURCE.format(label="A", source="~/a.txt", paths=COMPARE_PATHS["A"])
         + "\n\n"
         + COMPARE_SOURCE.format(
             label="B",
@@ -131,12 +138,14 @@ def test_compare_sources():
     assert message.endswith(
         "pass it in a_paths of compare_texts and path of keyness, not as a text.\n\nText B:\n\nEl segundo texto."
     )
+    assert QUOTES in message
+    assert QUOTES not in compare_review("El primer texto.", "El segundo texto.")
     message = compare_review('"texto', "~/b.txt")
     assert message.endswith(
         TRUNCATED.format(
             arguments='"texto', from_conversation=COMPARE_ONE_FROM_CONVERSATION.format(label="A")
         )
-        + "\n\n"
+        + f"\n\n{QUOTES}\n\n"
         + COMPARE_SOURCE.format(label="B", source="~/b.txt", paths=COMPARE_PATHS["B"])
     )
 
@@ -151,7 +160,7 @@ def test_text_not_source(text):
 def test_quoted_source(quote):
     """The quotes around a path are not a part of it"""
     message = verse_review(f"{quote}~/carta.txt{quote}")
-    assert message.endswith(SOURCE.format(source="~/carta.txt"))
+    assert f"\n\n{SOURCE.format(source='~/carta.txt')} " in message
     message = compare_review(f"{quote}~/carta.txt{quote}", "El segundo texto.")
     assert (
         COMPARE_SOURCE.format(label="A", source="~/carta.txt", paths=COMPARE_PATHS["A"]) in message

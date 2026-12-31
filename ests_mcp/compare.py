@@ -7,7 +7,13 @@ from pydantic import Field
 
 from .analysis import SIGNIFICANCE, clean, plural
 from .corpus import sentence_words
-from .data import FREQ_DICT_TITLE, freq_dict, missing_warning
+from .data import (
+    FREQ_DICT_TITLE,
+    damaged_warning,
+    freq_dict,
+    freq_dict_damaged,
+    missing_warning,
+)
 from .errors import ests_errors
 from .inputs import (
     PATH,
@@ -151,6 +157,8 @@ def keyness(
                 missing_warning(FREQ_DICT_TITLE, "the keywords are not computed")
                 + "; the reference can also be another text (reference)"
             )
+        if freq_dict_damaged(source):
+            raise ToolError(damaged_warning(FREQ_DICT_TITLE, "the keywords are not computed"))
         # esTS reads the text in context itself, the response needs the number of words compared
         target = text
         n_words = sum(
