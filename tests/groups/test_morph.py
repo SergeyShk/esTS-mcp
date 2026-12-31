@@ -55,7 +55,7 @@ def test_morph_shares_compare_lengths(semillas):
             ["finite forms", "verb forms", "copulas ser and estar", "adverbs"],
         ),
     ],
-    ids=["no-copulas", "no-verbs", "proper-nouns"],
+    ids=["no-copulas", "proper-nouns", "no-verbs"],
 )
 def test_morph_undefined_by_base(text, bases):
     """The warning names the base that is missing, and the shares of another base stay"""
