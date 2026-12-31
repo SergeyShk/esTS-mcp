@@ -564,6 +564,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Imagen de Docker
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1036,6 +1047,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Imagen de Docker
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1082,18 +1104,18 @@
 <p>El servidor funciona por stdio: el cliente lo ejecuta como el comando <code>ests-mcp</code>. Lo más sencillo es ejecutarlo con <code>uvx</code> de <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>: <code>uvx</code> descarga por sí mismo el paquete y un Python adecuado. Sin uv, el servidor se instala en un entorno con Python 3.11 o superior:</p>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>ests-mcp
 </code></pre></div>
-<p>Entonces la configuración del cliente indica <code>ests-mcp</code> en lugar de <code>uvx ests-mcp</code>.</p>
+<p>Entonces la configuración del cliente indica <code>ests-mcp</code> en lugar de <code>uvx ests-mcp</code>. El comando de un entorno virtual se indica con su ruta completa, que imprime <code>which ests-mcp</code> en el entorno (<code>where ests-mcp</code> en Windows).</p>
 <h2 id="clients">Conexión a un cliente<a class="headerlink" href="#clients" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Claude Code</label><label for="__tabbed_1_2">Claude Desktop</label><label for="__tabbed_1_3">Cursor</label><label for="__tabbed_1_4">Otros clientes</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>ests<span class="w"> </span>--<span class="w"> </span>uvx<span class="w"> </span>ests-mcp
 </code></pre></div>
-<p>Esto conecta el servidor al proyecto actual; añada <code>--scope user</code> para que esté disponible en todos los proyectos. El comando <code>/mcp</code> en una sesión de Claude Code muestra si está conectado.</p>
+<p>Esto conecta el servidor al proyecto actual; añada <code>--scope user</code> para que esté disponible en todos los proyectos. El comando <code>/mcp</code> en una sesión de Claude Code muestra si está conectado. Si el primer arranque, que descarga el paquete, duró más de los 30 segundos que espera Claude Code, vuelva a conectar el servidor allí.</p>
 </div>
 <div class="tabbed-block">
 <p>Lo más sencillo es el bundle: descargue el archivo <code>ests-mcp-&lt;versión&gt;.mcpb</code> de la <a href="https://github.com/SergeyShk/esTS-mcp/releases/latest">última versión publicada</a> y ábralo; Claude Desktop ofrece instalar el servidor. Claude Desktop instala Python y las dependencias por sí mismo; el primer arranque tarda hasta un minuto. El bundle no descarga los <a href="#data">datos</a>: los descarga el comando <code>uvx ests-mcp download</code>, que necesita <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, y el bundle los encuentra en el mismo directorio de datos. La longitud máxima de un texto se fija en los ajustes del bundle en Claude Desktop.</p>
-<p>O añada el servidor a <code>claude_desktop_config.json</code> (Settings - Developer - Edit Config): en macOS está en <code>~/Library/Application Support/Claude/</code>, en Windows en <code>%APPDATA%\Claude\</code>.</p>
+<p>O añada el servidor a <code>claude_desktop_config.json</code> (Settings - Developer - Edit Config): en macOS está en <code>~/Library/Application Support/Claude/</code>, en Windows en <code>%APPDATA%\Claude\</code>, en Linux en <code>~/.config/Claude/</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"ests"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1113,30 +1135,12 @@
 </div>
 </div>
 </div>
+<p>Tras una instalación o una actualización la primera llamada de algunas herramientas, sobre todo <code>keyness</code> y <code>compare_texts</code>, puede tardar hasta un minuto; las siguientes tardan segundos.</p>
 <h2 id="data">Datos<a class="headerlink" href="#data" title="Permanent link">&para;</a></h2>
-<p>La mayoría de los grupos y de las herramientas funcionan de inmediato. El grupo <code>lexical</code> y <code>keyness</code> frente a la lengua necesitan el diccionario de frecuencias, que el paquete no contiene:</p>
-<table>
-<thead>
-<tr>
-<th style="text-align: left;">Datos</th>
-<th style="text-align: left;">Los usa</th>
-<th style="text-align: left;">Descarga</th>
-<th style="text-align: left;">En disco</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align: left;">Diccionario de frecuencias de Google Books Ngram</td>
-<td style="text-align: left;">el grupo <code>lexical</code>, <code>keyness</code> sin texto de referencia</td>
-<td style="text-align: left;">0,8 MB</td>
-<td style="text-align: left;">3 MB</td>
-</tr>
-</tbody>
-</table>
-<p>Un comando lo descarga:</p>
+<p>La mayoría de los grupos y de las herramientas funcionan de inmediato. El grupo <code>lexical</code> y <code>keyness</code> sin texto de referencia necesitan el diccionario de frecuencias de Google Books Ngram, que el paquete no contiene: 0,8 MB de descarga, 3 MB en disco. Un comando lo descarga:</p>
 <div class="highlight"><pre><span></span><code>uvx<span class="w"> </span>ests-mcp<span class="w"> </span>download
 </code></pre></div>
-<p>Una ejecución repetida no descarga de nuevo lo que ya está, pero borra los archivos comprimidos que las versiones anteriores a 0.2.0 dejaron junto a los datos; <code>--force</code> lo descarga de nuevo. Los conjuntos de datos de textos para <a href="../tools/find_texts/"><code>find_texts</code></a> se descargan con el mismo comando por su nombre, varios separados por espacios: <code>uvx ests-mcp download spanish_literature spanish_sonnets</code>; sus tamaños están en la <a href="../tools/find_texts/">tabla de los conjuntos de datos</a>. Qué calcula el grupo <a href="../tools/analyze_text/#lexical"><code>lexical</code></a> sin el diccionario se describe junto al grupo. El recurso <a href="../resources/#resources"><code>ests://data</code></a> muestra qué está descargado.</p>
+<p>Una ejecución repetida no descarga de nuevo lo que ya está, pero borra los archivos comprimidos que las versiones anteriores a 0.2.0 dejaron junto a los datos; <code>--force</code> lo descarga de nuevo. Los conjuntos de datos de textos para <a href="../tools/find_texts/"><code>find_texts</code></a> se descargan con el mismo comando por su nombre, varios separados por espacios: <code>uvx ests-mcp download spanish_literature spanish_sonnets</code>; sus tamaños están en la <a href="../tools/find_texts/">tabla de los conjuntos de datos</a>. Qué calcula el grupo <a href="../tools/analyze_text/#lexical"><code>lexical</code></a> sin el diccionario se describe junto al grupo. Los recursos <a href="../resources/#resources"><code>ests://data</code></a> y <code>ests://datasets</code> muestran qué está descargado.</p>
 <p>Los datos se guardan en el directorio de datos del usuario y sobreviven a las actualizaciones del servidor:</p>
 <table>
 <thead>
@@ -1160,7 +1164,7 @@
 </tr>
 </tbody>
 </table>
-<p>La variable <code>ESTS_DATA_DIR</code> fija otro directorio por una ruta absoluta, por ejemplo aquel donde la biblioteca esTS ya descargó sus datos.</p>
+<p>La variable <code>ESTS_DATA_DIR</code> fija otro directorio por una ruta absoluta, por ejemplo aquel donde la biblioteca esTS ya descargó sus datos. El comando <code>download</code> necesita la misma variable: <code>ESTS_DATA_DIR=&lt;directorio&gt; uvx ests-mcp download</code>, en PowerShell <code>$env:ESTS_DATA_DIR="&lt;directorio&gt;"; uvx ests-mcp download</code>.</p>
 <h2 id="http">Servidor por HTTP<a class="headerlink" href="#http" title="Permanent link">&para;</a></h2>
 <p>Por defecto el cliente arranca el servidor por sí mismo y se comunica con él por stdio. Para ejecutar el servidor aparte, en un contenedor, en otra máquina o para varios clientes, arránquelo por Streamable HTTP:</p>
 <div class="highlight"><pre><span></span><code>uvx<span class="w"> </span>ests-mcp<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
@@ -1168,17 +1172,21 @@
 <p>Un cliente se conecta en <code>http://127.0.0.1:8000/mcp</code>, en Claude Code así:</p>
 <div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>ests<span class="w"> </span>http://127.0.0.1:8000/mcp
 </code></pre></div>
-<p>La imagen con el servidor y el diccionario de frecuencias descargado escucha en el puerto 8000; <code>-p 127.0.0.1:8000:8000</code> lo abre solo en esta máquina:</p>
+<p>Las llamadas por HTTP llegan de la red, así que el servidor lee archivos por <code>path</code> solo del directorio <code>ESTS_MCP_FILES_DIR</code>, y sin él no lee ninguno: el texto se pasa en el argumento <code>text</code>.</p>
+<p>El servidor no comprueba quién lo llama: ábralo a otras máquinas (<code>--host 0.0.0.0</code>) solo en una red de confianza o detrás de un proxy con autorización. Un servidor en <code>127.0.0.1</code> rechaza las peticiones con cabeceras Host y Origin ajenas, así que una página en un navegador no lo alcanza mediante DNS rebinding; el nombre con el que un proxy le pasa las peticiones se permite con la variable <code>FASTMCP_HTTP_ALLOWED_HOSTS='["example.org"]'</code>.</p>
+<h2 id="docker">Imagen de Docker<a class="headerlink" href="#docker" title="Permanent link">&para;</a></h2>
+<p>La imagen ejecuta el servidor por HTTP en el puerto 8000 con el diccionario de frecuencias dentro; <code>-p 127.0.0.1:8000:8000</code> lo abre solo en esta máquina:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>ghcr.io/sergeyshk/ests-mcp
 </code></pre></div>
-<p>Las llamadas por HTTP llegan de la red, así que el servidor lee archivos por <code>path</code> solo del directorio <code>ESTS_MCP_FILES_DIR</code>, y sin él no lee ninguno: el texto se pasa en el argumento <code>text</code>. Un directorio con textos se monta en el contenedor así:</p>
+<p>Un directorio con textos se monta en el contenedor y se indica en <code>ESTS_MCP_FILES_DIR</code>:</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>-v<span class="w"> </span>~/texts:/texts:ro<span class="w"> </span>-e<span class="w"> </span><span class="nv">ESTS_MCP_FILES_DIR</span><span class="o">=</span>/texts<span class="w"> </span>ghcr.io/sergeyshk/ests-mcp
 </code></pre></div>
-<p>La imagen contiene solo el diccionario. Los conjuntos de datos de textos para <code>find_texts</code> se descargan en la máquina y se montan en el contenedor como un directorio:</p>
+<p>Los conjuntos de datos para <code>find_texts</code> se descargan en la máquina y se montan como un directorio:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">ESTS_DATA_DIR</span><span class="o">=</span>~/ests-data<span class="w"> </span>uvx<span class="w"> </span>ests-mcp<span class="w"> </span>download<span class="w"> </span>spanish_sonnets
 docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8000:8000<span class="w"> </span>-v<span class="w"> </span>~/ests-data/texts:/opt/ests-mcp/data/texts:ro<span class="w"> </span>ghcr.io/sergeyshk/ests-mcp
 </code></pre></div>
-<p>El servidor no comprueba quién lo llama: ábralo a otras máquinas (<code>--host 0.0.0.0</code> o <code>-p 8000:8000</code> para la imagen) solo en una red de confianza o detrás de un proxy con autorización. Un servidor en <code>127.0.0.1</code> y la imagen rechazan las peticiones con cabeceras Host y Origin ajenas, así que una página en un navegador no los alcanza mediante DNS rebinding. La imagen acepta solo los nombres <code>localhost</code> y <code>127.0.0.1</code>; para llegar a ella por el nombre o la dirección de la máquina, enumérelos: <code>-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'</code>.</p>
+<p>La imagen acepta solo las peticiones a <code>localhost</code> y <code>127.0.0.1</code>; para llegar a ella por el nombre o la dirección de la máquina, publique el puerto con <code>-p 8000:8000</code>, solo en una red de confianza o detrás de un proxy con autorización, y enumérelos en JSON: <code>-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'</code>. Con un sistema de archivos de solo lectura (<code>--read-only</code>) los gráficos de <code>visualize</code> necesitan un directorio temporal: <code>--tmpfs /tmp</code>.</p>
+<p>El código del servidor tiene la licencia MIT, y la imagen contiene además el diccionario de frecuencias (CC BY 3.0) y el diccionario morfológico de <a href="https://github.com/SergeyShk/esMorph">esMorph</a> y el modelo de <a href="https://github.com/SergeyShk/esSyntax">esSyntax</a> (CC BY-SA 4.0).</p>
 <h2 id="settings">Ajustes<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
 <p>Los ajustes son variables de entorno:</p>
 <table>

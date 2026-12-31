@@ -1040,7 +1040,7 @@
 </tbody>
 </table>
 <p>Ambos conjuntos tienen el filtro <code>title</code> y los filtros de longitud <code>min_len</code> y <code>max_len</code>. El autor se encuentra por palabras enteras del nombre en cualquier orden, con una inicial en lugar de una palabra, sin distinguir mayúsculas ni tildes: «Martí» encuentra a José Martí pero no a Martínez, «B. Pérez Galdós» encuentra a Benito Pérez Galdós. El título y el país se encuentran por una parte del nombre sin distinguir mayúsculas ni tildes, el título tampoco la puntuación; el país de un soneto es el país de nacimiento de su autor. Un filtro que el conjunto no tiene da un error con la lista de los disponibles. Si no se encuentra nada, <code>warnings</code> nombra los autores y los títulos más próximos a la consulta y los países del conjunto. <code>offset</code> da la página siguiente de la respuesta. Las descripciones de los conjuntos de datos y sus licencias están en las páginas de esTS <a href="https://sergeyshk.github.io/esTS/es/datasets/spanishliterature/">Literatura en español</a> y <a href="https://sergeyshk.github.io/esTS/es/datasets/spanishsonnets/">Sonetos en español</a>.</p>
-<p>Los conjuntos de datos no forman parte del paquete ni de la imagen de Docker. Cómo descargar un conjunto se describe en <a href="../../installation/#data">Datos</a>, y el recurso <a href="../../resources/#resources"><code>ests://datasets</code></a> muestra qué está descargado. Cómo montar los conjuntos de datos en la imagen se describe en <a href="../../installation/#http">Servidor por HTTP</a>.</p>
+<p>Los conjuntos de datos no forman parte del paquete ni de la imagen de Docker. Cómo descargar un conjunto se describe en <a href="../../installation/#data">Datos</a>, cómo montarlo en la imagen, en <a href="../../installation/#docker">Imagen de Docker</a>, y el recurso <a href="../../resources/#resources"><code>ests://datasets</code></a> muestra qué está descargado.</p>
 <p>Errores: los <a href="../#errors">comunes a las herramientas</a>, un conjunto de datos sin descargar, un filtro que el conjunto no tiene y un valor de filtro erróneo: el año inicial posterior al final o la longitud mínima mayor que la máxima.</p>
 <h2 id="links">Enlaces<a class="headerlink" href="#links" title="Permanent link">&para;</a></h2>
 <p>Los enlaces se pasan a <code>path</code>, <code>reference_path</code>, <code>a_paths</code> y <code>b_paths</code> de las demás herramientas:</p>
@@ -1207,12 +1207,30 @@
 <tr>
 <td style="text-align: left;"><code>texts</code></td>
 <td style="text-align: left;"><code>array[object]</code></td>
-<td style="text-align: left;"><code>limit</code> textos después de los primeros <code>offset</code>, menos si ocupan más de unos 40 000 caracteres: el enlace <code>path</code>, los campos del registro del conjunto de datos (autor, título, género, país, años de publicación; para un soneto, el período, el género y los años de vida del autor), la longitud <code>n_chars</code> en caracteres y, para un texto más largo que el límite, el número de partes <code>parts</code></td>
+<td style="text-align: left;"><code>limit</code> textos después de los primeros <code>offset</code>, menos si ocupan más de unos 40 000 caracteres: el enlace <code>path</code>, los campos del registro del conjunto de datos que se dan abajo, la longitud <code>n_chars</code> en caracteres y, para un texto más largo que el límite, el número de partes <code>parts</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>warnings</code></td>
 <td style="text-align: left;"><code>array[string]</code></td>
 <td style="text-align: left;">Pistas si no se encuentra nada, cuántos textos quedan más allá de la página, cómo tomar los textos de una consulta más larga que el límite, las líneas cortadas de la prosa, el teatro y la publicística</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Conjunto de datos</th>
+<th style="text-align: left;">Campos de un registro</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>spanish_literature</code></td>
+<td style="text-align: left;"><code>genre</code>, <code>author</code>, <code>title</code>, <code>year_from</code> y <code>year_to</code>: los años de la primera publicación, <code>country</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>spanish_sonnets</code></td>
+<td style="text-align: left;"><code>period</code>, <code>title</code>, <code>author</code> con el país de nacimiento <code>country</code>, el género <code>gender</code> y los años de vida <code>birth</code> y <code>death</code>, null si se desconocen</td>
 </tr>
 </tbody>
 </table>

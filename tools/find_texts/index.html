@@ -1040,7 +1040,7 @@
 </tbody>
 </table>
 <p>Both datasets have the filter <code>title</code> and the length filters <code>min_len</code> and <code>max_len</code>. The author is found by whole words of the name in any order, an initial standing for a word, regardless of case and accents: «Martí» finds José Martí but not Martínez, «B. Pérez Galdós» finds Benito Pérez Galdós. The title and the country are found by a part of the name regardless of case and accents, the title also regardless of punctuation; the country of a sonnet is the country of birth of its author. A filter the dataset does not have gives an error listing the available ones. If nothing is found, <code>warnings</code> names the authors and the titles closest to the query and the countries of the dataset. <code>offset</code> gives the next page of the response. The descriptions of the datasets and their licenses are on the esTS pages <a href="https://sergeyshk.github.io/esTS/datasets/spanishliterature/">Spanish-language literature</a> and <a href="https://sergeyshk.github.io/esTS/datasets/spanishsonnets/">Spanish sonnets</a>.</p>
-<p>The datasets are not part of the package or of the Docker image. How to download a dataset is described in <a href="../../installation/#data">Data</a>, and the <a href="../../resources/#resources"><code>ests://datasets</code></a> resource shows what is downloaded. How to mount datasets into the image is described in <a href="../../installation/#http">Server over HTTP</a>.</p>
+<p>The datasets are not part of the package or of the Docker image. How to download a dataset is described in <a href="../../installation/#data">Data</a>, how to mount it into the image in <a href="../../installation/#docker">Docker image</a>, and the <a href="../../resources/#resources"><code>ests://datasets</code></a> resource shows what is downloaded.</p>
 <p>Errors are the <a href="../#errors">ones common to the tools</a>, a dataset not downloaded, a filter the dataset does not have and a wrong filter value: the earliest year later than the latest one or the least length greater than the greatest one.</p>
 <h2 id="links">Links<a class="headerlink" href="#links" title="Permanent link">&para;</a></h2>
 <p>The links are passed to <code>path</code>, <code>reference_path</code>, <code>a_paths</code> and <code>b_paths</code> of the other tools:</p>
@@ -1207,12 +1207,30 @@
 <tr>
 <td style="text-align: left;"><code>texts</code></td>
 <td style="text-align: left;"><code>array[object]</code></td>
-<td style="text-align: left;"><code>limit</code> texts after the first <code>offset</code>, fewer if they take over about 40,000 characters: the link <code>path</code>, the fields of the dataset record (author, title, genre, country, years of publication; for a sonnet the period, the gender and the years of life of the author), the length <code>n_chars</code> in characters and, for a text longer than the limit, the number of parts <code>parts</code></td>
+<td style="text-align: left;"><code>limit</code> texts after the first <code>offset</code>, fewer if they take over about 40,000 characters: the link <code>path</code>, the fields of the dataset record below, the length <code>n_chars</code> in characters and, for a text longer than the limit, the number of parts <code>parts</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>warnings</code></td>
 <td style="text-align: left;"><code>array[string]</code></td>
 <td style="text-align: left;">Hints if nothing is found, how many texts are left beyond the page, how to take the texts of a query longer than the limit, the wrapped lines of prose, drama and publicism</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Dataset</th>
+<th style="text-align: left;">Fields of a record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>spanish_literature</code></td>
+<td style="text-align: left;"><code>genre</code>, <code>author</code>, <code>title</code>, <code>year_from</code> and <code>year_to</code> - the years of the first publication, <code>country</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>spanish_sonnets</code></td>
+<td style="text-align: left;"><code>period</code>, <code>title</code>, <code>author</code> with the <code>country</code> of birth, the <code>gender</code> and the years of life <code>birth</code> and <code>death</code>, null if unknown</td>
 </tr>
 </tbody>
 </table>
