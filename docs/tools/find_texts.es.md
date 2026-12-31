@@ -71,4 +71,4 @@ Los párrafos de la prosa, el teatro y la publicística están separados por lí
 | Conjunto de datos | Campos de un registro |
 | :---------------- | :-------------------- |
 | `spanish_literature` | `genre`, `author`, `title`, `year_from` y `year_to`: los años de la primera publicación, `country` |
-| `spanish_sonnets` | `period`, `title`, `author` con el país de nacimiento `country`, el género `gender` y los años de vida `birth` y `death` (`null`: desconocido) |
+| `spanish_sonnets` | `period`, `title`, `author` con el país de nacimiento `country`, el género `gender` y los años de vida `birth` y `death`, null si se desconocen |
