@@ -279,7 +279,7 @@ def test_compare_texts_min_window(semillas):
         for label, lost, total in (("A", 52, 252), ("B", 34, 234))
     ]
     significance = next(item for item in warnings if item.startswith("No difference"))
-    assert "It needs more text; Cliff's delta" in significance
+    assert "it needs more text, and Cliff's delta" in significance
 
 
 def test_compare_texts_auto_window(semillas):
@@ -293,7 +293,20 @@ def test_compare_texts_whole(semillas):
     result = compare_texts([semillas, semillas * 2], [POEM, POEM * 2], whole_texts=True)
     assert result["window"] is None
     assert result["n_windows"] == result["n_texts"] == {"a": 2, "b": 2}
-    assert any("It needs more texts; Cliff's delta" in item for item in result["warnings"])
+    assert any("it needs more texts, and Cliff's delta" in item for item in result["warnings"])
+
+
+def test_compare_texts_equal(semillas):
+    """Without a difference 20 windows are enough to say so, on fewer the test misses many"""
+    result = compare_texts([semillas * 8], [semillas * 8], window=100)
+    assert result["n_windows"] == {"a": 20, "b": 20}
+    assert {item["cliff_delta"] for item in result["features"]} == {0.0}
+    assert result["warnings"][-1].endswith(
+        "in A: 20, in B: 20. The windows are enough, and no difference of the corpora is found"
+    )
+    fewer = compare_texts([semillas * 7], [semillas * 8], window=100)["warnings"]
+    expected = "in A: 17, in B: 20. So few windows do not show that the corpora are alike"
+    assert any(expected in warning for warning in fewer)
 
 
 def test_compare_texts_paths(tmp_path, semillas):
@@ -381,3 +394,8 @@ def test_compare_texts_limit(monkeypatch, semillas):
         match=rf"^Corpus B is longer than the server limit \(characters: {2 * len(semillas) + 1},",
     ):
         compare_texts([semillas, semillas], [semillas, semillas + "."])
+
+
+def test_keyness_empty_path(dicts):
+    """An empty path is a path not given: the reference is the dictionary"""
+    assert keyness(GATO, reference_path="") == keyness(GATO)

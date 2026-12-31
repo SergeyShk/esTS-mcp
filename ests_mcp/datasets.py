@@ -1,7 +1,9 @@
 import inspect
 import os
 import re
+from difflib import get_close_matches
 from functools import lru_cache
+from itertools import accumulate
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 from urllib.parse import parse_qsl, urlsplit
@@ -9,7 +11,7 @@ from urllib.parse import parse_qsl, urlsplit
 from fastmcp.exceptions import ToolError
 from pydantic import Field
 
-from .analysis import plural
+from .analysis import RESPONSE_BUDGET, plural, within_budget
 from .data import download_hint
 from .errors import ests_errors
 from .inputs import DATASET_SCHEME, Source, load_ests
@@ -49,13 +51,20 @@ FILTERS = (
     "max_len",
 )
 INT_FILTERS = ("year_from", "year_to", "min_len", "max_len")
+# Parameters of a link besides the filters: the part of a record and the number of texts of a query
+LINK_NUMBERS = ("part", "limit")
 # The characters parse_qsl reads; accents and spaces stay as they are, so that an agent reads the link
 QUERY_ESCAPES = str.maketrans({"%": "%25", "&": "%26", "=": "%3D", "#": "%23", "+": "%2B"})
 # The text, the file, the identifier and the annotation of DISCO by line (metrical pattern, rhyme label)
 HIDDEN_FIELDS = ("text", "file", "id", "meter", "rhyme")
 MIN_HINT_WORD = 3
-HINT_AUTHORS = 30
+HINT_NAMES = 30
+HINT_STOPWORDS = ("del", "los", "las", "una", "que", "con", "por")
+# The smallest similarity of a misspelled word (Quixote)
+CLOSE_WORD = 0.8
 WORD = re.compile(r"\w+")
+# Between the texts of a query read as one text
+SEPARATOR = "\n\n"
 WRAPPED_LINES = (
     "The lines of prose, drama and publicism of spanish_literature are wrapped inside the "
     "paragraphs, and a paragraph ends with a blank line: for the paragraphs of the group "
@@ -169,15 +178,42 @@ def dataset_records(name: str) -> tuple[dict[str, Any], ...]:
         name (str): Dataset
 
     Returns:
-        tuple[dict[str, Any]]: esTS records with the texts
+        tuple[dict[str, Any]]: esTS records with the length of the text "n_chars"; the text
+            itself is given by record_text
     """
     return _records(name, texts_dir())
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=len(DATASETS))
 def _records(name: str, directory: Path) -> tuple[dict[str, Any], ...]:
-    """Records of the dataset from the directory, one dataset in memory: the literature takes 65 million characters"""
-    return tuple(open_dataset(name).get_records())
+    """Records of the dataset from the directory, without the texts that lie in files of their own:
+    the literature would take 90 MB of memory"""
+    records = []
+    for record in open_dataset(name).get_records():
+        record["n_chars"] = len(record["text"])
+        if "file" in record:
+            del record["text"]
+        records.append(record)
+    return tuple(records)
+
+
+def record_text(name: str, number: int) -> str:
+    """
+    Text of a record of the dataset
+
+    Arguments:
+        name (str): Dataset
+        number (int): Number of the record
+
+    Returns:
+        str: Text
+    """
+    record = dataset_records(name)[number]
+    if "text" in record:
+        return str(record["text"])
+    # esTS reads the files of the records with the title only
+    found = open_dataset(name).get_records(title=record["title"])
+    return next(str(item["text"]) for item in found if item["id"] == record["id"])
 
 
 def find_records(name: str, filters: dict[str, Any]) -> list[int]:
@@ -207,7 +243,7 @@ def find_records(name: str, filters: dict[str, Any]) -> list[int]:
 
 def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
     """
-    Hints to an empty result: the authors with the words of the author of the query and the
+    Hints to an empty result: the authors and the titles with the words of the query and the
     countries of the dataset
 
     Arguments:
@@ -219,7 +255,9 @@ def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
     """
     hints = []
     if "author" in filters:
-        hints.append(author_hint(name, str(filters["author"])))
+        hints.append(words_hint(name, "author", str(filters["author"])))
+    if "title" in filters and not find_records(name, {"title": filters["title"]}):
+        hints.append(words_hint(name, "title", str(filters["title"])))
     if "country" in filters and not find_records(name, {"country": filters["country"]}):
         countries = sorted({str(record["country"]) for record in dataset_records(name)} - {""})
         hints.append(
@@ -229,42 +267,53 @@ def empty_hints(name: str, filters: dict[str, Any]) -> list[str]:
     return hints
 
 
-def author_hint(name: str, query: str) -> str:
+def words_hint(name: str, field: Literal["author", "title"], query: str) -> str:
     """
-    Authors of the dataset with the most words of the author of the query
+    Authors or titles of the dataset with the most words of the query
 
     Description:
-        The words of the query of MIN_HINT_WORD letters or more are compared
-        with the words of the names regardless of case and accents; the authors
-        are named up to HINT_AUTHORS in alphabetical order
+        The words of the query of MIN_HINT_WORD letters or more, except the
+        articles and prepositions (HINT_STOPWORDS), are compared with the words
+        of the names regardless of case and accents, and if no name has any of
+        them - the words closest to them in spelling; the names are given up to
+        HINT_NAMES in alphabetical order
 
     Arguments:
         name (str): Dataset
-        query (str): Author of the query
+        field (str): Field of the records
+        query (str): Author or title of the query
 
     Returns:
-        str: Hint: the authors with all the words of the query, else with some of them, else
-            that no author has them
+        str: Hint: the names with all the words of the query, else with some of them, else
+            with words close to them, else that no name has them
     """
     from anyts.datasets import fold_diacritics
 
-    words = {word for word in WORD.findall(fold_diacritics(query)) if len(word) >= MIN_HINT_WORD}
-    found: dict[str, int] = {}
-    for record in dataset_records(name):
-        author = str(record["author"])
-        found[author] = len(words & set(WORD.findall(fold_diacritics(author))))
-    best = max(found.values(), default=0)
+    names = {str(record[field]) for record in dataset_records(name)}
+    vocabulary = {item: set(WORD.findall(fold_diacritics(item))) for item in names}
+    words = {
+        word
+        for word in WORD.findall(fold_diacritics(query))
+        if len(word) >= MIN_HINT_WORD and word not in HINT_STOPWORDS
+    }
+
+    def matched(words: set[str]) -> tuple[int, str]:
+        best = max((len(words & known) for known in vocabulary.values()), default=0)
+        found = sorted(item for item, known in vocabulary.items() if len(words & known) == best)
+        more = f" and {len(found) - HINT_NAMES} more" if len(found) > HINT_NAMES else ""
+        return best, ", ".join(found[:HINT_NAMES]) + more
+
+    best, found = matched(words)
     if not best:
-        return f"No author of the dataset {name} has a word of «{query}»"
-    matched = sorted(author for author, count in found.items() if count == best)
-    authors = ", ".join(matched[:HINT_AUTHORS])
-    if len(matched) > HINT_AUTHORS:
-        authors += f" and {len(matched) - HINT_AUTHORS} more"
+        known = sorted(set().union(*vocabulary.values()))
+        close = {item for word in words for item in get_close_matches(word, known, 1, CLOSE_WORD)}
+        hint = f"No {field} of the dataset {name} has a word of «{query}»"
+        return f"{hint}; close to it: {matched(close)[1]}" if close else hint
     if best == len(words):
-        return f"Authors of the dataset {name} with the words of «{query}»: {authors}"
+        return f"{field.capitalize()}s of the dataset {name} with the words of «{query}»: {found}"
     return (
-        f"No author of the dataset {name} has all the words of «{query}»; with some of them: "
-        f"{authors}"
+        f"No {field} of the dataset {name} has all the words of «{query}»; with some of them: "
+        f"{found}"
     )
 
 
@@ -303,6 +352,37 @@ def split_parts(text: str, size: int) -> list[str]:
     return [*parts, current] if current else parts
 
 
+def joined_lengths(name: str, found: list[int]) -> list[int]:
+    """Lengths of the first record found, of the first two and so on, joined by a blank line"""
+    records = dataset_records(name)
+    lengths = accumulate(int(records[number]["n_chars"]) for number in found)
+    return [length + len(SEPARATOR) * n for n, length in enumerate(lengths)]
+
+
+def limit_advice(lengths: list[int], limit: int) -> str:
+    """
+    How to take the texts of a query that are together longer than the server limit
+
+    Arguments:
+        lengths (list[int]): Lengths of the first texts joined (joined_lengths)
+        limit (int): Server limit for a text
+
+    Returns:
+        str: Advice: the first texts within the limit, the texts one by one
+
+    Example:
+        >>> limit_advice([60, 130], 100)[:55]
+        'take the first 1 with the parameter limit=1 in the link'
+    """
+    apart = "take the texts one by one by their links from find_texts, a longer one by parts (?part=<k>)"
+    fit = sum(length <= limit for length in lengths)
+    return (
+        f"take the first {fit} with the parameter limit={fit} in the link or {apart}"
+        if fit
+        else apart
+    )
+
+
 def record_link(name: str, number: int, part: int | None = None) -> str:
     """Link to a record of a dataset or to its part"""
     link = f"{DATASET_SCHEME}{name}/{number}"
@@ -317,8 +397,9 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
         ests://datasets/<dataset>/<number> - the text of the record, ?part=<k> -
         its k-th part at most the server limit long (for the texts longer than
         the limit); ests://datasets/<dataset>?<filters> - the texts of all the
-        records that pass the filters (find_records). The length of the texts
-        together is checked before they are collected
+        records that pass the filters (find_records), with limit=<n> - of the
+        first n. The length of the texts together is checked before they are
+        collected
 
     Arguments:
         uri (str): Link to a record, its part or a query to a dataset
@@ -348,7 +429,7 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
                 f"{label}: the filter {key} is repeated in the link {uri}, and it has one value; "
                 "the texts of two authors are two links in a_paths or b_paths"
             )
-        if key in INT_FILTERS or key == "part":
+        if key in INT_FILTERS or key in LINK_NUMBERS:
             try:
                 query[key] = int(value)
             except ValueError:
@@ -358,13 +439,12 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
         else:
             query[key] = value
     if number:
-        if not number.isdigit() or int(number) >= len(records):
+        if not number.isdecimal() or int(number) >= len(records):
             raise ToolError(
                 f"{label}: the dataset {name} has no record {number}, the numbers are from 0 to "
                 f"{len(records) - 1}"
             )
-        record = records[int(number)]
-        text = str(record["text"])
+        text = record_text(name, int(number))
         pieces = split_parts(text, limit) if len(text) > limit else [text]
         part = query.pop("part", None)
         if query:
@@ -380,27 +460,29 @@ def dataset_sources(uri: str, label: str) -> list[Source]:
             raise ToolError(
                 f"{label}: the text {uri} has {plural(len(pieces), 'part')}, not {part}"
             )
-        title = str(record["title"])
+        title = str(records[int(number)]["title"])
         if part is None:
             return [Source(text, uri, title)]
         return [Source(pieces[part - 1], uri, f"{title}, part {part} of {len(pieces)}")]
     if "part" in query:
         raise ToolError(f"{label}: only a link to a record has a part, not a query")
+    first = query.pop("limit", None)
     found = find_records(name, query)
+    if first is not None:
+        found = found[: max(first, 0)]
     if not found:
         raise ToolError(f"{label}: the query {uri} finds no texts")
     if len(found) == 1:
         return dataset_sources(record_link(name, found[0]), label)
-    length = sum(len(records[number]["text"]) for number in found)
-    if length > limit:
+    lengths = joined_lengths(name, found)
+    if lengths[-1] > limit:
         raise ToolError(
-            f"{label}: the query {uri} finds {len(found)} texts of {length} characters with a "
-            f"limit of {limit}; narrow the filters or raise the limit with the variable "
-            "ESTS_MCP_MAX_TEXT_LENGTH"
+            f"{label}: the query {uri} finds {len(found)} texts of {lengths[-1]} characters with "
+            f"a limit of {limit}: {limit_advice(lengths, limit)}; or raise the limit with the "
+            "variable ESTS_MCP_MAX_TEXT_LENGTH"
         )
     return [
-        Source(str(records[n]["text"]), record_link(name, n), str(records[n]["title"]))
-        for n in found
+        Source(record_text(name, n), record_link(name, n), str(records[n]["title"])) for n in found
     ]
 
 
@@ -429,7 +511,7 @@ def dataset_text(uri: str, label: str) -> str:
     Returns:
         str: Text
     """
-    return "\n\n".join(dataset_texts(uri, label))
+    return SEPARATOR.join(dataset_texts(uri, label))
 
 
 def find_texts(
@@ -465,7 +547,10 @@ def find_texts(
     ] = None,
     year_from: Annotated[
         int | None,
-        Field(description="Earliest year of the first publication in spanish_literature"),
+        Field(
+            description="Earliest year of the first publication in spanish_literature; a work "
+            "published over several years is found if all of them are in year_from - year_to"
+        ),
     ] = None,
     year_to: Annotated[
         int | None,
@@ -484,9 +569,9 @@ def find_texts(
 ) -> dict[str, Any]:
     """Find texts in the datasets of esTS and get links to them for the other tools.
 
-    Use it when a reference text or corpus is needed: the sonnets of a poet, the prose of a classic, the drama of an epoch. The texts do not come in the response: pass the link "path" (ests://datasets/<dataset>/<number>) to path, reference_path, a_paths or b_paths of any tool instead of a path to a file, or the link "query" to take all the texts found: analyze_text takes them as one text (with per_text - a table of the statistics of every text), kwic, collocations, dispersion and keyness tell the texts apart, in a_paths and b_paths of compare_texts they are separate texts of the corpus. A text longer than the server limit is taken by parts: "path" with ?part=<k>, k from 1 to "parts". Datasets: spanish_literature - 150 works by 33 authors of Spain, Latin America and the Philippines from the Golden Age to the 1920s (a book of poems is one text; the lines of prose, drama and publicism are wrapped inside the paragraphs, separated by blank lines); spanish_sonnets - 4259 sonnets of DISCO from the 15th to the 20th century, the stanzas separated by blank lines. Each dataset has its own filters; a filter the dataset does not have gives an error with the list of those it has. A dataset needs downloading by the command ests-mcp download <dataset>; the resource ests://datasets shows what is downloaded.
+    Use it when a reference text or corpus is needed: the sonnets of a poet, the prose of a classic, the drama of an epoch. The texts do not come in the response: pass the link "path" (ests://datasets/<dataset>/<number>) to path, reference_path, a_paths or b_paths of any tool instead of a path to a file, or the link "query" to take all the texts found: analyze_text takes them as one text (with per_text - a table of the statistics of every text), kwic, collocations, dispersion and keyness tell the texts apart, in a_paths and b_paths of compare_texts they are separate texts of the corpus. A text longer than the server limit is taken by parts: "path" with ?part=<k>, k from 1 to "parts"; the texts of a query together are within the same limit, and limit=<n> among its filters takes the first n texts. Datasets: spanish_literature - 150 works by 33 authors of Spain, Latin America and the Philippines from the Golden Age to the 1920s (a book of poems is one text; the lines of prose, drama and publicism are wrapped inside the paragraphs, separated by blank lines); spanish_sonnets - 4259 sonnets of DISCO from the 15th to the 20th century, the stanzas separated by blank lines. Each dataset has its own filters; a filter the dataset does not have gives an error with the list of those it has. A dataset needs downloading by the command ests-mcp download <dataset>; the resource ests://datasets shows what is downloaded.
 
-    The result has "dataset" - the dataset, "n_found" - how many texts were found, "query" - the link to all the texts found, "query_chars" - their length together in characters, "max_text_length" - the server limit for a text, and "texts" - limit texts after the first offset: the link "path", the fields of the record of the dataset (author, title, genre, country, years; the period, gender and years of life of the author of a sonnet), the length "n_chars" in characters and, for a text longer than the limit, the number of parts "parts". The key "warnings" lists the hints if nothing was found (the authors and the countries of the dataset that match the query), how many texts are left beyond the page and, for prose, drama and publicism, that the paragraphs of cohesion need blank_lines.
+    The result has "dataset" - the dataset, "n_found" - how many texts were found, "query" - the link to all the texts found, "query_chars" - their length together in characters, with the blank lines between them, "max_text_length" - the server limit for a text, and "texts" - limit texts after the first offset, fewer if they take over about 40 thousand characters of the response: the link "path", the fields of the record of the dataset (author, title, genre, country, years; the period, gender and years of life of the author of a sonnet), the length "n_chars" in characters and, for a text longer than the limit, the number of parts "parts". The key "warnings" lists the hints if nothing was found (the authors, titles and countries of the dataset), how many texts are left beyond the page, how to take the texts of a query longer than the limit and, for prose, drama and publicism, that the paragraphs of cohesion need blank_lines.
     """
     load_ests()
     check_downloaded(dataset)
@@ -498,33 +583,38 @@ def find_texts(
     texts = []
     for number in found[offset : offset + limit]:
         record = records[number]
-        n_chars = len(record["text"])
         item: dict[str, Any] = {"path": record_link(dataset, number)}
         item |= {key: value for key, value in record.items() if key not in HIDDEN_FIELDS}
-        item["n_chars"] = n_chars
-        if n_chars > max_length:
-            item["parts"] = len(split_parts(str(record["text"]), max_length))
+        if record["n_chars"] > max_length:
+            item["parts"] = len(split_parts(record_text(dataset, number), max_length))
         texts.append(item)
+    texts = within_budget(texts, RESPONSE_BUDGET)
     pairs = "&".join(
         f"{key}={str(value).translate(QUERY_ESCAPES)}" for key, value in filters.items()
     )
     query = f"{DATASET_SCHEME}{dataset}" + (f"?{pairs}" if pairs else "")
-    total = sum(len(records[number]["text"]) for number in found)
+    lengths = joined_lengths(dataset, found) or [0]
     warnings = [] if found else empty_hints(dataset, filters)
-    if offset + limit < len(found):
+    shown = offset + len(texts)
+    if shown < len(found):
         warnings.append(
-            f"Texts found: {len(found)}, shown {offset + 1}-{offset + len(texts)}; offset="
-            f"{offset + limit} gives the next ones"
+            f"Texts found: {len(found)}, shown {offset + 1}-{shown}; offset={shown} gives the "
+            "next ones"
         )
     elif found and offset >= len(found):
         warnings.append(f"Texts found: {len(found)}, and offset={offset} skips them all")
+    if lengths[-1] > max_length:
+        warnings.append(
+            f"The link query is over the limit of {max_length} characters: "
+            f"{limit_advice(lengths, max_length)}"
+        )
     if any(records[number].get("genre") not in (None, "poems") for number in found):
         warnings.append(WRAPPED_LINES)
     return {
         "dataset": dataset,
         "n_found": len(found),
         "query": query,
-        "query_chars": total,
+        "query_chars": lengths[-1],
         "max_text_length": max_length,
         "texts": texts,
         "warnings": warnings,

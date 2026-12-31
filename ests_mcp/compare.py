@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 from fastmcp.exceptions import ToolError
 from pydantic import Field
 
-from .analysis import clean, plural
+from .analysis import SIGNIFICANCE, clean, plural
 from .corpus import sentence_words
 from .data import FREQ_DICT_TITLE, freq_dict, missing_warning
 from .errors import ests_errors
@@ -62,13 +62,14 @@ COMPARISON_FIELDS = {
     "cliff_delta": "cliff_delta",
     "p_holm": "p_holm",
 }
-SIGNIFICANCE = 0.05
 MAX_TEXTS = 1000
 AUTO_WINDOW = 1000
 MIN_WINDOW = 100
 # The texts of corpora whose mean lengths differ more are compared unfairly
 WINDOW_RATIO = 1.25
 LOST_SHARE = 0.1
+# On fewer windows of 200 words the test often finds no difference of two authors: 1 time in 6 at 12, in 45 at 20
+ENOUGH_WINDOWS = 20
 
 
 def keyness(
@@ -142,7 +143,7 @@ def keyness(
     warnings = language_warnings(text)
     target: Any
     source: Any
-    if reference is None and reference_path is None:
+    if reference is None and not reference_path:
         source = freq_dict()
         if source.filepath is None:
             raise ToolError(
@@ -422,8 +423,13 @@ def compare_texts(
         )
         warnings.append(
             f"No difference is significant after Holm's correction (p_holm < {SIGNIFICANCE}): "
-            f"windows in A: {n_windows['a']}, in B: {n_windows['b']}. It needs {more}; Cliff's "
-            "delta on so few windows is a rough estimate"
+            f"windows in A: {n_windows['a']}, in B: {n_windows['b']}. "
+            + (
+                f"So few windows do not show that the corpora are alike: it needs {more}, and "
+                "Cliff's delta is a rough estimate"
+                if min(n_windows.values()) < ENOUGH_WINDOWS
+                else "The windows are enough, and no difference of the corpora is found"
+            )
         )
     scale = table[["mean_A", "mean_B"]].abs().max(axis=1)
     # The order of esTS - the significant first, by absolute delta within; with equal delta - medians
@@ -440,7 +446,7 @@ def compare_texts(
     hidden = int(
         ((rest["delta"] == last["delta"]) & (rest["significant"] == last["significant"])).sum()
     )
-    if hidden:
+    if hidden and last["delta"]:
         warnings.append(
             f"Beyond top_n there are {plural(hidden, 'more feature')} with the same absolute "
             f"Cliff's delta {clean(float(last['delta']))}: with equal delta the features are ordered by "

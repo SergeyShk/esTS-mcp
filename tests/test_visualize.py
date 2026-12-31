@@ -79,6 +79,13 @@ def test_dispersion(semillas):
         visualize("dispersion", semillas)
 
 
+def test_dispersion_lemma():
+    """The summary says how many occurrences of a form have another lemma"""
+    text = "El vino tinto es bueno. El vino está frío. Mi padre vino tarde."
+    _, _, summary = unpack(visualize("dispersion", text, words=("vino",)))
+    assert "2 of the 3 occurrences of the form have the lemma vino" in summary
+
+
 def test_rhythm():
     """The rhythm needs no dictionary: the stress comes from the spelling"""
     _, _, summary = unpack(visualize("rhythm", SONETO))

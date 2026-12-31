@@ -18,6 +18,7 @@ from ests_mcp.corpus import (
     dispersion,
     kwic,
     one_word,
+    sentence_words,
     text_words,
 )
 
@@ -63,7 +64,7 @@ def test_kwic_max_limit(monkeypatch):
 
 def test_kwic_budget(monkeypatch):
     """The size of the response is limited: fewer lines than limit, and the warning advises a smaller window"""
-    monkeypatch.setattr("ests_mcp.corpus.KWIC_BUDGET", 40)
+    monkeypatch.setattr("ests_mcp.corpus.RESPONSE_BUDGET", 40)
     result = kwic("gato", TEXT, by_lemma=True, window=3)
     assert 1 <= len(result["matches"]) < 4
     assert result["warnings"] == [
@@ -76,7 +77,7 @@ def test_kwic_budget_json(monkeypatch):
     """The budget counts the lines as JSON, with the keys and the quotes"""
     lines = kwic("gato", TEXT, by_lemma=True, window=3)["matches"]
     sizes = [len(json.dumps(line, ensure_ascii=False)) for line in lines]
-    monkeypatch.setattr("ests_mcp.corpus.KWIC_BUDGET", sizes[0] + sizes[1])
+    monkeypatch.setattr("ests_mcp.corpus.RESPONSE_BUDGET", sizes[0] + sizes[1])
     assert kwic("gato", TEXT, by_lemma=True, window=3)["matches"] == lines[:2]
 
 
@@ -114,12 +115,52 @@ def test_text_words_abbreviations():
     )
 
 
+def test_words_typeset():
+    """The ligatures, soft hyphens and decomposed letters of a PDF are those of a plain text"""
+    plain = "La edición final de la oficina. Una canción."
+    typeset = "La edicio\u0301n ﬁnal de la o\u00adﬁcina. Una can\u00adción."
+    for lemmatize in (True, False):
+        assert sentence_words(typeset, lemmatize) == sentence_words(plain, lemmatize)
+
+
 def test_query_abbreviation():
     """An abbreviation of the query is the word of the text with and without lemmatize"""
     text = "Vino D. Pedro. Habló con D. Pedro. Luego habló D."
     for lemmatize in (True, False):
         found = dispersion(text, words=["D."], parts=2, lemmatize=lemmatize)["words"][0]
         assert (found["word"], found["freq"]) == ("d", 3)
+
+
+def test_lemma_warnings():
+    """The occurrences of a form with another lemma are left out, and the response says how many"""
+    text = "El vino tinto es bueno. El vino está frío. Mi padre vino tarde."
+    expected = (
+        "vino: 2 of the 3 occurrences of the form have the lemma vino and are counted, the "
+        "others are read as venir (1); lemmatize=false counts the form"
+    )
+    assert expected in dispersion(text, words=["vino"])["warnings"]
+    assert expected in collocations(text, node="vino", min_freq=1)["warnings"]
+    for result in (
+        dispersion(text, words=["vino"], lemmatize=False),
+        collocations(text, node="vino", min_freq=1, lemmatize=False),
+        dispersion(text, words=["padre", "mar"]),
+    ):
+        assert not any("occurrences of the form" in item for item in result["warnings"])
+
+
+@pytest.mark.parametrize("window", [1, 5])
+def test_collocations_chance(semillas, window):
+    """The pairs below the critical value of G², divided by the window as the frequency of a pair"""
+    result = collocations(semillas, measure="log_likelihood", window=window, top_n=200)
+    critical = 3.84 / window
+    chance = sum(abs(item["score"]) < critical for item in result["collocations"])
+    assert 0 < chance < len(result["collocations"])
+    assert result["warnings"][-1].endswith(
+        f"{critical:.3g}): {chance} of {len(result['collocations'])}"
+    )
+    assert f"window of {window}: {critical:.3g} - p < 0.05, " in result["measure"]
+    strong = collocations(semillas, measure="log_likelihood", window=window, top_n=1)
+    assert strong["warnings"] == []
 
 
 def test_collocations(semillas):
