@@ -70,7 +70,7 @@ def test_load_ests_modules():
         "before = set(sys.modules)\n"
         "for chart in PLOTS:\n"
         "    visualize(chart, text, words=['semilla'])\n"
-        "print(new(before, ('ests.', 'anyts.', 'matplotlib')))\n"
+        "print(new(before, ('ests.', 'anyts.', 'matplotlib', 'mpl_toolkits')))\n"
     )
     semillas = Path(__file__).parent / "data" / "semillas.txt"
     run = subprocess.run(

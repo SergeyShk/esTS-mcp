@@ -33,8 +33,8 @@ MIN_SENTENCE_WINDOW = 10
 SENTENCE_WINDOW_SHARE = 0.02
 # Inches to the right of a color bar and below it for its labels: the layout leaves no room for them
 COLOR_BAR_LABELS = (0.55, 0.1)
-# Compound verses of arte mayor reach some 20 syllables: a longer line is prose
-VERSE_SYLLABLES = 25
+# The lines of printed prose reach 29 metrical syllables: a longer line is a paragraph
+VERSE_SYLLABLES = 30
 TOP_WORDS = 5
 
 
@@ -49,8 +49,9 @@ def zipf_plot(text: str, words: Sequence[str]) -> Plot:
 
     def draw(ax: "Axes") -> None:
         zipf(counts, ax=ax, show_fit=True)
-        # In a small image the legend of esTS covers the most frequent words
-        ax.legend(loc="lower left", fontsize="x-small")
+        # In a small image the legend of esTS covers the words, and no corner is free of them
+        ax.legend().remove()
+        ax.figure.legend(loc="outside lower center", ncols=2, fontsize="x-small")
 
     return draw, [
         diversity_line("zipf_alpha", ds.zipf_alpha),
@@ -234,9 +235,9 @@ def visualize(
     - sentence_lengths: the lengths of the sentences in order with the moving average and the distribution; the summary - the number, the mean, the median, the standard deviation, the smallest and the largest length and the window of the moving average (2% of the sentences, at least 10), if the line is drawn: a text shorter than 10 sentences has none.
     - dispersion: the places of the words words (lemmas, as in the tool dispersion) in the text; the summary - the frequency and Gries's DP of every word.
     - fingerprinting: literary fingerprinting - the TTR of the moving segments in color, showing the places where the vocabulary is poorer or richer; the summary - MATTR.
-    - rhythm: the rhythm of a verse - the lines as rows of metrical syllables with the stressed ones; the summary - the number of lines and the meter, a warning for prose and other texts without a meter, and the number of lines longer than 25 syllables: where they are the minority, the picture is cut at the longest of the others.
+    - rhythm: the rhythm of a verse - the lines as rows of metrical syllables with the stressed ones; the summary - the number of lines and the meter, a warning for prose and other texts without a meter, and the number of lines longer than 30 syllables: where they are the minority, the picture is cut at the longest of the others.
 
-    The labels of the charts are in English. The result is the image and the text of the summary; the last lines of the summary are warnings: a short text, a word absent from the text, a text not in Spanish.
+    The labels of the charts are in English. The result is the image and the text of the summary; the last lines of the summary are warnings, if there are any.
     """
     load_visualizers()
     from matplotlib.figure import Figure

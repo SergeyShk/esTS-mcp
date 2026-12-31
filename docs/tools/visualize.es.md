@@ -14,11 +14,11 @@ Un gráfico de un texto con las visualizaciones de esTS: la respuesta es una ima
 | `sentence_lengths` | Las longitudes de las oraciones en orden con una media móvil y la distribución | El número de oraciones, la longitud media y la mediana, su desviación típica, la menor y la mayor; la ventana de la media móvil es el 2 % de las oraciones, como mínimo 10, y para un texto más corto que la ventana no hay línea |
 | `dispersion` | Los lugares de las `words` en el texto: cada aparición es un trazo | La frecuencia y la DP de Gries de cada palabra (véase [`dispersion`](dispersion.md)) |
 | `fingerprinting` | La huella literaria: el TTR de segmentos deslizantes como color, los lugares donde el vocabulario es más pobre o más rico | MATTR |
-| `rhythm` | El ritmo de un verso: los versos como filas de sílabas métricas, contadas con sinalefas y con la ley del acento final, con las tónicas resaltadas | El número de versos y el metro; el número de versos de más de 25 sílabas: si son la minoría, la imagen se corta en el más largo de los demás; para la prosa y un texto sin metro, una advertencia de que la imagen muestra las sílabas sin metro |
+| `rhythm` | El ritmo de un verso: los versos como filas de sílabas métricas, contadas con sinalefas y con la ley del acento final, con las tónicas resaltadas | El número de versos y el metro; el número de versos de más de 30 sílabas: si son la minoría, la imagen se corta en el más largo de los demás; para la prosa y un texto sin metro, una advertencia de que la imagen muestra las sílabas sin metro |
 
 Las cifras del resumen son las mismas que en los grupos [`diversity`](analyze_text.md#diversity) y [`verse`](analyze_text.md#verse) de `analyze_text`, con las mismas descripciones y la advertencia sobre un texto demasiado corto; `dispersion` añade las advertencias de la herramienta `dispersion`. Las `words` para `dispersion` se comparan como lemas, como en la herramienta `dispersion`. Ningún gráfico necesita datos descargados.
 
-Errores: los [comunes a las herramientas](index.md#errors), un texto sin palabras y, para `dispersion`, la falta de `words`, una palabra de `words` que no es una sola palabra y un texto de menos de 10 palabras.
+Errores: los [comunes a las herramientas](index.md#errors), un texto sin palabras; para `rhythm`, un texto sin palabras españolas; para `dispersion`, la falta de `words`, una palabra de `words` que no es una sola palabra y un texto de menos de 10 palabras.
 
 ![Longitudes de las oraciones en el primer capítulo del Quijote](../img/visualize-sentence-lengths.png)
 
@@ -37,4 +37,4 @@ El resumen de este gráfico: «Sentences: 37; words per sentence - mean 50.76, m
 
 ## Resultado { #result }
 
-Una imagen PNG del tamaño dado y el texto del resumen. Las últimas líneas del resumen son advertencias: un texto corto, una palabra ausente del texto, un texto que no está en español.
+Una imagen PNG del tamaño dado y el texto del resumen. Las últimas líneas del resumen son advertencias, si las hay, por ejemplo, que el texto no está en español.

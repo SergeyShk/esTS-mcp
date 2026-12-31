@@ -14,11 +14,11 @@ A chart of a text by the esTS visualizers: the response is a PNG image and a sho
 | `sentence_lengths` | Sentence lengths in order with a moving average and the distribution | The number of sentences, the mean and median length, its standard deviation, the smallest and greatest length; the moving average window is 2 % of the sentences, at least 10, there is no line for a text shorter than the window |
 | `dispersion` | The places of the `words` in the text: every occurrence is a stroke | The frequency and Gries' DP of every word (see [`dispersion`](dispersion.md)) |
 | `fingerprinting` | Literature fingerprinting: the TTR of sliding segments as colour, the places where the vocabulary is poorer or richer | MATTR |
-| `rhythm` | The rhythm of a verse: lines as rows of metrical syllables, counted with synalephas and the law of the final stress, stressed ones highlighted | The number of lines and the meter; the number of lines longer than 25 syllables: where they are the minority, the picture is cut at the longest of the others; for prose and a text without a meter - a warning that the picture shows the syllables without a meter |
+| `rhythm` | The rhythm of a verse: lines as rows of metrical syllables, counted with synalephas and the law of the final stress, stressed ones highlighted | The number of lines and the meter; the number of lines longer than 30 syllables: where they are the minority, the picture is cut at the longest of the others; for prose and a text without a meter - a warning that the picture shows the syllables without a meter |
 
 The numbers of the summary are the same as in the [`diversity`](analyze_text.md#diversity) and [`verse`](analyze_text.md#verse) groups of `analyze_text`, with the same descriptions and the warning about a too short text; `dispersion` adds the warnings of the `dispersion` tool. The `words` for `dispersion` are compared as lemmas, as in the `dispersion` tool. No chart needs downloaded data.
 
-Errors are the [ones common to the tools](index.md#errors), a text without words, and for `dispersion` no `words`, a word in `words` that is not one word and a text shorter than 10 words.
+Errors are the [ones common to the tools](index.md#errors), a text without words, for `rhythm` a text without Spanish words, and for `dispersion` no `words`, a word in `words` that is not one word and a text shorter than 10 words.
 
 ![Sentence lengths in the first chapter of Don Quijote](../img/visualize-sentence-lengths.png)
 
@@ -37,4 +37,4 @@ The summary of this chart: «Sentences: 37; words per sentence - mean 50.76, med
 
 ## Result { #result }
 
-A PNG image of the given size and the text of the summary. The last lines of the summary are warnings: a short text, a word absent from the text, a text not in Spanish.
+A PNG image of the given size and the text of the summary. The last lines of the summary are warnings, if there are any, such as a text not in Spanish.
