@@ -10,7 +10,7 @@ Un texto se corta seguido en ventanas de exactamente `window` palabras; un resto
 
 Cada corpus necesita al menos dos ventanas. Varios textos por corpus son más fiables: las ventanas de un mismo texto no son independientes, y con pocos textos `p_holm` sale demasiado pequeño.
 
-Compare dos textos a partir de 1000 palabras cada uno y con unas 10 ventanas en cada uno: con menos ventanas la prueba apenas encuentra nada, y en ventanas más pequeñas difieren hasta los fragmentos de un mismo texto. Si ninguna diferencia es significativa por falta de ventanas, la respuesta indica un `window` adecuado.
+Compare dos textos de longitud parecida, a partir de 1000 palabras, y con unas 10 ventanas en cada uno: con menos de 8 en ambos nada es significativo, y cuantas más ventanas hay, más a menudo difieren hasta los fragmentos de un mismo texto. De un texto mucho más largo tome un fragmento de la longitud del corto. Si un corpus tiene menos de 10 ventanas, la respuesta indica un `window` adecuado.
 
 Errores: los [comunes a las herramientas](index.md#errors) y además:
 
@@ -120,7 +120,7 @@ El comienzo y el retrato del protagonista en el Quijote (A) y en Marianela de Ga
 | `n_windows` | `object` | Número de ventanas en A y en B |
 | `n_texts` | `object` | Número de textos en A y en B |
 | `features` | `array[object]` | Los rasgos por delta de Cliff absoluta descendente, primero los significativos (`p_holm` < 0,05), con deltas iguales por la diferencia relativa de las medianas, con los campos de abajo |
-| `warnings` | `array[string]` | Un corpus no está en español, los textos de los corpus difieren en longitud, textos o sus restos quedan fuera de la comparación, un corpus tiene un solo texto, ninguna diferencia es significativa, hay rasgos con la misma delta de Cliff que el último mostrado más allá de `top_n` |
+| `warnings` | `array[string]` | Un corpus no está en español, los textos de los corpus difieren en longitud, textos o sus restos quedan fuera de la comparación, un corpus tiene un solo texto, un corpus tiene muy pocas ventanas, ninguna diferencia es significativa, hay rasgos con la misma delta de Cliff que el último mostrado más allá de `top_n` |
 
 | Campo del rasgo | Descripción |
 | :-------------- | :---------- |

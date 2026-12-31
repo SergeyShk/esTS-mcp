@@ -202,8 +202,3 @@ def test_compare_like_file():
     assert f"Text A. {note}\n\nThe argument of the prompt came incomplete (El)" in message
     both = compare_review("a.txt", "b.txt")
     assert "Text A. " in both and "Text B. " in both and "conversation" not in both
-
-
-def test_compare_smaller_window():
-    """Without a significant difference compare_texts is called once more with the window of the response"""
-    assert "suggests a window, call compare_texts once more with this window" in compare_review()
