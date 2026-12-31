@@ -8,7 +8,7 @@ The server works over stdio: the client runs it as the `ests-mcp` command. The e
 pip install ests-mcp
 ```
 
-Then the client configuration names `ests-mcp` instead of `uvx ests-mcp`.
+Then the client configuration names `ests-mcp` instead of `uvx ests-mcp`. A command of a virtual environment is given by its full path, which `which ests-mcp` prints in the environment (`where ests-mcp` on Windows).
 
 ## Connecting to a client { #clients }
 
@@ -18,13 +18,13 @@ Then the client configuration names `ests-mcp` instead of `uvx ests-mcp`.
     claude mcp add ests -- uvx ests-mcp
     ```
 
-    This connects the server to the current project; add `--scope user` to make it available in all projects. The `/mcp` command in a Claude Code session shows whether it is connected.
+    This connects the server to the current project; add `--scope user` to make it available in all projects. The `/mcp` command in a Claude Code session shows whether it is connected. If the first start, which downloads the package, took longer than the 30 seconds Claude Code waits, reconnect the server there.
 
 === "Claude Desktop"
 
     The easiest way is the bundle: download the file `ests-mcp-<version>.mcpb` from the [latest release](https://github.com/SergeyShk/esTS-mcp/releases/latest) and open it - Claude Desktop offers to install the server. Claude Desktop installs Python and the dependencies itself; the first start takes up to a minute. The bundle does not download the [data](#data): the command `uvx ests-mcp download` does, it needs [uv](https://docs.astral.sh/uv/getting-started/installation/), and the bundle finds the data in the same data directory. The greatest length of a text is set in the settings of the bundle in Claude Desktop.
 
-    Or add the server to `claude_desktop_config.json` (Settings - Developer - Edit Config): on macOS it is in `~/Library/Application Support/Claude/`, on Windows in `%APPDATA%\Claude\`.
+    Or add the server to `claude_desktop_config.json` (Settings - Developer - Edit Config): on macOS it is in `~/Library/Application Support/Claude/`, on Windows in `%APPDATA%\Claude\`, on Linux in `~/.config/Claude/`.
 
     ```json
     {
@@ -47,21 +47,17 @@ Then the client configuration names `ests-mcp` instead of `uvx ests-mcp`.
 
     Any MCP client that runs servers over stdio connects esTS-mcp with the `uvx ests-mcp` command.
 
+After an installation or an update the first call of some tools, `keyness` and `compare_texts` above all, can take up to a minute; the later calls take seconds.
+
 ## Data { #data }
 
-Most groups and tools work right away. The `lexical` group and `keyness` against the language need the frequency dictionary that the package does not contain:
-
-| Data | Used by | Download | On disk |
-| :--- | :------ | :------- | :------ |
-| Frequency dictionary of Google Books Ngram | the `lexical` group, `keyness` without a reference text | 0.8 MB | 3 MB |
-
-One command downloads it:
+Most groups and tools work right away. The `lexical` group and `keyness` without a reference text need the frequency dictionary of Google Books Ngram, which the package does not contain: 0.8 MB to download, 3 MB on disk. One command downloads it:
 
 ```bash
 uvx ests-mcp download
 ```
 
-A repeated run does not download again what is in place, but removes the archives that versions before 0.2.0 left next to the data; `--force` downloads it again. The text datasets for [`find_texts`](tools/find_texts.md) are downloaded by the same command by name, several separated by spaces: `uvx ests-mcp download spanish_literature spanish_sonnets`; their sizes are in the [table of datasets](tools/find_texts.md). What the [`lexical`](tools/analyze_text.md#lexical) group computes without the dictionary is described with the group. The [`ests://data`](resources.md#resources) resource shows what is downloaded.
+A repeated run does not download again what is in place, but removes the archives that versions before 0.2.0 left next to the data; `--force` downloads it again. The text datasets for [`find_texts`](tools/find_texts.md) are downloaded by the same command by name, several separated by spaces: `uvx ests-mcp download spanish_literature spanish_sonnets`; their sizes are in the [table of datasets](tools/find_texts.md). What the [`lexical`](tools/analyze_text.md#lexical) group computes without the dictionary is described with the group. The [`ests://data`](resources.md#resources) and `ests://datasets` resources show what is downloaded.
 
 The data are kept in the user data directory and survive server updates:
 
@@ -71,7 +67,7 @@ The data are kept in the user data directory and survive server updates:
 | Linux | `~/.local/share/ests-mcp` |
 | Windows | `%LOCALAPPDATA%\ests-mcp` |
 
-The `ESTS_DATA_DIR` variable sets another directory by an absolute path, for example the one where the esTS library has already downloaded its data.
+The `ESTS_DATA_DIR` variable sets another directory by an absolute path, for example the one where the esTS library has already downloaded its data. The command `download` needs the same variable: `ESTS_DATA_DIR=<directory> uvx ests-mcp download`, in PowerShell `$env:ESTS_DATA_DIR="<directory>"; uvx ests-mcp download`.
 
 ## Server over HTTP { #http }
 
@@ -87,26 +83,34 @@ A client connects at `http://127.0.0.1:8000/mcp`, in Claude Code like this:
 claude mcp add --transport http ests http://127.0.0.1:8000/mcp
 ```
 
-The image with the server and the downloaded frequency dictionary listens on port 8000; `-p 127.0.0.1:8000:8000` opens it only on this machine:
+Calls over HTTP come from the network, so the server reads files by `path` only from the `ESTS_MCP_FILES_DIR` directory, and without it reads none: the text is passed in the `text` argument.
+
+The server does not check who calls it: open it to other machines (`--host 0.0.0.0`) only in a network you trust or behind a proxy with authorization. A server on `127.0.0.1` rejects requests with foreign Host and Origin headers, so a page in a browser cannot reach it through DNS rebinding; the name under which a proxy passes requests to it is allowed by the variable `FASTMCP_HTTP_ALLOWED_HOSTS='["example.org"]'`.
+
+## Docker image { #docker }
+
+The image runs the server over HTTP on port 8000 with the frequency dictionary inside; `-p 127.0.0.1:8000:8000` opens it only on this machine:
 
 ```bash
 docker run -p 127.0.0.1:8000:8000 ghcr.io/sergeyshk/ests-mcp
 ```
 
-Calls over HTTP come from the network, so the server reads files by `path` only from the `ESTS_MCP_FILES_DIR` directory, and without it reads none: the text is passed in the `text` argument. A directory with texts is mounted into the container like this:
+A directory with texts is mounted into the container and named in `ESTS_MCP_FILES_DIR`:
 
 ```bash
 docker run -p 127.0.0.1:8000:8000 -v ~/texts:/texts:ro -e ESTS_MCP_FILES_DIR=/texts ghcr.io/sergeyshk/ests-mcp
 ```
 
-The image contains only the dictionary. The text datasets for `find_texts` are downloaded on the machine and mounted into the container as a directory:
+The datasets for `find_texts` are downloaded on the machine and mounted as a directory:
 
 ```bash
 ESTS_DATA_DIR=~/ests-data uvx ests-mcp download spanish_sonnets
 docker run -p 127.0.0.1:8000:8000 -v ~/ests-data/texts:/opt/ests-mcp/data/texts:ro ghcr.io/sergeyshk/ests-mcp
 ```
 
-The server does not check who calls it: open it to other machines (`--host 0.0.0.0` or `-p 8000:8000` for the image) only in a network you trust or behind a proxy with authorization. A server on `127.0.0.1` and the image reject requests with foreign Host and Origin headers, so a page in a browser cannot reach them through DNS rebinding. The image accepts only the names `localhost` and `127.0.0.1`; to reach it by the name or address of the machine, list them: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`.
+The image accepts requests only to `localhost` and `127.0.0.1`; to reach it by the name or address of the machine, publish the port with `-p 8000:8000` and list them in JSON: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`. With a read-only file system (`--read-only`) the charts of `visualize` need a temporary directory: `--tmpfs /tmp`.
+
+The code of the server is under the MIT license, while the image also contains the frequency dictionary (CC BY 3.0) and the models of [esMorph](https://github.com/SergeyShk/esMorph) and [esSyntax](https://github.com/SergeyShk/esSyntax) (CC BY-SA 4.0).
 
 ## Settings { #settings }
 

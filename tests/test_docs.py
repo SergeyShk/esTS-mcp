@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from fastmcp import Client
 
+from ests_mcp.datasets import DATASETS, find_texts
 from ests_mcp.groups import GROUPS
 from ests_mcp.server import mcp
 from ests_mcp.tools import analyze_text
@@ -58,18 +59,18 @@ def schemas() -> dict[str, dict[str, Any]]:
     return asyncio.run(listing())
 
 
-def type_label(schema: dict[str, Any]) -> str:
-    """Type of a parameter as the table writes it: without null, an array with its item type"""
+def value_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Schema of a parameter without null"""
     (option,) = [item for item in schema.get("anyOf", [schema]) if item.get("type") != "null"]
+    return dict(option)
+
+
+def type_label(schema: dict[str, Any]) -> str:
+    """Type of a parameter as the table writes it, an array with its item type"""
+    option = value_schema(schema)
     if option["type"] == "array":
         return f"array[{option['items']['type']}]"
     return str(option["type"])
-
-
-def upper_bounds(schema: dict[str, Any]) -> set[int]:
-    """Largest value of a number parameter and largest length of an array parameter"""
-    (option,) = [item for item in schema.get("anyOf", [schema]) if item.get("type") != "null"]
-    return {option[key] for key in ("maximum", "maxItems") if key in option}
 
 
 def default_text(schema: dict[str, Any]) -> str | None:
@@ -129,10 +130,20 @@ def test_signatures_and_parameters(page, schemas):
             )
             for param, schema in properties.items()
         }
-        # The limits are written in the descriptions, with the thousands separators of both languages
         for param, *_, description in PARAMETER.findall(section):
-            numbers = re.findall(r"\d+", re.sub(r"(\d)[ ,](\d{3})\b", r"\1\2", description))
-            assert upper_bounds(properties[param]) <= set(map(int, numbers)), param
+            option = value_schema(properties[param])
+            # The thousands separators of both languages
+            description = re.sub(r"(\d)[ ,](\d{3})\b", r"\1\2", description)
+            limits = {str(option[key]) for key in ("maximum", "maxItems") if key in option}
+            assert limits <= set(re.findall(r"\d+", description)), param
+            if bounds := re.search(r"(?:from|de) (\d+) (?:to|a) (\d+)", description):
+                low, high = map(int, bounds.groups())
+                assert (low, high) == (option["minimum"], option["maximum"]), param
+            values = option.get("enum", option.get("items", {}).get("enum", []))
+            named = set(re.findall(r"`([\w-]+)`", description))
+            if param == "groups":
+                named = set(re.findall(r"^\| \[`(\w+)`\]", text, re.MULTILINE))
+            assert set(values) <= named, param
 
 
 def test_tool_pages(schemas):
@@ -171,6 +182,20 @@ def test_statistic_fields(semillas, name):
     fields = {key for group in GROUPS for stat in response[group].values() for key in stat}
     table = result_section((DOCS / "tools" / name).read_text(encoding="utf-8")).split("\n\n")[2]
     assert set(re.findall(r"^\| `(\w+)`", table, re.MULTILINE)) == fields
+
+
+@pytest.mark.parametrize("name", ["find_texts.md", "find_texts.es.md"])
+def test_find_texts_result(literature, sonnets, name):
+    """The result tables of find_texts name the fields of the response and of the records"""
+    section = result_section((DOCS / "tools" / name).read_text(encoding="utf-8"))
+    fields, records = [block for block in section.split("\n\n") if block.startswith("| ")]
+    response = find_texts("spanish_sonnets")
+    assert set(re.findall(r"^\| `(\w+)`", fields, re.MULTILINE)) == set(response)
+    described = dict(re.findall(r"^\| `(\w+)` \| (.+) \|$", records, re.MULTILINE))
+    assert set(described) == set(DATASETS)
+    for dataset, names in described.items():
+        record = find_texts(dataset)["texts"][0]
+        assert set(FIELD.findall(names)) == set(record) - {"path", "n_chars"}
 
 
 def result_section(text: str) -> str | None:

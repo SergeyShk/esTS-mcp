@@ -93,7 +93,7 @@ The opening and the portrait of the hero in Don Quijote (A) and in Galdós's Mar
 | `b` | `array[string]` | `[]` | Texts of the second corpus, up to 1000 |
 | `a_paths` | `array[string]` | `[]` | Absolute paths to files with texts of the first corpus or [links](find_texts.md) `ests://datasets/...`, up to 1000, together with `a` or instead of it; a query link gives all its texts as separate texts of the corpus |
 | `b_paths` | `array[string]` | `[]` | Absolute paths to files with texts of the second corpus or links `ests://datasets/...`, up to 1000, together with `b` or instead of it |
-| `window` | `integer` | `null` | Window size in words, from 100 to 10,000; not given - at most 1000 and such that the shortest text splits into at least two windows |
+| `window` | `integer` | `null` | Window size in words, from 100 to 10,000; not given - at most 1000 and such that the shortest text splits into at least two windows, but at least 100 |
 | `whole_texts` | `boolean` | `false` | Compare whole texts, without windows; at least two texts per corpus are needed |
 | `top_n` | `integer` | `15` | Number of features with the largest difference, up to 200 |
 

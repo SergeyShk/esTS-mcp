@@ -53,7 +53,7 @@ uvx ests-mcp download
 
 The esTS datasets for `find_texts` are downloaded by the same command by name: `uvx ests-mcp download spanish_sonnets` (4 MB on disk) or `spanish_literature` (67 MB).
 
-The Claude Code plugin installs the server together with the [skill](https://sergeyshk.github.io/esTS-mcp/installation/#skill) that tells the agent how to use it:
+Instead of `claude mcp add`, the Claude Code plugin installs the server together with the [skill](https://sergeyshk.github.io/esTS-mcp/installation/#skill) that tells the agent how to use it:
 
 ```
 /plugin marketplace add SergeyShk/esTS-mcp
@@ -64,6 +64,6 @@ Connecting to Claude Desktop, Cursor and other clients, the server over HTTP and
 
 ## License
 
-[MIT](https://github.com/SergeyShk/esTS-mcp/blob/master/LICENSE.txt). The data that `ests-mcp download` downloads are distributed on the terms of their authors: the frequency dictionary of [Google Books Ngram](https://storage.googleapis.com/books/ngrams/books/datasetsv3.html) (CC BY 3.0), the sonnets of [DISCO](https://github.com/pruizf/disco) (CC BY 4.0), the works of [Project Gutenberg](https://www.gutenberg.org) (public domain).
+[MIT](https://github.com/SergeyShk/esTS-mcp/blob/master/LICENSE.txt). Of what the server installs, the list of frequent lemmas of esTS from Google Books Ngram is under CC BY 3.0, the models of [esMorph](https://github.com/SergeyShk/esMorph) and [esSyntax](https://github.com/SergeyShk/esSyntax) are under CC BY-SA 4.0. The data that `ests-mcp download` downloads are distributed on the terms of their authors: the frequency dictionary of [Google Books Ngram](https://storage.googleapis.com/books/ngrams/books/datasetsv3.html) (CC BY 3.0), the sonnets of [DISCO](https://github.com/pruizf/disco) (CC BY 4.0), the works of [Project Gutenberg](https://www.gutenberg.org) (public domain).
 
 <!-- mcp-name: io.github.SergeyShk/ests-mcp -->

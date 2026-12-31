@@ -13,7 +13,7 @@ A search for texts in the esTS datasets: a reference for [`keyness`](keyness.md)
 
 Both datasets have the filter `title` and the length filters `min_len` and `max_len`. The author is found by whole words of the name in any order, an initial standing for a word, regardless of case and accents: «Martí» finds José Martí but not Martínez, «B. Pérez Galdós» finds Benito Pérez Galdós. The title and the country are found by a part of the name regardless of case and accents, the title also regardless of punctuation; the country of a sonnet is the country of birth of its author. A filter the dataset does not have gives an error listing the available ones. If nothing is found, `warnings` names the authors and the titles closest to the query and the countries of the dataset. `offset` gives the next page of the response. The descriptions of the datasets and their licenses are on the esTS pages [Spanish-language literature](https://sergeyshk.github.io/esTS/datasets/spanishliterature/) and [Spanish sonnets](https://sergeyshk.github.io/esTS/datasets/spanishsonnets/).
 
-The datasets are not part of the package or of the Docker image. How to download a dataset is described in [Data](../installation.md#data), and the [`ests://datasets`](../resources.md#resources) resource shows what is downloaded. How to mount datasets into the image is described in [Server over HTTP](../installation.md#http).
+The datasets are not part of the package or of the Docker image. How to download a dataset is described in [Data](../installation.md#data), how to mount it into the image in [Docker image](../installation.md#docker), and the [`ests://datasets`](../resources.md#resources) resource shows what is downloaded.
 
 Errors are the [ones common to the tools](index.md#errors), a dataset not downloaded, a filter the dataset does not have and a wrong filter value: the earliest year later than the latest one or the least length greater than the greatest one.
 
@@ -65,5 +65,10 @@ The paragraphs of prose, drama and publicism are separated by blank lines: the [
 | `query` | `string` | Link to all the texts found |
 | `query_chars` | `integer` | Length of all the texts found together in characters |
 | `max_text_length` | `integer` | The server limit on a text in characters (`ESTS_MCP_MAX_TEXT_LENGTH`) |
-| `texts` | `array[object]` | `limit` texts after the first `offset`, fewer if they take over about 40,000 characters: the link `path`, the fields of the dataset record (author, title, genre, country, years of publication; for a sonnet the period, the gender and the years of life of the author), the length `n_chars` in characters and, for a text longer than the limit, the number of parts `parts` |
+| `texts` | `array[object]` | `limit` texts after the first `offset`, fewer if they take over about 40,000 characters: the link `path`, the fields of the dataset record below, the length `n_chars` in characters and, for a text longer than the limit, the number of parts `parts` |
 | `warnings` | `array[string]` | Hints if nothing is found, how many texts are left beyond the page, how to take the texts of a query longer than the limit, the wrapped lines of prose, drama and publicism |
+
+| Dataset | Fields of a record |
+| :------ | :----------------- |
+| `spanish_literature` | `genre`, `author`, `title`, `year_from` and `year_to` - the years of the first publication, `country` |
+| `spanish_sonnets` | `period`, `title`, `author` with the `country` of birth, the `gender` and the years of life `birth` and `death` |

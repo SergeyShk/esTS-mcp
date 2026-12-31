@@ -20,12 +20,13 @@ FROM python:3.13-slim
 COPY --from=build /app/.venv /app/.venv
 COPY --from=build /opt/ests-mcp/data /opt/ests-mcp/data
 
+# The licenses of the server, esTS with the dictionary and the models of esMorph and esSyntax
 LABEL io.modelcontextprotocol.server.name="io.github.SergeyShk/ests-mcp" \
       org.opencontainers.image.source="https://github.com/SergeyShk/esTS-mcp" \
       org.opencontainers.image.description="MCP server for esTS: statistics of Spanish texts as tools for LLM agents" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="MIT AND CC-BY-3.0 AND CC-BY-SA-4.0"
 
-# On 0.0.0.0 fastmcp checks Host by the list: an empty one lets in only localhost and 127.0.0.1
+# On 0.0.0.0 fastmcp checks Host only when a list is set: an empty one leaves the local addresses
 ENV PATH="/app/.venv/bin:$PATH" \
     ESTS_DATA_DIR=/opt/ests-mcp/data \
     FASTMCP_HTTP_ALLOWED_HOSTS=[] \
