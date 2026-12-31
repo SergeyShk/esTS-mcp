@@ -8,7 +8,7 @@ El servidor funciona por stdio: el cliente lo ejecuta como el comando `ests-mcp`
 pip install ests-mcp
 ```
 
-Entonces la configuración del cliente indica `ests-mcp` en lugar de `uvx ests-mcp`.
+Entonces la configuración del cliente indica `ests-mcp` en lugar de `uvx ests-mcp`. El comando de un entorno virtual se indica con su ruta completa, que imprime `which ests-mcp` en el entorno (`where ests-mcp` en Windows).
 
 ## Conexión a un cliente { #clients }
 
@@ -18,13 +18,13 @@ Entonces la configuración del cliente indica `ests-mcp` en lugar de `uvx ests-m
     claude mcp add ests -- uvx ests-mcp
     ```
 
-    Esto conecta el servidor al proyecto actual; añada `--scope user` para que esté disponible en todos los proyectos. El comando `/mcp` en una sesión de Claude Code muestra si está conectado.
+    Esto conecta el servidor al proyecto actual; añada `--scope user` para que esté disponible en todos los proyectos. El comando `/mcp` en una sesión de Claude Code muestra si está conectado. Si el primer arranque, que descarga el paquete, duró más de los 30 segundos que espera Claude Code, vuelva a conectar el servidor allí.
 
 === "Claude Desktop"
 
     Lo más sencillo es el bundle: descargue el archivo `ests-mcp-<versión>.mcpb` de la [última versión publicada](https://github.com/SergeyShk/esTS-mcp/releases/latest) y ábralo; Claude Desktop ofrece instalar el servidor. Claude Desktop instala Python y las dependencias por sí mismo; el primer arranque tarda hasta un minuto. El bundle no descarga los [datos](#data): los descarga el comando `uvx ests-mcp download`, que necesita [uv](https://docs.astral.sh/uv/getting-started/installation/), y el bundle los encuentra en el mismo directorio de datos. La longitud máxima de un texto se fija en los ajustes del bundle en Claude Desktop.
 
-    O añada el servidor a `claude_desktop_config.json` (Settings - Developer - Edit Config): en macOS está en `~/Library/Application Support/Claude/`, en Windows en `%APPDATA%\Claude\`.
+    O añada el servidor a `claude_desktop_config.json` (Settings - Developer - Edit Config): en macOS está en `~/Library/Application Support/Claude/`, en Windows en `%APPDATA%\Claude\`, en Linux en `~/.config/Claude/`.
 
     ```json
     {
@@ -47,21 +47,17 @@ Entonces la configuración del cliente indica `ests-mcp` en lugar de `uvx ests-m
 
     Cualquier cliente MCP que ejecute servidores por stdio conecta esTS-mcp con el comando `uvx ests-mcp`.
 
+Tras una instalación o una actualización la primera llamada de algunas herramientas, sobre todo `keyness` y `compare_texts`, puede tardar hasta un minuto; las siguientes tardan segundos.
+
 ## Datos { #data }
 
-La mayoría de los grupos y de las herramientas funcionan de inmediato. El grupo `lexical` y `keyness` frente a la lengua necesitan el diccionario de frecuencias, que el paquete no contiene:
-
-| Datos | Los usa | Descarga | En disco |
-| :---- | :------ | :------- | :------- |
-| Diccionario de frecuencias de Google Books Ngram | el grupo `lexical`, `keyness` sin texto de referencia | 0,8 MB | 3 MB |
-
-Un comando lo descarga:
+La mayoría de los grupos y de las herramientas funcionan de inmediato. El grupo `lexical` y `keyness` sin texto de referencia necesitan el diccionario de frecuencias de Google Books Ngram, que el paquete no contiene: 0,8 MB de descarga, 3 MB en disco. Un comando lo descarga:
 
 ```bash
 uvx ests-mcp download
 ```
 
-Una ejecución repetida no descarga de nuevo lo que ya está, pero borra los archivos comprimidos que las versiones anteriores a 0.2.0 dejaron junto a los datos; `--force` lo descarga de nuevo. Los conjuntos de datos de textos para [`find_texts`](tools/find_texts.md) se descargan con el mismo comando por su nombre, varios separados por espacios: `uvx ests-mcp download spanish_literature spanish_sonnets`; sus tamaños están en la [tabla de los conjuntos de datos](tools/find_texts.md). Qué calcula el grupo [`lexical`](tools/analyze_text.md#lexical) sin el diccionario se describe junto al grupo. El recurso [`ests://data`](resources.md#resources) muestra qué está descargado.
+Una ejecución repetida no descarga de nuevo lo que ya está, pero borra los archivos comprimidos que las versiones anteriores a 0.2.0 dejaron junto a los datos; `--force` lo descarga de nuevo. Los conjuntos de datos de textos para [`find_texts`](tools/find_texts.md) se descargan con el mismo comando por su nombre, varios separados por espacios: `uvx ests-mcp download spanish_literature spanish_sonnets`; sus tamaños están en la [tabla de los conjuntos de datos](tools/find_texts.md). Qué calcula el grupo [`lexical`](tools/analyze_text.md#lexical) sin el diccionario se describe junto al grupo. Los recursos [`ests://data`](resources.md#resources) y `ests://datasets` muestran qué está descargado.
 
 Los datos se guardan en el directorio de datos del usuario y sobreviven a las actualizaciones del servidor:
 
@@ -71,7 +67,7 @@ Los datos se guardan en el directorio de datos del usuario y sobreviven a las ac
 | Linux | `~/.local/share/ests-mcp` |
 | Windows | `%LOCALAPPDATA%\ests-mcp` |
 
-La variable `ESTS_DATA_DIR` fija otro directorio por una ruta absoluta, por ejemplo aquel donde la biblioteca esTS ya descargó sus datos.
+La variable `ESTS_DATA_DIR` fija otro directorio por una ruta absoluta, por ejemplo aquel donde la biblioteca esTS ya descargó sus datos. El comando `download` necesita la misma variable: `ESTS_DATA_DIR=<directorio> uvx ests-mcp download`, en PowerShell `$env:ESTS_DATA_DIR="<directorio>"; uvx ests-mcp download`.
 
 ## Servidor por HTTP { #http }
 
@@ -87,26 +83,34 @@ Un cliente se conecta en `http://127.0.0.1:8000/mcp`, en Claude Code así:
 claude mcp add --transport http ests http://127.0.0.1:8000/mcp
 ```
 
-La imagen con el servidor y el diccionario de frecuencias descargado escucha en el puerto 8000; `-p 127.0.0.1:8000:8000` lo abre solo en esta máquina:
+Las llamadas por HTTP llegan de la red, así que el servidor lee archivos por `path` solo del directorio `ESTS_MCP_FILES_DIR`, y sin él no lee ninguno: el texto se pasa en el argumento `text`.
+
+El servidor no comprueba quién lo llama: ábralo a otras máquinas (`--host 0.0.0.0`) solo en una red de confianza o detrás de un proxy con autorización. Un servidor en `127.0.0.1` rechaza las peticiones con cabeceras Host y Origin ajenas, así que una página en un navegador no lo alcanza mediante DNS rebinding; el nombre con el que un proxy le pasa las peticiones se permite con la variable `FASTMCP_HTTP_ALLOWED_HOSTS='["example.org"]'`.
+
+## Imagen de Docker { #docker }
+
+La imagen ejecuta el servidor por HTTP en el puerto 8000 con el diccionario de frecuencias dentro; `-p 127.0.0.1:8000:8000` lo abre solo en esta máquina:
 
 ```bash
 docker run -p 127.0.0.1:8000:8000 ghcr.io/sergeyshk/ests-mcp
 ```
 
-Las llamadas por HTTP llegan de la red, así que el servidor lee archivos por `path` solo del directorio `ESTS_MCP_FILES_DIR`, y sin él no lee ninguno: el texto se pasa en el argumento `text`. Un directorio con textos se monta en el contenedor así:
+Un directorio con textos se monta en el contenedor y se indica en `ESTS_MCP_FILES_DIR`:
 
 ```bash
 docker run -p 127.0.0.1:8000:8000 -v ~/texts:/texts:ro -e ESTS_MCP_FILES_DIR=/texts ghcr.io/sergeyshk/ests-mcp
 ```
 
-La imagen contiene solo el diccionario. Los conjuntos de datos de textos para `find_texts` se descargan en la máquina y se montan en el contenedor como un directorio:
+Los conjuntos de datos para `find_texts` se descargan en la máquina y se montan como un directorio:
 
 ```bash
 ESTS_DATA_DIR=~/ests-data uvx ests-mcp download spanish_sonnets
 docker run -p 127.0.0.1:8000:8000 -v ~/ests-data/texts:/opt/ests-mcp/data/texts:ro ghcr.io/sergeyshk/ests-mcp
 ```
 
-El servidor no comprueba quién lo llama: ábralo a otras máquinas (`--host 0.0.0.0` o `-p 8000:8000` para la imagen) solo en una red de confianza o detrás de un proxy con autorización. Un servidor en `127.0.0.1` y la imagen rechazan las peticiones con cabeceras Host y Origin ajenas, así que una página en un navegador no los alcanza mediante DNS rebinding. La imagen acepta solo los nombres `localhost` y `127.0.0.1`; para llegar a ella por el nombre o la dirección de la máquina, enumérelos: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`.
+La imagen acepta solo las peticiones a `localhost` y `127.0.0.1`; para llegar a ella por el nombre o la dirección de la máquina, publique el puerto con `-p 8000:8000`, solo en una red de confianza o detrás de un proxy con autorización, y enumérelos en JSON: `-e FASTMCP_HTTP_ALLOWED_HOSTS='["192.168.1.10"]'`. Con un sistema de archivos de solo lectura (`--read-only`) los gráficos de `visualize` necesitan un directorio temporal: `--tmpfs /tmp`.
+
+El código del servidor tiene la licencia MIT, y la imagen contiene además el diccionario de frecuencias (CC BY 3.0) y el diccionario morfológico de [esMorph](https://github.com/SergeyShk/esMorph) y el modelo de [esSyntax](https://github.com/SergeyShk/esSyntax) (CC BY-SA 4.0).
 
 ## Ajustes { #settings }
 

@@ -13,7 +13,7 @@ Una búsqueda de textos en los conjuntos de datos de esTS: una referencia para [
 
 Ambos conjuntos tienen el filtro `title` y los filtros de longitud `min_len` y `max_len`. El autor se encuentra por palabras enteras del nombre en cualquier orden, con una inicial en lugar de una palabra, sin distinguir mayúsculas ni tildes: «Martí» encuentra a José Martí pero no a Martínez, «B. Pérez Galdós» encuentra a Benito Pérez Galdós. El título y el país se encuentran por una parte del nombre sin distinguir mayúsculas ni tildes, el título tampoco la puntuación; el país de un soneto es el país de nacimiento de su autor. Un filtro que el conjunto no tiene da un error con la lista de los disponibles. Si no se encuentra nada, `warnings` nombra los autores y los títulos más próximos a la consulta y los países del conjunto. `offset` da la página siguiente de la respuesta. Las descripciones de los conjuntos de datos y sus licencias están en las páginas de esTS [Literatura en español](https://sergeyshk.github.io/esTS/es/datasets/spanishliterature/) y [Sonetos en español](https://sergeyshk.github.io/esTS/es/datasets/spanishsonnets/).
 
-Los conjuntos de datos no forman parte del paquete ni de la imagen de Docker. Cómo descargar un conjunto se describe en [Datos](../installation.md#data), y el recurso [`ests://datasets`](../resources.md#resources) muestra qué está descargado. Cómo montar los conjuntos de datos en la imagen se describe en [Servidor por HTTP](../installation.md#http).
+Los conjuntos de datos no forman parte del paquete ni de la imagen de Docker. Cómo descargar un conjunto se describe en [Datos](../installation.md#data), cómo montarlo en la imagen, en [Imagen de Docker](../installation.md#docker), y el recurso [`ests://datasets`](../resources.md#resources) muestra qué está descargado.
 
 Errores: los [comunes a las herramientas](index.md#errors), un conjunto de datos sin descargar, un filtro que el conjunto no tiene y un valor de filtro erróneo: el año inicial posterior al final o la longitud mínima mayor que la máxima.
 
@@ -65,5 +65,10 @@ Los párrafos de la prosa, el teatro y la publicística están separados por lí
 | `query` | `string` | Enlace a todos los textos encontrados |
 | `query_chars` | `integer` | Longitud de todos los textos encontrados juntos en caracteres |
 | `max_text_length` | `integer` | El límite del servidor para un texto en caracteres (`ESTS_MCP_MAX_TEXT_LENGTH`) |
-| `texts` | `array[object]` | `limit` textos después de los primeros `offset`, menos si ocupan más de unos 40 000 caracteres: el enlace `path`, los campos del registro del conjunto de datos (autor, título, género, país, años de publicación; para un soneto, el período, el género y los años de vida del autor), la longitud `n_chars` en caracteres y, para un texto más largo que el límite, el número de partes `parts` |
+| `texts` | `array[object]` | `limit` textos después de los primeros `offset`, menos si ocupan más de unos 40 000 caracteres: el enlace `path`, los campos del registro del conjunto de datos que se dan abajo, la longitud `n_chars` en caracteres y, para un texto más largo que el límite, el número de partes `parts` |
 | `warnings` | `array[string]` | Pistas si no se encuentra nada, cuántos textos quedan más allá de la página, cómo tomar los textos de una consulta más larga que el límite, las líneas cortadas de la prosa, el teatro y la publicística |
+
+| Conjunto de datos | Campos de un registro |
+| :---------------- | :-------------------- |
+| `spanish_literature` | `genre`, `author`, `title`, `year_from` y `year_to`: los años de la primera publicación, `country` |
+| `spanish_sonnets` | `period`, `title`, `author` con el país de nacimiento `country`, el género `gender` y los años de vida `birth` y `death`, null si se desconocen |

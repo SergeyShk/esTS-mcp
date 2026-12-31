@@ -1,5 +1,7 @@
-"""The ests skill: the metadata and the coverage of the server"""
+"""The ests skill: the metadata, the coverage of the server and the names in the skill"""
 
+import json
+import re
 from pathlib import Path
 
 import pytest
@@ -10,10 +12,35 @@ from ests_mcp.groups import GROUPS
 from ests_mcp.server import mcp
 
 ROOT = Path(__file__).parents[1]
-SKILL = ROOT / "plugins" / "ests" / "skills" / "ests" / "SKILL.md"
+PLUGIN = ROOT / "plugins" / "ests"
+SKILL = PLUGIN / "skills" / "ests" / "SKILL.md"
 TEXT = SKILL.read_text(encoding="utf-8")
+# The plugin, a command of Claude Code, the fields of a configuration and of a response, a variable
+OTHER_NAMES = {
+    "ests",
+    "mcp",
+    "mcpServers",
+    "ESTS_DATA_DIR",
+    "null",
+    "value",
+    "share",
+    "interpretation",
+    "description",
+    "found",
+    "p_holm",
+    "warnings",
+    "query",
+}
 
 pytestmark = pytest.mark.anyio
+
+
+def commands(names: set[str]) -> set[str]:
+    """Names in Claude Code of the tools or prompts of the server connected by hand and from the plugin"""
+    plugin = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text("utf-8"))
+    (server,) = json.loads((PLUGIN / ".mcp.json").read_text("utf-8"))["mcpServers"]
+    prefixes = (f"mcp__{server}__", f"mcp__plugin_{plugin['name']}_{server}__")
+    return {prefix + name for prefix in prefixes for name in names}
 
 
 def test_frontmatter():
@@ -32,6 +59,26 @@ async def test_server_coverage():
         names += [prompt.name for prompt in await client.list_prompts()]
     names += list(GROUPS)
     assert [name for name in names if f"`{name}`" not in TEXT] == []
+
+
+async def test_names():
+    """The skill names only what the server has: tools, groups, prompts, parameters and their values"""
+    async with Client(mcp) as client:
+        tools = await client.list_tools()
+        names = {item.name for item in [*tools, *await client.list_prompts()]}
+    parameters = {
+        name: schema for tool in tools for name, schema in tool.input_schema["properties"].items()
+    }
+    known = names | commands(names) | set(GROUPS) | set(parameters) | OTHER_NAMES
+    assert set(re.findall(r"`/?(\w+)`", TEXT)) <= known
+    pairs = re.findall(r"`(\w+): (\w+)`", TEXT)
+    assert pairs
+    for name, value in pairs:
+        schema = parameters[name].get("anyOf", [parameters[name]])[0]
+        if schema["type"] == "integer":
+            assert value.isdigit()
+        else:
+            assert value in (["true", "false"] if schema["type"] == "boolean" else schema["enum"])
 
 
 def test_install_commands():

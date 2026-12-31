@@ -153,11 +153,12 @@ def verse_review(text: str = "") -> str:
     """
     return f"""Review the poem.
 
-1. Call analyze_text with the groups verse and phon; if the poet rhymes with seseo (a poet of Latin America, the Canary Islands or Andalusia), pass seseo: true.
+1. Call analyze_text with the groups verse and phon; if the poet rhymes with seseo (a poet of Latin America, the Canary Islands or Andalusia), pass seseo: true. The title and the name of the author count as lines of verse: if the poem has them, pass its lines without them in text, from a file too.
 2. {READ_WARNINGS}
 3. Name the meter and its metrical syllables, assess the lines of another length and the lines without the stresses of the meter; if the meter is not determined, suggest what verse it is (a silva, a polymetric poem, free verse).
 4. Describe the rhyme by the schemes of the stanzas and the strophes: consonante or asonante, the form of the poem; and the line endings: aguda, llana, esdrújula.
 5. Quote the lines where sounds are repeated. The indices of alliteration and assonance of the group phon tell only whether the repetitions gather in places, and only in a text of 100 words and more: they do not say that a poem has no alliteration.
+6. If the rhythm is worth showing, call visualize with chart = rhythm.
 
 {source(text)}"""
 

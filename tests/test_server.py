@@ -14,7 +14,7 @@ import ests_mcp
 from ests_mcp.datasets import datasets_status
 from ests_mcp.groups import GROUPS
 from ests_mcp.prompts import verse_review
-from ests_mcp.resources import data_status
+from ests_mcp.resources import data_status, readability_scales
 from ests_mcp.server import INSTRUCTIONS, mcp
 from ests_mcp.tools import analyze_text
 
@@ -31,6 +31,8 @@ async def test_server_info():
         assert client.server_info.name == "esTS-mcp"
         assert client.server_info.version == ests_mcp.__version__
         assert client.instructions == INSTRUCTIONS
+        # Claude Code cuts longer instructions
+        assert len(INSTRUCTIONS) <= 4096
 
 
 async def test_tools():
@@ -79,18 +81,22 @@ async def test_call():
 
 
 async def test_resources(literature):
+    """Every resource is a page of Markdown, and the instructions name them all"""
+    pages = {
+        "ests://scales/readability": ("Readability scales", readability_scales),
+        "ests://data": ("Data of the server", data_status),
+        "ests://datasets": ("Datasets", datasets_status),
+    }
     async with Client(mcp) as client:
         resources = {str(item.uri): item for item in await client.list_resources()}
-        datasets = await client.read_resource("ests://datasets")
-        data = await client.read_resource("ests://data")
+        contents = {uri: await client.read_resource(uri) for uri in pages}
     assert {uri: item.title for uri, item in resources.items()} == {
-        "ests://scales/readability": "Readability scales",
-        "ests://data": "Data of the server",
-        "ests://datasets": "Datasets",
+        uri: title for uri, (title, _) in pages.items()
     }
     assert all(item.mime_type == "text/markdown" for item in resources.values())
-    assert datasets[0].text == datasets_status()
-    assert data[0].text == data_status()
+    for uri, (_, page) in pages.items():
+        assert [content.text for content in contents[uri]] == [page()]
+        assert uri in INSTRUCTIONS
 
 
 async def test_prompts():

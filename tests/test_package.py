@@ -4,15 +4,16 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tomllib
 import zipfile
 from pathlib import Path
 
 import pytest
 from fastmcp import Client
+from fastmcp.client.transports import PythonStdioTransport
 
 import ests_mcp
-from ests_mcp.server import mcp
 from ests_mcp.settings import Settings
 
 ROOT = Path(__file__).parents[1]
@@ -66,6 +67,36 @@ def test_wheel_contents(tmp_path):
     assert all(name.startswith(("ests_mcp/", "ests_mcp-")) for name in names)
 
 
+def test_dockerfile():
+    """The image is built by the uv of the lock file, from files its context has, and looks for the dictionary where it is downloaded"""
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    hooks = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+    (version,) = re.findall(r"uv-pre-commit\n\s+rev: (\S+)", hooks)
+    assert f"uv=={version}\n" in dockerfile
+    context = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    copied = " ".join(re.findall(r"^COPY (?!--from)(.+) \S+$", dockerfile, re.MULTILINE)).split()
+    assert sorted(f"!{name}" for name in copied) == sorted(
+        line for line in context if line.startswith("!")
+    )
+    assert all((ROOT / name).exists() for name in copied)
+    assert re.findall(r"ESTS_DATA_DIR=(\S+)", dockerfile) == ["/opt/ests-mcp/data"] * 2
+    assert "COPY --from=build /opt/ests-mcp/data /opt/ests-mcp/data\n" in dockerfile
+
+
+def test_image():
+    """The image carries the name of the server in the MCP registry and listens on the port server.json publishes"""
+    server = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert f'io.modelcontextprotocol.server.name="{server["name"]}"' in dockerfile
+    (image,) = [item for item in server["packages"] if item["registryType"] == "oci"]
+    (port,) = re.findall(r'"--port", "(\d+)"', dockerfile)
+    assert image["runtimeArguments"][0]["value"] == f"127.0.0.1:{port}:{port}"
+    assert image["transport"] == {
+        "type": "streamable-http",
+        "url": f"http://localhost:{port}/mcp",
+    }
+
+
 def test_registry_server():
     """server.json of the MCP registry agrees with pyproject.toml and the README PyPI shows"""
     server = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
@@ -78,7 +109,6 @@ def test_registry_server():
     assert package["identifier"] == PROJECT["name"]
     assert package["version"] == server["version"]
     assert image["identifier"] == f"ghcr.io/sergeyshk/ests-mcp:{server['version']}"
-    assert image["transport"] == {"type": "streamable-http", "url": "http://localhost:8000/mcp"}
     version = server["version"]
     assert bundle["identifier"] == (
         f"https://github.com/SergeyShk/esTS-mcp/releases/download/{version}/ests-mcp-{version}.mcpb"
@@ -98,35 +128,27 @@ def test_bundle():
     assert manifest["license"] == PROJECT["license"]
     assert manifest["homepage"] == PROJECT["urls"]["Documentation"]
     assert manifest["repository"]["url"] == PROJECT["urls"]["Repository"]
-    assert manifest["server"]["entry_point"] == "server.py"
-    assert (bundle / manifest["server"]["entry_point"]).is_file()
     assert manifest["version"] == project["version"]
     assert project["dependencies"] == [plugin_server["args"][0]]
     assert project["requires-python"] == PROJECT["requires-python"]
-    env = manifest["server"]["mcp_config"]["env"]
-    assert env == {"ESTS_MCP_MAX_TEXT_LENGTH": "${user_config.max_text_length}"}
+    entry_point = manifest["server"]["entry_point"]
+    assert manifest["server"]["mcp_config"] == {
+        "command": "uv",
+        "args": ["run", "--directory", "${__dirname}", entry_point],
+        "env": {"ESTS_MCP_MAX_TEXT_LENGTH": "${user_config.max_text_length}"},
+    }
     assert manifest["user_config"]["max_text_length"]["default"] == Settings().max_text_length
 
 
 @pytest.mark.anyio
 async def test_bundle_tools():
-    """The manifest of the bundle lists every tool of the server"""
+    """The entry point of the bundle starts the server over stdio, the manifest lists its tools"""
     manifest = json.loads((ROOT / "mcpb" / "manifest.json").read_text(encoding="utf-8"))
-    async with Client(mcp) as client:
+    entry_point = ROOT / "mcpb" / manifest["server"]["entry_point"]
+    transport = PythonStdioTransport(entry_point, python_cmd=sys.executable, keep_alive=False)
+    async with Client(transport) as client:
         names = [tool.name for tool in await client.list_tools()]
     assert [tool["name"] for tool in manifest["tools"]] == names
-
-
-def test_image():
-    """The image carries the name of the server in the MCP registry and runs it over HTTP"""
-    server = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
-    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    assert f'io.modelcontextprotocol.server.name="{server["name"]}"' in dockerfile
-    assert (
-        'CMD ["ests-mcp", "--transport", "http", "--host", "0.0.0.0", "--port", "8000"]'
-        in dockerfile
-    )
-    assert "ESTS_DATA_DIR=/opt/ests-mcp/data" in dockerfile
 
 
 def test_glama():

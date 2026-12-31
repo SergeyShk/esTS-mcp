@@ -53,7 +53,7 @@ uvx ests-mcp download
 
 Los conjuntos de datos de esTS para `find_texts` se descargan con el mismo comando por su nombre: `uvx ests-mcp download spanish_sonnets` (4 MB en disco) o `spanish_literature` (67 MB).
 
-El plugin de Claude Code instala el servidor junto con la [skill](https://sergeyshk.github.io/esTS-mcp/es/installation/#skill) que indica al agente cómo usarlo:
+En lugar de `claude mcp add`, el plugin de Claude Code instala el servidor junto con la [skill](https://sergeyshk.github.io/esTS-mcp/es/installation/#skill) que indica al agente cómo usarlo:
 
 ```
 /plugin marketplace add SergeyShk/esTS-mcp
@@ -64,4 +64,4 @@ La conexión a Claude Desktop, Cursor y otros clientes, el servidor por HTTP, la
 
 ## Licencia
 
-[MIT](https://github.com/SergeyShk/esTS-mcp/blob/master/LICENSE.txt). Los datos que descarga `ests-mcp download` se distribuyen en los términos de sus autores: el diccionario de frecuencias de [Google Books Ngram](https://storage.googleapis.com/books/ngrams/books/datasetsv3.html) (CC BY 3.0), los sonetos de [DISCO](https://github.com/pruizf/disco) (CC BY 4.0), las obras del [Proyecto Gutenberg](https://www.gutenberg.org) (dominio público).
+[MIT](https://github.com/SergeyShk/esTS-mcp/blob/master/LICENSE.txt). De lo que instala el servidor, la lista de lemas frecuentes de esTS, extraída de Google Books Ngram, tiene la licencia CC BY 3.0, y el diccionario de [esMorph](https://github.com/SergeyShk/esMorph) y el modelo de [esSyntax](https://github.com/SergeyShk/esSyntax), CC BY-SA 4.0. Los datos que descarga `ests-mcp download` se distribuyen en los términos de sus autores: el diccionario de frecuencias de [Google Books Ngram](https://storage.googleapis.com/books/ngrams/books/datasetsv3.html) (CC BY 3.0), los sonetos de [DISCO](https://github.com/pruizf/disco) (CC BY 4.0), las obras del [Proyecto Gutenberg](https://www.gutenberg.org) (dominio público).
