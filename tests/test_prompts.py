@@ -2,7 +2,6 @@ from pathlib import Path
 
 import pytest
 
-from ests_mcp.compare import MIN_WINDOW
 from ests_mcp.prompts import (
     COMPARE_FROM_CONVERSATION,
     COMPARE_ONE_FROM_CONVERSATION,
@@ -206,5 +205,5 @@ def test_compare_like_file():
 
 
 def test_compare_smaller_window():
-    """Without a significant difference compare_texts is called once more with the smallest window"""
-    assert f"call compare_texts once more with window = {MIN_WINDOW}" in compare_review()
+    """Without a significant difference compare_texts is called once more with the window of the response"""
+    assert "suggests a window, call compare_texts once more with this window" in compare_review()

@@ -10,6 +10,8 @@ Un texto se corta seguido en ventanas de exactamente `window` palabras; un resto
 
 Cada corpus necesita al menos dos ventanas. Varios textos por corpus son más fiables: las ventanas de un mismo texto no son independientes, y con pocos textos `p_holm` sale demasiado pequeño.
 
+Compare dos textos a partir de 1000 palabras cada uno y con unas 10 ventanas en cada uno: con menos ventanas la prueba apenas encuentra nada, y en ventanas más pequeñas difieren hasta los fragmentos de un mismo texto. Si ninguna diferencia es significativa por falta de ventanas, la respuesta indica un `window` adecuado.
+
 Errores: los [comunes a las herramientas](index.md#errors) y además:
 
 - un corpus está vacío o sus textos no tienen palabras;

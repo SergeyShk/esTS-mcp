@@ -308,10 +308,12 @@ def test_compare_texts_equal(semillas):
     few_words = compare_texts([semillas * 13, *short], [semillas * 16], window=150)
     few_windows = compare_texts([semillas * 16], [semillas * 16], window=250)
     whole = compare_texts([POEM] * 15, [POEM] * 15, whole_texts=True)
+    advice = "more text or window=201 (the largest with 10 windows in each corpus)"
     for less, a, needed in (
         (few_words, 21, "more text"),
-        (few_windows, 16, "more text or a smaller window"),
-        (compare_texts([semillas * 8], [semillas * 8]), 3, "more text or a smaller window"),
+        (few_windows, 16, "more text"),
+        (compare_texts([semillas], [semillas]), 2, "more text"),
+        (compare_texts([semillas * 8], [semillas * 8]), 3, advice),
         (whole, 15, "more texts"),
     ):
         assert less["n_windows"]["a"] == a
