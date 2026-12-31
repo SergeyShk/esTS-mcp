@@ -1,4 +1,4 @@
-import csv
+from os import SEEK_END
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -8,8 +8,6 @@ if TYPE_CHECKING:
     from ests.datasets import FreqDict
 
 FREQ_DICT_TITLE = "The frequency dictionary of Google Books Ngram"
-# Of an empty file (a RuntimeError in a generator), a truncated row and a tail of zero bytes
-DAMAGED_ERRORS = (StopIteration, RuntimeError, ValueError, csv.Error)
 
 
 def dicts_dir() -> Path:
@@ -92,20 +90,16 @@ def damaged_warning(title: str, consequence: str) -> str:
 
 def freq_dict_damaged(dictionary: "FreqDict") -> bool:
     """
-    Whether the downloaded file of the frequency dictionary cannot be read
+    Whether the downloaded file of the frequency dictionary is cut short: a whole one ends with a line break
 
     Arguments:
         dictionary (FreqDict): Frequency dictionary
 
     Returns:
-        bool: True - the file is in place but damaged; False - it is read or not downloaded
+        bool: True - the file is in place but cut short; False - it is whole or not downloaded
     """
-    from ests.exceptions import DatasetNotFoundError
-
-    try:
-        _ = dictionary.min_ipm
-    except DatasetNotFoundError:
+    if dictionary.filepath is None:
         return False
-    except DAMAGED_ERRORS:
-        return True
-    return False
+    with Path(dictionary.filepath).open("rb") as file:
+        file.seek(max(file.seek(0, SEEK_END) - 1, 0))
+        return file.read() != b"\n"

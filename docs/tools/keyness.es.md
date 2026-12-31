@@ -10,7 +10,7 @@ Frente al diccionario las palabras del texto se leen en el contexto de sus oraci
 
 Errores: los [comunes a las herramientas](index.md#errors) y además:
 
-- no se da ninguna referencia, y el diccionario de frecuencias no está descargado;
+- no se da ninguna referencia, y el diccionario de frecuencias no está descargado o está dañado;
 - no se da ninguna referencia, y el texto no tiene palabras de letras españolas;
 - el texto o la referencia no tienen palabras;
 - `n` es mayor que 1 sin referencia: el diccionario de frecuencias guarda palabras, no expresiones;

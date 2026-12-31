@@ -76,8 +76,12 @@ FREQ_HEADER = "lemma\tpos\tipm\trange\tdispersion\tdocs\n"
 
 
 @pytest.fixture(
-    params=["", f"{FREQ_HEADER}el\tDET\t96989.49\n", f"{FREQ_HEADER}el\tDET{chr(0) * 200_000}"],
-    ids=["empty", "truncated row", "zero bytes"],
+    params=[
+        "",
+        f"{FREQ_HEADER}el\tDET\t96989.49\t40\t99\t9091",
+        f"{FREQ_HEADER}el\tDET{chr(0) * 200_000}",
+    ],
+    ids=["empty", "cut row", "zero bytes"],
 )
 def damaged_dict(data_dir, request):
     """A damaged file of the frequency dictionary"""

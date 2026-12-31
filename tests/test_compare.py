@@ -307,9 +307,16 @@ def test_compare_texts_equal(semillas):
     short = [REDONDILLAS] * 60
     few_words = compare_texts([semillas * 8, *short], [semillas * 16], window=100)
     few_windows = compare_texts([semillas * 16], [semillas * 16], window=250)
-    for less, a in ((few_words, 20), (few_windows, 16)):
+    whole = compare_texts([POEM] * 15, [POEM] * 15, whole_texts=True)
+    for less, a, needed in (
+        (few_words, 20, "more text"),
+        (few_windows, 16, "more text or a smaller window"),
+        (whole, 15, "more texts"),
+    ):
         assert less["n_windows"]["a"] == a
-        expected = "So little text does not show that the corpora are alike"
+        expected = (
+            f"So little text does not show that the corpora are alike: it needs {needed}, and"
+        )
         assert any(expected in warning for warning in less["warnings"])
 
 

@@ -84,7 +84,8 @@ def test_syntax_no_punctuation(semillas):
     assert all(item.startswith("Undefined") for item in syntax_group(Analysis(semillas))[1])
     stats, warnings = syntax_group(Analysis(" ".join(re.findall(r"\w+", semillas))))
     assert warnings[0].startswith("The sentences have more than 100 words on average")
-    names = {"mean_dependency_distance", "tree_depth", "clauses_per_sent", "mean_t_unit_len"}
+    names = {"mean_dependency_distance", "tree_depth", "mean_t_unit_len"}
     names |= {"words_before_root", "p_complex_sents", "syntax_similarity"}
+    names |= {name for name in stats if name.endswith("_per_sent")}
     assert names < set(warnings[0].names) < set(stats)
     assert not {"p_passive", "noun_verb_ratio", "max_de_chain_len"} & set(warnings[0].names)

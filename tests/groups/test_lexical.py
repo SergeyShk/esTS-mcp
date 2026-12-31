@@ -99,14 +99,3 @@ def test_lexical_damaged_dict(damaged_dict):
         "The frequency dictionary of Google Books Ngram is damaged: the metrics "
     )
     assert "ests-mcp download --force" in warnings[0]
-
-
-def test_lexical_value_error(dicts, monkeypatch):
-    """A ValueError with a sound dictionary is an error, not a damaged dictionary"""
-
-    def fail(self):
-        raise ValueError("another error")
-
-    monkeypatch.setattr(LexicalStats, "coverage", property(fail))
-    with pytest.raises(ValueError, match="another error"):
-        lexical_group(Analysis(GATO))

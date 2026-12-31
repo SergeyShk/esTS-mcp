@@ -10,7 +10,7 @@ Against the dictionary the words of the text are read in the context of their se
 
 Errors - [those common to the tools](index.md#errors) and:
 
-- no reference is given, and the frequency dictionary is not downloaded;
+- no reference is given, and the frequency dictionary is not downloaded or is damaged;
 - no reference is given, and the text has no words of Spanish letters;
 - the text or the reference has no words;
 - `n` is above 1 with no reference: the frequency dictionary stores words, not phrases;

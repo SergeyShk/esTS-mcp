@@ -7,7 +7,7 @@ Resources are reference data that a client can attach to a conversation. All of 
 | URI | Contents |
 | :-- | :------- |
 | `ests://scales/readability` | School stage and reader age of Spain for the grade formulas, the consensus grade and RIX, the bands of the reading ease of both presets with the grade the consensus takes from them, the bands of Legibilidad µ and LIX |
-| `ests://data` | The data directory and whether the frequency dictionary is downloaded |
+| `ests://data` | The data directory and whether the frequency dictionary is downloaded and not damaged |
 | `ests://datasets` | The text datasets of esTS: what they contain, the [`find_texts`](tools/find_texts.md) filters and whether they are downloaded |
 
 In Claude Code a resource is attached by a mention, for example `@ests:ests://scales/readability`.

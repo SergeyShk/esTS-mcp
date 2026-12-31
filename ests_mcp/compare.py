@@ -432,6 +432,9 @@ def compare_texts(
         more = {None: "more texts", MIN_WINDOW: "more text"}.get(
             size, "more text or a smaller window"
         )
+        # A smaller window adds windows, not words
+        if size and n_words < ENOUGH_WORDS:
+            more = "more text"
         warnings.append(
             f"No difference is significant after Holm's correction (p_holm < {SIGNIFICANCE}): "
             f"windows in A: {n_windows['a']}, in B: {n_windows['b']}. "
