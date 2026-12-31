@@ -1,7 +1,11 @@
+import json
 import sys
+from typing import get_args, get_type_hints
 
 import pytest
 from ests.corpus import collocations as ests_collocations
+from ests.datasets import SpanishLiterature, SpanishSonnets
+from ests.datasets.spanish_literature import GENRES
 from fastmcp.exceptions import ToolError
 
 from ests_mcp.compare import compare_texts, keyness
@@ -10,18 +14,25 @@ from ests_mcp.datasets import (
     DATASETS,
     FILTERS,
     WRAPPED_LINES,
-    author_hint,
     dataset_filters,
+    dataset_records,
     datasets_status,
     find_texts,
     is_writable,
+    record_text,
     split_parts,
+    words_hint,
 )
 from ests_mcp.inputs import read_file, read_sources, restrict_files
 from ests_mcp.tools import analyze_text
 from tests.conftest import GATO, LITERATURE, SONETO
 
-LITERATURE_QUERY = "ests://datasets/spanish_literature?author=galdós"
+LITERATURE_LINK = "ests://datasets/spanish_literature"
+SONNETS_LINK = "ests://datasets/spanish_sonnets"
+LITERATURE_QUERY = f"{LITERATURE_LINK}?author=galdós"
+APART = (
+    "take the texts one by one by their links from find_texts, a longer one by parts (?part=<k>)"
+)
 
 
 def test_find_texts(literature):
@@ -41,7 +52,7 @@ def test_find_texts(literature):
         "country": "España",
         "n_chars": len(read_file(first["path"])),
     }
-    assert result["query_chars"] == len(read_file(result["query"])) - 2 * (result["n_found"] - 1)
+    assert result["query_chars"] == len(read_file(result["query"]))
     assert result["warnings"] == [
         "Texts found: 2, shown 1-1; offset=1 gives the next ones",
         WRAPPED_LINES,
@@ -106,6 +117,7 @@ def test_dataset_links_over_http(literature, monkeypatch):
         ("ests://datasets/unknown/1", r"has an unknown dataset; there are: spanish_literature"),
         ("ests://datasets/spanish_literature/5", r"has no record 5, the numbers are from 0 to 4"),
         ("ests://datasets/spanish_literature/abc", r"has no record abc"),
+        ("ests://datasets/spanish_literature/²", r"has no record ²"),
         (
             "ests://datasets/spanish_literature?period=19th",
             r"has no filters period; it has: author, title, genre, country, year_from",
@@ -180,10 +192,73 @@ def test_datasets_status(literature):
 
 
 def test_query_limit(literature, monkeypatch):
-    """The length limit is checked before the texts are joined, and the error advises a narrower query"""
+    """The length is checked before the texts are joined, and the advice says how many texts fit"""
     monkeypatch.setenv("ESTS_MCP_MAX_TEXT_LENGTH", "100")
-    with pytest.raises(ToolError, match=r"finds 4 texts of \d+ characters with a limit of 100"):
-        read_file("ests://datasets/spanish_literature?genre=prose")
+    query = f"{LITERATURE_LINK}?genre=prose"
+    lengths = [len(record_text("spanish_literature", number)) for number in range(4)]
+    advice = f"take the first 1 with the parameter limit=1 in the link or {APART}"
+    with pytest.raises(ToolError) as info:
+        read_file(query)
+    assert str(info.value) == (
+        f"Text: the query {query} finds 4 texts of {sum(lengths) + 6} characters with a limit of "
+        f"100: {advice}; or raise the limit with the variable ESTS_MCP_MAX_TEXT_LENGTH"
+    )
+    assert [source.link for source in read_sources("", f"{query}&limit=1")] == [
+        f"{LITERATURE_LINK}/0"
+    ]
+    assert find_texts("spanish_literature", genre="prose")["warnings"] == [
+        f"The link query is over the limit of 100 characters: {advice}",
+        WRAPPED_LINES,
+    ]
+
+
+def test_query_limit_first_text(literature, monkeypatch):
+    """When the first text alone is over the limit, only the texts one by one are advised"""
+    monkeypatch.setenv("ESTS_MCP_MAX_TEXT_LENGTH", "30")
+    assert find_texts("spanish_literature", author="darío")["warnings"] == [
+        f"The link query is over the limit of 30 characters: {APART}"
+    ]
+
+
+def test_query_limit_joined(sonnets, monkeypatch):
+    """The advised first texts are within the limit together with the blank lines between them"""
+    first, second, _ = (item["n_chars"] for item in find_texts("spanish_sonnets")["texts"])
+    for limit, fit in ((first + second + 1, 1), (first + second + 2, 2)):
+        monkeypatch.setenv("ESTS_MCP_MAX_TEXT_LENGTH", str(limit))
+        (warning,) = find_texts("spanish_sonnets")["warnings"]
+        assert f"the parameter limit={fit} in the link" in warning
+        assert analyze_text(path=f"{SONNETS_LINK}?limit={fit}")["basic"]
+
+
+@pytest.mark.parametrize(
+    ("name", "dataset"),
+    [("spanish_literature", SpanishLiterature), ("spanish_sonnets", SpanishSonnets)],
+)
+def test_record_text(literature, sonnets, data_dir, name, dataset):
+    """The text of a record is that of esTS, for the works read from their files too"""
+    texts = list(dataset(data_dir=data_dir / "texts").get_texts())
+    assert [record_text(name, number) for number in range(len(texts))] == texts
+
+
+def test_literature_cache(literature):
+    """The works, 90 MB, are not kept in the records"""
+    assert not any("text" in record for record in dataset_records("spanish_literature"))
+
+
+def test_find_texts_budget(sonnets, monkeypatch):
+    """A page is cut by the size of the response, and the warning gives the next one"""
+    texts = find_texts("spanish_sonnets")["texts"]
+    size = sum(len(json.dumps(item, ensure_ascii=False)) for item in texts[:2])
+    monkeypatch.setattr("ests_mcp.datasets.RESPONSE_BUDGET", size)
+    result = find_texts("spanish_sonnets")
+    assert result["texts"] == texts[:2]
+    assert result["warnings"] == ["Texts found: 3, shown 1-2; offset=2 gives the next ones"]
+
+
+def test_genres():
+    """The genres in the schema of the tool are those of esTS"""
+    literal, _ = get_args(get_type_hints(find_texts)["genre"])
+    assert get_args(literal) == GENRES
 
 
 def test_compare_query_texts(literature):
@@ -243,15 +318,46 @@ def test_empty_hints(literature):
 )
 def test_author_hint(sonnets, author, hint):
     """The words of the query are whole words of the names: «sor» is not in «Osorio»"""
-    assert author_hint("spanish_sonnets", author).startswith(hint)
+    assert words_hint("spanish_sonnets", "author", author).startswith(hint)
 
 
-def test_author_hint_limit(sonnets, monkeypatch):
-    monkeypatch.setattr("ests_mcp.datasets.HINT_AUTHORS", 1)
-    assert author_hint("spanish_sonnets", "Rubén Sor") == (
+def test_words_hint_limit(sonnets, monkeypatch):
+    monkeypatch.setattr("ests_mcp.datasets.HINT_NAMES", 1)
+    assert words_hint("spanish_sonnets", "author", "Rubén Sor") == (
         "No author of the dataset spanish_sonnets has all the words of «Rubén Sor»; with some "
         "of them: Rubén Darío and 1 more"
     )
+
+
+@pytest.mark.parametrize(
+    ("filters", "hint"),
+    [
+        (
+            {"author": "Galdoz"},
+            "No author of the dataset spanish_literature has a word of «Galdoz»; close to it: "
+            "Benito Pérez Galdós",
+        ),
+        (
+            {"title": "Los versos sencillos"},
+            "No title of the dataset spanish_literature has all the words of «Los versos "
+            "sencillos»; with some of them: Versos",
+        ),
+        ({"title": "Las"}, "No title of the dataset spanish_literature has a word of «Las»"),
+        (
+            {"title": "Versoz lejanos"},
+            "No title of the dataset spanish_literature has a word of «Versoz lejanos»",
+        ),
+    ],
+    ids=["misspelled", "title", "stopword", "absent"],
+)
+def test_words_hint(literature, filters, hint):
+    """An empty result names the closest authors and titles"""
+    assert find_texts("spanish_literature", **filters)["warnings"] == [hint]
+
+
+def test_title_hint_other_filter(literature):
+    """The title is in the dataset, and another filter leaves nothing"""
+    assert find_texts("spanish_literature", title="Versos", genre="drama")["warnings"] == []
 
 
 def test_country_hint(literature):

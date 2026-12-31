@@ -4,7 +4,7 @@
 collocations(text="", path=null, window=5, measure="logdice", min_freq=2, node=null, side=null, lemmatize=true, top_n=20)
 ```
 
-Las colocaciones son pares de palabras que aparecen juntas más a menudo que por azar: expresiones fijas, términos, la compañía de una palabra (`node`). Un par está ordenado: la palabra derecha está como mucho `window` palabras después de la izquierda. Con `lemmatize` se comparan los lemas de esMorph en el contexto de la oración: «estado de ánimo» y «estados de ánimo» son un mismo par, y la palabra `node` toma aquel de sus lemas que aparece en el texto («vino» es el vino en un texto sobre el vino y venir en un texto donde alguien «vino a casa»). Las definiciones y las fórmulas de las medidas están en la página de esTS [Colocaciones](https://sergeyshk.github.io/esTS/es/corpus/collocations/).
+Las colocaciones son pares de palabras que aparecen juntas más a menudo que por azar: expresiones fijas, términos, la compañía de una palabra (`node`). Un par está ordenado: la palabra derecha está como mucho `window` palabras después de la izquierda. Con `lemmatize` se comparan los lemas de esMorph en el contexto de la oración: «estado de ánimo» y «estados de ánimo» son un mismo par, y la palabra `node` se busca por un solo lema: su forma, si es un lema que aparece en el texto, o el lema más frecuente de sus apariciones («vino» es el vino en un texto sobre el vino y venir en un texto donde alguien «vino a casa»); si la forma tiene allí también otros lemas, una advertencia dice cuántas apariciones no se cuentan. Las definiciones y las fórmulas de las medidas están en la página de esTS [Colocaciones](https://sergeyshk.github.io/esTS/es/corpus/collocations/).
 
 La frecuencia del par `freq_pair` es el número de pares de posiciones en los que la palabra derecha está dentro de la ventana después de la izquierda. Una palabra repetida dentro de la ventana da varios pares, así que `freq_pair` puede superar la frecuencia de una palabra, y un par así es una repetición y no una expresión fija. Los textos de un [enlace de consulta](find_texts.md) se leen por separado: un par no se forma con palabras de dos textos.
 
@@ -97,4 +97,4 @@ En el soneto de Góngora «Mientras por competir con tu cabello» la mayoría de
 | `n_words` | `integer` | Número de palabras del texto |
 | `measure` | `string` | La medida y cómo leer sus valores |
 | `collocations` | `array[object]` | Los pares por medida descendente: la palabra izquierda `left`, la derecha `right`, sus frecuencias `freq_left` y `freq_right`, la frecuencia del par `freq_pair` y el valor de la medida `score` |
-| `warnings` | `array[string]` | El texto no está en español, la palabra `node` no está en el texto, no hay pares con esa frecuencia |
+| `warnings` | `array[string]` | El texto no está en español, la palabra `node` no está en el texto o su forma tiene allí otros lemas, no hay pares con esa frecuencia, pares que pueden aparecer juntos por azar (`log_likelihood`) |

@@ -79,7 +79,7 @@ El comienzo y el retrato del protagonista en el Quijote (A) y en Marianela de Ga
       ],
       "warnings": [
         "The mean length of a text is 30 words in A and 48 in B: the features that depend on the length of a text (lexical diversity, shares and frequencies of words) differ because of it too; to compare passages of one length, compare by windows (whole_texts=false)",
-        "No difference is significant after Holm's correction (p_holm < 0.05): windows in A: 2, in B: 2. It needs more texts; Cliff's delta on so few windows is a rough estimate",
+        "No difference is significant after Holm's correction (p_holm < 0.05): windows in A: 2, in B: 2. So little text does not show that the corpora are alike: it needs more texts, and Cliff's delta is a rough estimate",
         "Beyond top_n there are 23 more features with the same absolute Cliff's delta 1.0: with equal delta the features are ordered by the relative difference of the medians; top_n gives more features"
       ]
     }

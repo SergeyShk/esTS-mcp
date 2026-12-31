@@ -1,4 +1,7 @@
-from .inputs import is_link, local_path
+import re
+from pathlib import Path
+
+from .inputs import FILE_SCHEME, is_link
 
 READ_WARNINGS = (
     "First read the warnings in the responses of the tools: they say when the values are "
@@ -29,6 +32,13 @@ TRUNCATED = (
     "may cut it at the first space. {from_conversation} Tell the user that a long text should "
     "be pasted as a message and the prompt called without arguments."
 )
+LIKE_FILE = (
+    "The argument of the prompt, {argument}, looks like the name of a file or an address of a "
+    "page. The tools read a file by its absolute path in path: find the path, and if you cannot, "
+    "ask the user for it; pass a page as its text."
+)
+# carta.txt, ./carta, @carta.txt, https://example.org/a
+FILE_NAME = re.compile(r"(?:@|\.{1,2}[/\\]|https?://)\S+|\S+\.[A-Za-z]\w{1,4}")
 
 
 def is_text(argument: str) -> bool:
@@ -44,17 +54,25 @@ def is_source(argument: str) -> bool:
         argument (str): Argument of the prompt
 
     Returns:
-        bool: True for one word that is an absolute path («~» and file:// allowed) or a link
+        bool: True for one line that is an absolute path («~/» and file:// allowed) or a link
             ests://datasets/... (is_link)
 
     Example:
-        >>> is_source("~/carta.txt"), is_source("ests://datasets/spanish_sonnets?author=Rubén Darío")
+        >>> is_source("~/Mis ensayos/carta.txt"), is_source("ests://datasets/spanish_sonnets?author=Rubén Darío")
         (True, True)
         >>> is_source('"El'), is_source("El perro come carne.")
         (False, False)
     """
-    word = argument.strip()
-    return is_link(word) or (len(word.split()) == 1 and local_path(word).is_absolute())
+    line = argument.strip()
+    # Not every line that starts with «~» is a path: ~ Capítulo primero ~
+    is_path = line.startswith(("~/", "~\\", FILE_SCHEME)) or Path(line).is_absolute()
+    return "\n" not in line and (is_link(line) or is_path)
+
+
+def unquoted(argument: str) -> str:
+    """Argument of a prompt without the quotes around a path"""
+    line = argument.strip()
+    return line[1:-1] if len(line) > 2 and line[0] == line[-1] and line[0] in "\"'" else line
 
 
 def source(text: str) -> str:
@@ -64,9 +82,9 @@ def source(text: str) -> str:
     Description:
         A path to a file or a link to a dataset means that the tools read the
         text by path, an empty argument - that the text is already in the
-        conversation, another argument of one word - that the client cut the
-        text; then the model takes the text from the conversation and tells
-        how to call the prompt
+        conversation, the name of a file - that the model finds its path, another
+        argument of one word - that the client cut the text; then the model takes
+        the text from the conversation and tells how to call the prompt
 
     Arguments:
         text (str): Text from the argument of the prompt
@@ -84,12 +102,15 @@ def source(text: str) -> str:
         >>> source('"El').startswith('The argument of the prompt came incomplete ("El)')
         True
     """
-    if is_source(text):
-        return SOURCE.format(source=text.strip())
+    path = unquoted(text)
+    if is_source(path):
+        return SOURCE.format(source=path)
     if is_text(text):
         return f"Text:\n\n{text}"
     if not text.strip():
         return FROM_CONVERSATION
+    if FILE_NAME.fullmatch(path):
+        return LIKE_FILE.format(argument=path)
     return TRUNCATED.format(arguments=text.strip(), from_conversation=FROM_CONVERSATION)
 
 
@@ -148,18 +169,33 @@ def compare_review(text_a: str = "", text_b: str = "") -> str:
     :param text_b: Second text (B); not given - the text from the previous messages of the conversation
     """
     arguments = {"A": text_a, "B": text_b}
+    arguments = {
+        label: unquoted(text) if is_source(unquoted(text)) else text
+        for label, text in arguments.items()
+    }
     given = {label: text for label, text in arguments.items() if is_text(text) or is_source(text)}
-    cut = [
-        text.strip() for label, text in arguments.items() if text.strip() and label not in given
-    ]
-    if len(given) == 1:
-        missing = COMPARE_ONE_FROM_CONVERSATION.format(label="B" if "A" in given else "A")
-    else:
-        missing = "" if given else COMPARE_FROM_CONVERSATION
-    if cut:
-        missing = TRUNCATED.format(arguments=", ".join(cut), from_conversation=missing)
+    files = {
+        label: name
+        for label, text in arguments.items()
+        if label not in given and FILE_NAME.fullmatch(name := unquoted(text))
+    }
+    rest = {
+        label: text.strip()
+        for label, text in arguments.items()
+        if label not in given and label not in files
+    }
+    notes = [f"Text {label}. {LIKE_FILE.format(argument=name)}" for label, name in files.items()]
+    if rest:
+        missing = (
+            COMPARE_FROM_CONVERSATION
+            if len(rest) == len(arguments)
+            else COMPARE_ONE_FROM_CONVERSATION.format(label=", ".join(rest))
+        )
+        if cut := ", ".join(filter(None, rest.values())):
+            missing = TRUNCATED.format(arguments=cut, from_conversation=missing)
+        notes.append(missing)
     texts = "\n\n".join(
-        [missing] * bool(missing)
+        notes
         + [
             COMPARE_SOURCE.format(label=label, source=text.strip(), paths=COMPARE_PATHS[label])
             if is_source(text)
@@ -169,9 +205,9 @@ def compare_review(text_a: str = "", text_b: str = "") -> str:
     )
     return f"""Compare the two texts by style and vocabulary.
 
-1. Call compare_texts with a = [text A] and b = [text B]: the window size is chosen by the length of the texts. If compare_texts answers that there are fewer than two windows (a text of fewer than 200 words), compare the results of analyze_text for both texts.
+1. Call compare_texts with a = [text A] and b = [text B]: the window size is chosen by the length of the texts. If compare_texts answers that there are fewer than two windows (a text of fewer than 200 words), compare the results of analyze_text for both texts with the groups basic, style, morph and syntax.
 2. Call keyness with the text A and reference = the text B, then with positive = false: these are the words more and less frequent in A than in B.
 3. {READ_WARNINGS} With one text per corpus the differences may be features of the text, not of the author or the genre.
-4. Describe the main differences by the features with the largest absolute Cliff's delta and by the keywords, with quotations from both texts.
+4. If the response says that no difference is significant, call compare_texts once more with window = 100; if there is still none, say so first and give the features as observations on these texts, not as differences of style. Otherwise describe the differences with p_holm below 0.05, the largest absolute Cliff's delta first, and the keywords, with quotations from both texts.
 
 {texts}"""

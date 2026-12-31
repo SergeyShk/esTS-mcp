@@ -279,7 +279,7 @@ def test_compare_texts_min_window(semillas):
         for label, lost, total in (("A", 52, 252), ("B", 34, 234))
     ]
     significance = next(item for item in warnings if item.startswith("No difference"))
-    assert "It needs more text; Cliff's delta" in significance
+    assert "it needs more text, and Cliff's delta" in significance
 
 
 def test_compare_texts_auto_window(semillas):
@@ -293,7 +293,24 @@ def test_compare_texts_whole(semillas):
     result = compare_texts([semillas, semillas * 2], [POEM, POEM * 2], whole_texts=True)
     assert result["window"] is None
     assert result["n_windows"] == result["n_texts"] == {"a": 2, "b": 2}
-    assert any("It needs more texts; Cliff's delta" in item for item in result["warnings"])
+    assert any("it needs more texts, and Cliff's delta" in item for item in result["warnings"])
+
+
+def test_compare_texts_equal(semillas):
+    """Without a difference 20 windows of 4000 words are enough to say so, the texts shorter than one do not count"""
+    result = compare_texts([semillas * 16], [semillas * 16], window=200)
+    assert result["n_windows"] == {"a": 20, "b": 20}
+    assert {item["cliff_delta"] for item in result["features"]} == {0.0}
+    assert result["warnings"][-1].endswith(
+        "in A: 20, in B: 20. There is enough text, and no difference of the corpora is found"
+    )
+    short = [REDONDILLAS] * 60
+    few_words = compare_texts([semillas * 8, *short], [semillas * 16], window=100)
+    few_windows = compare_texts([semillas * 16], [semillas * 16], window=250)
+    for less, a in ((few_words, 20), (few_windows, 16)):
+        assert less["n_windows"]["a"] == a
+        expected = "So little text does not show that the corpora are alike"
+        assert any(expected in warning for warning in less["warnings"])
 
 
 def test_compare_texts_paths(tmp_path, semillas):
@@ -381,3 +398,8 @@ def test_compare_texts_limit(monkeypatch, semillas):
         match=rf"^Corpus B is longer than the server limit \(characters: {2 * len(semillas) + 1},",
     ):
         compare_texts([semillas, semillas], [semillas, semillas + "."])
+
+
+def test_keyness_empty_path(dicts):
+    """An empty path is a path not given: the reference is the dictionary"""
+    assert keyness(GATO, reference_path="") == keyness(GATO)

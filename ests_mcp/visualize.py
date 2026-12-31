@@ -1,6 +1,7 @@
 import io
 from collections import Counter
 from collections.abc import Callable, Sequence
+from itertools import chain
 from statistics import mean, median, pstdev
 from typing import TYPE_CHECKING, Annotated, Literal
 
@@ -10,7 +11,7 @@ from fastmcp.utilities.types import Image
 from pydantic import Field
 
 from .analysis import clean, plural
-from .corpus import dispersion_warnings, one_word, text_words
+from .corpus import dispersion_warnings, query_words, read_words
 from .errors import ests_errors
 from .groups.diversity import DIVERSITY_STATS, length_warnings
 from .inputs import PATH, TEXT, load_visualizers, read_source
@@ -101,8 +102,10 @@ def dispersion_plot(text: str, words: Sequence[str]) -> Plot:
 
     if not words:
         raise ToolError("chart=dispersion needs the words in words")
-    sequence = text_words(text, lemmatize=True)
-    targets = list(dict.fromkeys(one_word(word, True, sequence) for word in words))
+    pairs = list(chain.from_iterable(read_words(text, lemmatize=True)))
+    sequence = [word for _, word in pairs]
+    chosen, lemma_notes = query_words(words, pairs, lemmatize=True)
+    targets = list(dict.fromkeys(chosen.values()))
     found = [dispersion(sequence, parts=DISPERSION_PARTS, word=target)[0] for target in targets]
     lines = [
         f"{item.word}: {plural(item.freq, 'occurrence')}, DP {clean(item.dp)}"
@@ -113,7 +116,7 @@ def dispersion_plot(text: str, words: Sequence[str]) -> Plot:
         f"DP - Gries's deviation of proportions over {DISPERSION_PARTS} parts: 0 - the word is "
         "spread evenly over the text, about 0.9 - all the occurrences are in one part"
     )
-    lines += dispersion_warnings(found, DISPERSION_PARTS)
+    lines += dispersion_warnings(found, DISPERSION_PARTS) + lemma_notes
     return lambda ax: ests_dispersion_plot(sequence, targets, ax=ax), lines
 
 

@@ -13,6 +13,7 @@ Preset = Literal["general", "classic"]
 GroupResult = tuple[dict[str, Any], list[str]]
 
 SIGNIFICANT_DIGITS = 4
+SIGNIFICANCE = 0.05
 # The groups readability and unadapted_readability do not count numbers as words, the others do
 NO_WORDS_WARNING = "The group {group} is not computed: the text has no words, and numbers are not counted as words"
 UNDEFINED_PREFIX = "Undefined on this text: "

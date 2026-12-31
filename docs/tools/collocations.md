@@ -4,7 +4,7 @@
 collocations(text="", path=null, window=5, measure="logdice", min_freq=2, node=null, side=null, lemmatize=true, top_n=20)
 ```
 
-Collocations - pairs of words that occur together more often than by chance: set phrases, terms, the company of a word (`node`). A pair is ordered: the right word stands at most `window` words after the left one. With `lemmatize` lemmas of esMorph in the context of the sentence are compared: «estado de ánimo» and «estados de ánimo» are one pair, and the word `node` takes that of its lemmas which occurs in the text («vino» is the wine in a text about wine and venir in a text where someone «vino a casa»). The definitions and formulas of the measures are on the esTS page [Collocations](https://sergeyshk.github.io/esTS/corpus/collocations/).
+Collocations - pairs of words that occur together more often than by chance: set phrases, terms, the company of a word (`node`). A pair is ordered: the right word stands at most `window` words after the left one. With `lemmatize` lemmas of esMorph in the context of the sentence are compared: «estado de ánimo» and «estados de ánimo» are one pair, and the word `node` goes by one lemma: its form if it is a lemma found in the text, or the lemma its occurrences have most often («vino» is the wine in a text about wine and venir in a text where someone «vino a casa»); if the form has other lemmas there too, a warning tells how many occurrences are not counted. The definitions and formulas of the measures are on the esTS page [Collocations](https://sergeyshk.github.io/esTS/corpus/collocations/).
 
 The pair frequency `freq_pair` is the number of position pairs where the right word stands within the window after the left one. A word repeated within the window gives several pairs, so `freq_pair` can exceed the frequency of a word, and such a pair is a repetition rather than a set phrase. The texts of a [query link](find_texts.md) are read separately: a pair is not made of the words of two texts.
 
@@ -97,4 +97,4 @@ In Góngora's sonnet «Mientras por competir con tu cabello» most of the pairs 
 | `n_words` | `integer` | Number of words in the text |
 | `measure` | `string` | The measure and how to read its values |
 | `collocations` | `array[object]` | Pairs by descending measure: the left word `left`, the right one `right`, their frequencies `freq_left` and `freq_right`, the pair frequency `freq_pair` and the value of the measure `score` |
-| `warnings` | `array[string]` | The text is not in Spanish, the `node` word is not in the text, there are no pairs with such a frequency |
+| `warnings` | `array[string]` | The text is not in Spanish, the `node` word is not in the text or its form has other lemmas there, there are no pairs with such a frequency, pairs that may occur together by chance (`log_likelihood`) |

@@ -6,7 +6,7 @@ dispersion(text="", path=null, words=null, parts=10, lemmatize=true, top_n=20)
 
 La dispersión dice cuán uniformemente se reparte una palabra por el texto: distingue una palabra que recorre todo el texto de una palabra concentrada en un solo lugar, aunque su frecuencia no lo haga. El texto se divide en `parts` partes de tamaño aproximadamente igual, mientras que los textos de un [enlace de consulta](find_texts.md) son partes por sí mismos: la medida muestra si una palabra recorre los textos del corpus. Para cada palabra se calculan las medidas de Gries y otras medidas de dispersión. Las definiciones y las fórmulas de las medidas están en la página de esTS [Dispersión de las palabras](https://sergeyshk.github.io/esTS/es/corpus/dispersion/).
 
-Una palabra con una frecuencia menor que el número de partes no puede caer en todas las partes, y sus medidas muestran concentración incluso con el reparto más uniforme: la respuesta advierte de esas palabras. Una palabra ausente del texto tiene frecuencia 0 y medidas `null`. Con `lemmatize` una palabra de `words` toma aquel de sus lemas que aparece en el texto, como hace `node` de [`collocations`](collocations.md).
+Una palabra con una frecuencia menor que el número de partes no puede caer en todas las partes, y sus medidas muestran concentración incluso con el reparto más uniforme: la respuesta advierte de esas palabras. Una palabra ausente del texto tiene frecuencia 0 y medidas `null`. Con `lemmatize` una palabra de `words` se cuenta por un solo lema, como `node` de [`collocations`](collocations.md), y `word` en la respuesta es ese lema.
 
 Errores: los [comunes a las herramientas](index.md#errors), un texto sin palabras, más partes que palabras y una palabra de `words` que no es una sola palabra.
 
@@ -77,7 +77,7 @@ En un párrafo del primer capítulo del Quijote «caballero» aparece desde la p
 | `n_words` | `integer` | Número de palabras del texto |
 | `n_parts` | `integer` | Número de partes: `parts` o el número de textos del enlace de consulta |
 | `words` | `array[object]` | Las palabras en el orden de la petición o por frecuencia descendente: la palabra `word`, la frecuencia `freq` y las medidas de dispersión de abajo |
-| `warnings` | `array[string]` | El texto no está en español, hay palabras que no están en el texto, las frecuencias de palabras son menores que el número de partes |
+| `warnings` | `array[string]` | El texto no está en español, hay palabras que no están en el texto o cuyas formas tienen allí otros lemas, las frecuencias de palabras son menores que el número de partes |
 
 | Medida | Valores |
 | :----- | :------ |

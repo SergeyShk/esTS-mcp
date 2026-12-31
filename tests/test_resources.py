@@ -54,7 +54,9 @@ def test_download_hint(data_dir, monkeypatch):
 
 
 def test_data_status_downloaded(dicts):
-    assert "| lexical, keyness | downloaded |" in data_status()
+    text = data_status()
+    assert "| lexical, keyness | downloaded |" in text
+    assert "ests-mcp download" not in text
 
 
 @pytest.mark.parametrize("resource", [readability_scales, data_status])
