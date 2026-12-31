@@ -1,3 +1,5 @@
+import re
+
 from ests import SyntaxStats
 from ests.constants import SYNTAX_STATS_DESC
 
@@ -75,3 +77,15 @@ def test_syntax_no_verbs():
         f"Undefined on this text: p_passive, noun_verb_ratio - the text has no verbs {base}"
         in warnings
     )
+
+
+def test_syntax_no_punctuation(semillas):
+    """Without punctuation the whole text is one sentence, and the statistics by its length grow with it"""
+    assert all(item.startswith("Undefined") for item in syntax_group(Analysis(semillas))[1])
+    stats, warnings = syntax_group(Analysis(" ".join(re.findall(r"\w+", semillas))))
+    assert warnings[0].startswith("The sentences have more than 100 words on average")
+    names = {"mean_dependency_distance", "tree_depth", "mean_t_unit_len"}
+    names |= {"words_before_root", "p_complex_sents", "syntax_similarity"}
+    names |= {name for name in stats if name.endswith("_per_sent")}
+    assert names < set(warnings[0].names) < set(stats)
+    assert not {"p_passive", "noun_verb_ratio", "max_de_chain_len"} & set(warnings[0].names)

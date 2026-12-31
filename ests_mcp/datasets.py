@@ -62,6 +62,8 @@ HINT_NAMES = 30
 HINT_STOPWORDS = ("del", "los", "las", "una", "que", "con", "por")
 # The smallest similarity of a misspelled word (Quixote)
 CLOSE_WORD = 0.8
+# The smallest similarity of a whole name of several words (Jsoé Zorilla)
+CLOSE_NAME = 0.7
 WORD = re.compile(r"\w+")
 # Between the texts of a query read as one text
 SEPARATOR = "\n\n"
@@ -275,8 +277,9 @@ def words_hint(name: str, field: Literal["author", "title"], query: str) -> str:
         The words of the query of MIN_HINT_WORD letters or more, except the
         articles and prepositions (HINT_STOPWORDS), are compared with the words
         of the names regardless of case and accents, and if no name has any of
-        them - the words closest to them in spelling, if every word has one; the
-        names are given up to HINT_NAMES in alphabetical order
+        them - the words closest to them in spelling, if every word has one, or the
+        name is compared as a whole; the names are given up to HINT_NAMES in
+        alphabetical order
 
     Arguments:
         name (str): Dataset
@@ -309,9 +312,14 @@ def words_hint(name: str, field: Literal["author", "title"], query: str) -> str:
         close = [get_close_matches(word, known, 1, CLOSE_WORD) for word in words]
         hint = f"No {field} of the dataset {name} has a word of «{query}»"
         # An absent work has a word close to some other title too: Lazarillo de Tormes - Tres novelas
-        if not close or not all(close):
-            return hint
-        return f"{hint}; close to it: {matched(set(chain.from_iterable(close)))[1]}"
+        found = ""
+        if close and all(close):
+            found = matched(set(chain.from_iterable(close)))[1]
+        elif len(words) > 1:
+            folded = {fold_diacritics(item): item for item in names}
+            whole = get_close_matches(fold_diacritics(query), folded, cutoff=CLOSE_NAME)
+            found = ", ".join(folded[item] for item in whole)
+        return f"{hint}; close to it: {found}" if found else hint
     if best == len(words):
         return f"{field.capitalize()}s of the dataset {name} with the words of «{query}»: {found}"
     return (

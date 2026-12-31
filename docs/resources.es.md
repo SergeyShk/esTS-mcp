@@ -7,7 +7,7 @@ Los recursos son datos de referencia que un cliente puede adjuntar a una convers
 | URI | Contenido |
 | :-- | :-------- |
 | `ests://scales/readability` | La etapa escolar y la edad del lector de España para las fórmulas de grado, el grado de consenso y RIX, las bandas de la facilidad de lectura de ambos preajustes con el grado que el consenso toma de ellas, las bandas de Legibilidad µ y de LIX |
-| `ests://data` | El directorio de datos y si el diccionario de frecuencias está descargado |
+| `ests://data` | El directorio de datos y si el diccionario de frecuencias está descargado y no está dañado |
 | `ests://datasets` | Los conjuntos de datos de textos de esTS: qué contienen, los filtros de [`find_texts`](tools/find_texts.md) y si están descargados |
 
 En Claude Code un recurso se adjunta con una mención, por ejemplo `@ests:ests://scales/readability`.
@@ -29,7 +29,7 @@ Los argumentos de los prompts son opcionales: sin ellos un prompt toma el texto 
 /mcp__ests__readability_review
 ```
 
-Un texto en un archivo o en un conjunto de datos se pasa con una ruta absoluta al archivo o un [enlace](tools/find_texts.md) `ests://datasets/...`. El modelo lo pasa entonces a las herramientas en `path`, y el texto no pasa por la conversación:
+Un texto en un archivo o en un conjunto de datos se pasa con una ruta absoluta al archivo o un [enlace](tools/find_texts.md) `ests://datasets/...`. El modelo lo pasa entonces a las herramientas en `path` y abre el archivo para las citas:
 
 ```text
 /mcp__ests__readability_review ~/cartas/carta.txt

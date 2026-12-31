@@ -19,9 +19,11 @@ from ests_mcp.server import INSTRUCTIONS, mcp
 from ests_mcp.tools import analyze_text
 
 TEXT = "El perro come carne. La niña juega en el parque."
-TEXT_ARGUMENT = (
-    "Text in Spanish; not given - the text from the previous messages of the conversation"
+SOURCE_ARGUMENT = (
+    "an absolute path to a file or a link ests://datasets/...; not given - the text from the "
+    "previous messages of the conversation"
 )
+TEXT_ARGUMENT = f"Text in Spanish, {SOURCE_ARGUMENT}"
 
 pytestmark = pytest.mark.anyio
 
@@ -117,16 +119,8 @@ async def test_prompts():
         "officialese_review": [("text", TEXT_ARGUMENT)],
         "verse_review": [("text", TEXT_ARGUMENT)],
         "compare_review": [
-            (
-                "text_a",
-                "First text (A); not given - the text from the previous messages of the "
-                "conversation",
-            ),
-            (
-                "text_b",
-                "Second text (B); not given - the text from the previous messages of the "
-                "conversation",
-            ),
+            ("text_a", f"First text (A), {SOURCE_ARGUMENT}"),
+            ("text_b", f"Second text (B), {SOURCE_ARGUMENT}"),
         ],
     }
     assert not any(argument.required for item in prompts.values() for argument in item.arguments)

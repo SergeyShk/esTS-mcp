@@ -7,7 +7,13 @@ from pydantic import Field
 
 from .analysis import SIGNIFICANCE, clean, plural
 from .corpus import sentence_words
-from .data import FREQ_DICT_TITLE, freq_dict, missing_warning
+from .data import (
+    FREQ_DICT_TITLE,
+    damaged_warning,
+    freq_dict,
+    freq_dict_damaged,
+    missing_warning,
+)
 from .errors import ests_errors
 from .inputs import (
     PATH,
@@ -151,6 +157,8 @@ def keyness(
                 missing_warning(FREQ_DICT_TITLE, "the keywords are not computed")
                 + "; the reference can also be another text (reference)"
             )
+        if freq_dict_damaged(source):
+            raise ToolError(damaged_warning(FREQ_DICT_TITLE, "the keywords are not computed"))
         # esTS reads the text in context itself, the response needs the number of words compared
         target = text
         n_words = sum(
@@ -424,6 +432,9 @@ def compare_texts(
         more = {None: "more texts", MIN_WINDOW: "more text"}.get(
             size, "more text or a smaller window"
         )
+        # A smaller window adds windows, not words
+        if size and min(n_windows.values()) >= ENOUGH_WINDOWS:
+            more = "more text"
         warnings.append(
             f"No difference is significant after Holm's correction (p_holm < {SIGNIFICANCE}): "
             f"windows in A: {n_windows['a']}, in B: {n_windows['b']}. "

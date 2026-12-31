@@ -274,6 +274,18 @@ def test_query_lemma_in_text():
     # The word form of the query is a lemma itself and occurs in the text: it goes before the other lemma
     wine = "El vino tinto es bueno. Bebo vino. Mi padre vino."
     assert dispersion(wine, words=["vino"], parts=2)["words"][0]["word"] == "vino"
+    # The lemma that is spelled as the form belongs to another word: every vino here is venir
+    other = "¿Vino tu hermano? No vino nadie. Me gustan los vinos."
+    found = dispersion(other, words=["vino"], parts=2)["words"][0]
+    assert (found["word"], found["freq"]) == ("venir", 2)
+    # One occurrence of the form with another lemma does not outweigh the lemma of the query
+    works = "Los trabajos de campo son duros. Estos trabajos cansan, y otros trabajos no. Yo trabajo mucho."
+    result = dispersion(works, words=["trabajo"], parts=2)
+    assert (result["words"][0]["word"], result["words"][0]["freq"]) == ("trabajo", 3)
+    assert any("are read as trabajar (1)" in item for item in result["warnings"])
+    # Without the form in the text the lemma of the query goes before a more frequent one
+    absent = "Me gustan los vinos. Viene mi padre. Vienen mis hermanos."
+    assert dispersion(absent, words=["vino"], parts=2)["words"][0]["word"] == "vino"
 
 
 def test_query_name():

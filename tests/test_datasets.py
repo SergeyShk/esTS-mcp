@@ -321,6 +321,14 @@ def test_author_hint(sonnets, author, hint):
     assert words_hint("spanish_sonnets", "author", author).startswith(hint)
 
 
+def test_words_hint_short_word(sonnets):
+    """A typo in a word of four letters makes it far from the right one, and the name is compared as a whole"""
+    assert words_hint("spanish_sonnets", "author", "Lius de Gongara") == (
+        "No author of the dataset spanish_sonnets has a word of «Lius de Gongara»; close to it: "
+        "Luis de Góngora"
+    )
+
+
 def test_words_hint_limit(sonnets, monkeypatch):
     monkeypatch.setattr("ests_mcp.datasets.HINT_NAMES", 1)
     assert words_hint("spanish_sonnets", "author", "Rubén Sor") == (

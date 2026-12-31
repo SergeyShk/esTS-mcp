@@ -72,6 +72,27 @@ def dicts(data_dir):
     return data_dir / "dicts"
 
 
+FREQ_HEADER = "lemma\tpos\tipm\trange\tdispersion\tdocs\n"
+
+
+@pytest.fixture(
+    params=[
+        "",
+        f"{FREQ_HEADER}el\tDET\t96989.49\t40\t99\t9091",
+        f"{FREQ_HEADER}el\tDET{chr(0) * 200_000}",
+    ],
+    ids=["empty", "cut row", "zero bytes"],
+)
+def damaged_dict(data_dir, request):
+    """A damaged file of the frequency dictionary"""
+    from ests.datasets.freq_dict import FILENAME, NAME, VERSION
+
+    path = data_dir / "dicts" / f"{NAME}_v{VERSION}"
+    path.mkdir(parents=True)
+    path.joinpath(FILENAME).write_text(request.param, encoding="utf-8")
+    return data_dir / "dicts"
+
+
 GALDOS = "Benito Pérez Galdós"
 PARDO = "Emilia Pardo Bazán"
 # File, genre, author, title, year, country, text: the list of works of SpanishLiterature

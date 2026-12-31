@@ -1,6 +1,6 @@
 from collections.abc import Iterable, Sequence
 
-from .data import FREQ_DICT_TITLE, download_hint, freq_dict
+from .data import FREQ_DICT_TITLE, download_hint, freq_dict, freq_dict_damaged
 from .groups.readability import READING_EASE
 from .inputs import load_ests
 from .settings import Settings
@@ -123,20 +123,23 @@ def data_status() -> str:
 
     Returns:
         str: Markdown text with the data directory, the state of the dictionaries and
-            the command that downloads them if they are not
+            the command that downloads them if they are not downloaded or damaged
     """
     load_ests()
-    downloaded = freq_dict().filepath is not None
+    dictionary = freq_dict()
+    state, hint = "downloaded", ""
+    if dictionary.filepath is None:
+        state, hint = "not downloaded", f"{download_hint('the dictionaries')}. "
+    elif freq_dict_damaged(dictionary):
+        state, hint = "damaged", f"{download_hint('the dictionaries again', '--force')}. "
     rows = [
         "| Data | Groups and tools | State |",
         "|---|---|---|",
-        f"| {FREQ_DICT_TITLE} | lexical, keyness | "
-        f"{'downloaded' if downloaded else 'not downloaded'} |",
+        f"| {FREQ_DICT_TITLE} | lexical, keyness | {state} |",
     ]
     return (
         "# Data of esTS-mcp\n\n"
         f"Data directory: {Settings.from_env().data_dir}\n\n"
         + "\n".join(rows)
-        + ("\n\n" if downloaded else f"\n\n{download_hint('the dictionaries')}. ")
-        + "The datasets of find_texts are in the resource ests://datasets.\n"
+        + f"\n\n{hint}The datasets of find_texts are in the resource ests://datasets.\n"
     )

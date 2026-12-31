@@ -305,11 +305,19 @@ def test_compare_texts_equal(semillas):
         "in A: 20, in B: 20. There is enough text, and no difference of the corpora is found"
     )
     short = [REDONDILLAS] * 60
-    few_words = compare_texts([semillas * 8, *short], [semillas * 16], window=100)
+    few_words = compare_texts([semillas * 13, *short], [semillas * 16], window=150)
     few_windows = compare_texts([semillas * 16], [semillas * 16], window=250)
-    for less, a in ((few_words, 20), (few_windows, 16)):
+    whole = compare_texts([POEM] * 15, [POEM] * 15, whole_texts=True)
+    for less, a, needed in (
+        (few_words, 21, "more text"),
+        (few_windows, 16, "more text or a smaller window"),
+        (compare_texts([semillas * 8], [semillas * 8]), 3, "more text or a smaller window"),
+        (whole, 15, "more texts"),
+    ):
         assert less["n_windows"]["a"] == a
-        expected = "So little text does not show that the corpora are alike"
+        expected = (
+            f"So little text does not show that the corpora are alike: it needs {needed}, and"
+        )
         assert any(expected in warning for warning in less["warnings"])
 
 
@@ -403,3 +411,11 @@ def test_compare_texts_limit(monkeypatch, semillas):
 def test_keyness_empty_path(dicts):
     """An empty path is a path not given: the reference is the dictionary"""
     assert keyness(GATO, reference_path="") == keyness(GATO)
+
+
+def test_keyness_damaged_dictionary(damaged_dict):
+    with pytest.raises(
+        ToolError,
+        match=r"^The frequency dictionary of Google Books Ngram is damaged: the keywords are not",
+    ):
+        keyness(GATO)
