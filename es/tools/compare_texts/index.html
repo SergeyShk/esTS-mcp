@@ -1083,7 +1083,7 @@
 <span class="w">  </span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">    </span><span class="s2">"The mean length of a text is 30 words in A and 48 in B: the features that depend on the length of a text (lexical diversity, shares and frequencies of words) differ because of it too; to compare passages of one length, compare by windows (whole_texts=false)"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"No difference is significant after Holm's correction (p_holm &lt; 0.05): windows in A: 2, in B: 2. So little text does not show that the corpora are alike: it needs more texts, and Cliff's delta is a rough estimate"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"No difference is significant after Holm's correction (p_holm &lt; 0.05): windows in A: 2, in B: 2. It needs more texts; Cliff's delta on so few windows is a rough estimate"</span><span class="p">,</span>
 <span class="w">    </span><span class="s2">"Beyond top_n there are 23 more features with the same absolute Cliff's delta 1.0: with equal delta the features are ordered by the relative difference of the medians; top_n gives more features"</span>
 <span class="w">  </span><span class="p">]</span>
 <span class="p">}</span>
@@ -1130,7 +1130,7 @@
 <td style="text-align: left;"><code>window</code></td>
 <td style="text-align: left;"><code>integer</code></td>
 <td style="text-align: left;"><code>null</code></td>
-<td style="text-align: left;">Tamaño de la ventana en palabras, de 100 a 10 000; sin dar, como mucho 1000 y tal que el texto más corto se divida en al menos dos ventanas, pero no menos de 100</td>
+<td style="text-align: left;">Tamaño de la ventana en palabras, de 100 a 10 000; sin dar, como mucho 1000 y tal que el texto más corto se divida en al menos dos ventanas</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>whole_texts</code></td>
