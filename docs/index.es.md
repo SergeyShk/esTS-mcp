@@ -123,7 +123,7 @@ Ante la pregunta «¿para qué lector está escrito este texto?», el agente lla
         "reading_time": {"value": 0.1187}
       },
       "warnings": [
-        "Sentences in the text: 1, fewer than 30. The readability formulas rest on the mean sentence length, SMOG and SOL on a sample of 30 sentences: on a short text the values are unstable, the consensus grade included, it is a rough estimate"
+        "Sentences in the text: 1, fewer than 30. The readability formulas rest on the mean sentence length, SMOG and SOL on a sample of 30 sentences, Legibilidad µ on the variance of the word lengths: on a short text the values are unstable, the consensus grade included, it is a rough estimate"
       ]
     }
     ```

@@ -38,10 +38,9 @@ READABILITY_STATS = {
     "reading_time": "Reading time in minutes at {speed} words per minute, the silent reading "
     "speed of adults in Spanish",
 }
-# The others do not rest on the sentences
-SENTENCE_FORMULAS = tuple(
-    name for name in READABILITY_STATS if name not in ("mu_index", "reading_time")
-)
+FORMULAS = tuple(name for name in READABILITY_STATS if name != "reading_time")
+# Legibilidad µ does not rest on the sentences
+SENTENCE_FORMULAS = tuple(name for name in FORMULAS if name != "mu_index")
 
 
 def readability_group(analysis: Analysis) -> GroupResult:
@@ -100,9 +99,9 @@ def readability_group(analysis: Analysis) -> GroupResult:
             StatsWarning(
                 f"Sentences in the text: {rs.bs.n_sents}, fewer than {MIN_SENTS}. The readability "
                 "formulas rest on the mean sentence length, SMOG and SOL on a sample of 30 "
-                "sentences: on a short text the values are unstable, the consensus grade "
-                "included, it is a rough estimate",
-                SENTENCE_FORMULAS,
+                "sentences, Legibilidad µ on the variance of the word lengths: on a short text "
+                "the values are unstable, the consensus grade included, it is a rough estimate",
+                FORMULAS,
             )
         )
     return stats, warnings

@@ -8,7 +8,7 @@ MARKER_BASES = {
     "verb_forms": "verb forms",
     "copulas": "copulas ser and estar",
     "adverbs": "adverbs",
-    "nouns_adjectives_adverbs": "nouns, adjectives and adverbs",
+    "nouns_adjectives_adverbs": "common nouns, adjectives and adverbs",
 }
 # Limits of the annotation of esMorph that a share inherits, by the esTS documentation
 MARKER_NOTES = {

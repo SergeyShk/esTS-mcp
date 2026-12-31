@@ -136,7 +136,7 @@ def verse_review(text: str = "") -> str:
 2. {READ_WARNINGS}
 3. Name the meter and its metrical syllables, assess the lines of another length and the lines without the stresses of the meter; if the meter is not determined, suggest what verse it is (a silva, a polymetric poem, free verse).
 4. Describe the rhyme by the schemes of the stanzas and the strophes: consonante or asonante, the form of the poem; and the line endings: aguda, llana, esdrújula.
-5. Assess the sound patterns by the indices of alliteration and assonance of the group phon (repeated sounds, not the rhyme) and quote the lines where they are heard.
+5. Quote the lines where sounds are repeated. The indices of alliteration and assonance of the group phon tell only whether the repetitions gather in places, and only in a text of 100 words and more: they do not say that a poem has no alliteration.
 
 {source(text)}"""
 

@@ -44,9 +44,10 @@ def test_phon_sounds():
     [
         ("Sí", [JUNCTION_REASON, REPETITION_REASON]),
         ("Sol, luna, mar.\nSol", [JUNCTION_REASON]),
+        ("Capítulo 12", [JUNCTION_REASON, REPETITION_REASON]),
         ("123 456 789", [NO_SOUNDS_REASON, JUNCTION_REASON, REPETITION_REASON]),
     ],
-    ids=["one-word", "no-junctions", "numbers"],
+    ids=["one-word", "no-junctions", "word-number", "numbers"],
 )
 def test_phon_undefined(text, reasons):
     """The undefined metrics come with their reason: one word, no junctions, no sounds"""

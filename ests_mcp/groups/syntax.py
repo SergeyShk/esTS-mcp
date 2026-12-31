@@ -6,7 +6,8 @@ L2SCA_CLAUSES = "clauses without the predicates sharing a subject and the infini
 SE_NOTE = (
     "the parser esSyntax takes most of the impersonal se for the se of the passive (se vive "
     "bien) or of a pronominal verb (se trabaja mucho) and at times confuses these two (el "
-    "aumento se analizó), so the impersonal sentences run low: read the two together"
+    "aumento se analizó), so the impersonal sentences run low: read them together "
+    "with the passives with se"
 )
 # Notes to the descriptions of esTS where the name alone does not say how to read a statistic
 SYNTAX_NOTES = {

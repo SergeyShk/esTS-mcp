@@ -44,14 +44,18 @@ def test_morph_shares_compare_lengths(semillas):
     [
         (
             "Quiero salir. Hay que dormir.",
-            ["copulas ser and estar", "adverbs", "nouns, adjectives and adverbs"],
+            ["copulas ser and estar", "adverbs", "common nouns, adjectives and adverbs"],
+        ),
+        (
+            "Juan quiere a María.",
+            ["copulas ser and estar", "adverbs", "common nouns, adjectives and adverbs"],
         ),
         (
             "La casa blanca del río.",
             ["finite forms", "verb forms", "copulas ser and estar", "adverbs"],
         ),
     ],
-    ids=["no-copulas", "no-verbs"],
+    ids=["no-copulas", "no-verbs", "proper-nouns"],
 )
 def test_morph_undefined_by_base(text, bases):
     """The warning names the base that is missing, and the shares of another base stay"""
@@ -83,4 +87,6 @@ def test_marker_bases():
     """Every base of the shares of esTS has a name for the warning"""
     assert set(MARKER_BASES) == set(MORPHOLOGY_MARKERS_BASE.values())
     for name, base in MORPHOLOGY_MARKERS_BASE.items():
-        assert MORPHOLOGY_MARKERS_DESC[name].endswith(f" among the {MARKER_BASES[base]}")
+        # esTS does not say that its nouns are the common ones
+        described = MARKER_BASES[base].removeprefix("common ")
+        assert MORPHOLOGY_MARKERS_DESC[name].endswith(f" among the {described}")

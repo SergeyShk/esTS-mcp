@@ -194,12 +194,7 @@ def texts_table(
         # A group without words gives no statistics at all, and its warning says why
         missing = [key for key in keys if known[group] and key not in known[group]]
         if missing:
-            reasons = [
-                item
-                for item in collected
-                if isinstance(item, StatsWarning) and missing[0] in item.names
-            ]
-            hint = "".join(f"; {item}" for item in merge_warnings(reasons))
+            hint = ""
             if (
                 group == "basic"
                 and missing[0] in BASIC_DISTRIBUTIONS

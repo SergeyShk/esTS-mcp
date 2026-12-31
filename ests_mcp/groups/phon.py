@@ -29,7 +29,7 @@ PHON_NOTES = {
     "second; rare in Spanish; from 0 to 1",
     "p_open_syllables": "syllables ending in a vowel, from 0 to 1",
 }
-JUNCTION_REASON = "the text has no two words of a sentence in a row without a sign or a line break"
+JUNCTION_REASON = "the text has no two words with sounds in a row without a sign or a line break"
 REPETITION_REASON = (
     "the text is shorter than the window or no such sound occurs in two of its words"
 )

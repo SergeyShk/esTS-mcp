@@ -50,18 +50,39 @@ def test_analyze_text_group_options():
     assert result["verse"] != analyze_text(text, groups=("verse",))["verse"]
 
 
-def test_analyze_text_parsed_once(semillas, monkeypatch):
+@pytest.fixture
+def stats_sources(monkeypatch):
+    """What the groups morph and style pass to the classes of esTS"""
+    sources = []
+    for name in ("MorphStats", "StyleStats"):
+        stats = getattr(ests, name)
+        monkeypatch.setattr(
+            ests, name, lambda source, stats=stats: sources.append(source) or stats(source)
+        )
+    return sources
+
+
+def test_analyze_text_parsed_once(semillas, stats_sources):
+    """The groups morph and style read the parsed document only if another group needs the parse"""
     groups = ("morph", "style", "cohesion", "syntax")
     apart = {group: GROUPS[group](Analysis(semillas))[0] for group in groups}
-    parsed = []
-    parse = ests.parse_document
-    monkeypatch.setattr(ests, "parse_document", lambda text: parsed.append(text) or parse(text))
+    assert stats_sources == [semillas, semillas]
+    stats_sources.clear()
     result = analyze_text(semillas, groups=groups)
     assert {group: result[group] for group in groups} == apart
-    assert parsed == [semillas]
-    # The morphology alone is several times faster than the parse
-    assert analyze_text(semillas, groups=("morph", "style"))["morph"] == apart["morph"]
-    assert parsed == [semillas]
+    morph, style = stats_sources
+    assert morph is style
+    assert not isinstance(morph, str)
+    stats_sources.clear()
+    analyze_text(semillas, groups=("morph", "style"))
+    assert stats_sources == [semillas, semillas]
+
+
+def test_per_text_parsed_once(literature, stats_sources):
+    names = ("morph.p_infinitive", "syntax.tree_depth")
+    analyze_text(path=PROSE, per_text=names)
+    assert stats_sources
+    assert not any(isinstance(source, str) for source in stats_sources)
 
 
 def test_analyze_text_markup():
@@ -193,7 +214,7 @@ def test_per_text_warnings(literature):
     [
         ("readability.consensus_grade", ["Sentences in the text: "]),
         ("readability.reading_time", []),
-        ("readability.mu_index", []),
+        ("readability.mu_index", ["Sentences in the text: "]),
         ("lexical.mean_ipm", ["The frequency dictionary of Google Books Ngram is not downloaded"]),
         ("lexical.lexical_density", []),
         ("style.spam", ["Words in the text: 12-72, fewer than 200"]),
