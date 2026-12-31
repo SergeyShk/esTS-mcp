@@ -10,7 +10,9 @@ from typing import Any
 import pytest
 from fastmcp import Client
 
+from ests_mcp.groups import GROUPS
 from ests_mcp.server import mcp
+from ests_mcp.tools import analyze_text
 
 ROOT = Path(__file__).parents[1]
 DOCS = ROOT / "docs"
@@ -157,21 +159,33 @@ def test_examples(page):
         return
     expected = [json.loads(dedent(result)) for _, result in examples]
     assert asyncio.run(responses()) == expected
-    section = next(
-        (part for part in text.split("\n## ") if part.startswith(("Result", "Resultado"))), None
-    )
-    if section is not None:
-        check_result_tables(section, expected[0], page.name.startswith("analyze_text"))
+    section = result_section(text)
+    if section is not None and not page.name.startswith("analyze_text"):
+        check_result_tables(section, expected[0])
 
 
-def check_result_tables(section: str, response: dict[str, Any], stats: bool) -> None:
+@pytest.mark.parametrize("name", ["analyze_text.md", "analyze_text.es.md"])
+def test_statistic_fields(semillas, name):
+    """The table of the fields of a statistic names the fields the groups give, and only them"""
+    response = analyze_text(semillas, groups=tuple(GROUPS))
+    fields = {key for group in GROUPS for stat in response[group].values() for key in stat}
+    table = result_section((DOCS / "tools" / name).read_text(encoding="utf-8")).split("\n\n")[2]
+    assert set(re.findall(r"^\| `(\w+)`", table, re.MULTILINE)) == fields
+
+
+def result_section(text: str) -> str | None:
+    """Section of a page about the response of its tool"""
+    parts = text.split("\n## ")
+    return next((part for part in parts if part.startswith(("Result", "Resultado"))), None)
+
+
+def check_result_tables(section: str, response: dict[str, Any]) -> None:
     """
     The tables of the result section describe the fields of the response of the example
 
     Description:
-        The first table is the fields of the response (of a statistic for analyze_text), the
-        others are the fields of the items of the lists of the response; every field of an item
-        is named in the section
+        The first table is the fields of the response, the others are the fields of the items
+        of its lists; every field of an item is named in the section
     """
     tables = [
         [row.split(" | ")[0] for row in block.splitlines()[2:]]
@@ -179,17 +193,7 @@ def check_result_tables(section: str, response: dict[str, Any], stats: bool) -> 
         if block.startswith("| ")
     ]
     names = [set(FIELD.findall(" ".join(cells))) for cells in tables]
-    if stats:
-        fields = {
-            key
-            for group in response.values()
-            if isinstance(group, dict)
-            for stat in group.values()
-            for key in stat
-        }
-        assert fields <= names[0]
-    else:
-        assert names[0] == set(response)
+    assert names[0] == set(response)
     elements = [
         item
         for value in response.values()

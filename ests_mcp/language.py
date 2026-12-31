@@ -10,6 +10,11 @@ MIN_LATIN_SHARE = 0.5
 MIN_KNOWN_SHARE = 0.75
 MIN_WORDS = 5
 WORD = re.compile(r"[^\W\d_]+")
+# Fenced code, HTML tags, addresses, rows of a table
+MARKUP = re.compile(
+    r"```(?s:.*?)```|<[A-Za-z/!][^<>\n]*>|(?:https?://|www\.)\S+|^[ \t]*\|[^\n]*\|[ \t]*$", re.M
+)
+MAX_MARKUP_SHARE = 0.05
 NO_LETTERS = (
     "The text has no letters: esTS computes the statistics over words, and for a text of "
     "numbers and signs their values make no sense"
@@ -75,6 +80,32 @@ def language_warnings(text: str) -> list[str]:
             "and analyzes words by the rules of Spanish, so the values may make no sense"
         ]
     return []
+
+
+def markup_warnings(text: str) -> list[str]:
+    """
+    Warning about a text with the markup of a page in it
+
+    Arguments:
+        text (str): Text passed to a tool
+
+    Returns:
+        list[str]: Warning if code, HTML tags, links and rows of tables take more than 5% of
+            the characters, or an empty list
+
+    Example:
+        >>> markup_warnings("El perro come carne.")
+        []
+        >>> markup_warnings("<p>El perro</p> come carne.")
+        ['Code, HTML tags, links and rows of tables take 25% of the characters, and esTS counts them as words and sentences: pass the text without them']
+    """
+    count = sum(map(len, MARKUP.findall(text)))
+    if count <= MAX_MARKUP_SHARE * len(text):
+        return []
+    return [
+        f"Code, HTML tags, links and rows of tables take {_percent(count, len(text))} of the "
+        "characters, and esTS counts them as words and sentences: pass the text without them"
+    ]
 
 
 def _percent(count: int, total: int) -> str:

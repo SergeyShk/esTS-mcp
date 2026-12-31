@@ -50,6 +50,8 @@ async def test_tools():
         assert tool.annotations.read_only_hint
         assert tool.annotations.idempotent_hint
         assert not tool.annotations.open_world_hint
+        # Claude Code cuts a longer description of a tool loaded upfront
+        assert len(tool.description) <= 4096
     assert tools["kwic"].input_schema["required"] == ["keyword"]
     assert tools["find_texts"].input_schema["required"] == ["dataset"]
     assert tools["visualize"].input_schema["required"] == ["chart"]

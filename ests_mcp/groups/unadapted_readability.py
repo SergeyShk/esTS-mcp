@@ -1,4 +1,4 @@
-from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat
+from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, sentence_warnings, stat
 
 HARDER = "the higher the harder the text"
 # Language, readers and direction of the scale - by the esTS documentation of the formulas
@@ -20,6 +20,8 @@ UNADAPTED_NOTES = {
     "elf": f"English texts for reading aloud; {HARDER}",
     "wheeler_smith": f"English primary school texts; {HARDER}",
 }
+# FORCAST rests on the monosyllabic words only
+SENTENCE_FORMULAS = tuple(name for name in UNADAPTED_NOTES if name != "forcast")
 
 
 def unadapted_readability_group(analysis: Analysis) -> GroupResult:
@@ -60,5 +62,6 @@ def unadapted_readability_group(analysis: Analysis) -> GroupResult:
         "The formulas of unadapted_readability were made for other languages: they give no "
         "Spanish grade, and a Spanish word has more syllables than an English one, so the "
         "formulas of syllables read a Spanish text as harder; the values compare Spanish "
-        "texts with each other"
+        "texts with each other",
+        *sentence_warnings(urs.bs.n_words / urs.bs.n_sents, SENTENCE_FORMULAS),
     ]

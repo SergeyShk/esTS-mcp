@@ -1,9 +1,12 @@
+import json
 import math
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from functools import cached_property
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 if TYPE_CHECKING:
+    from anyseg import Document
     from ests import BasicStats
 
 Preset = Literal["general", "classic"]
@@ -13,6 +16,47 @@ SIGNIFICANT_DIGITS = 4
 # The groups readability and unadapted_readability do not count numbers as words, the others do
 NO_WORDS_WARNING = "The group {group} is not computed: the text has no words, and numbers are not counted as words"
 UNDEFINED_PREFIX = "Undefined on this text: "
+OTHER_REASON = "the value is undefined on such a text"
+# Characters of the lines or rows of a response in JSON
+RESPONSE_BUDGET = 40_000
+# The parse takes several times longer than the morphology the groups morph and style need
+PARSED_GROUPS = frozenset({"cohesion", "syntax"})
+# Prose does not have such sentences, a poem of a single sentence does
+MAX_SENT_WORDS = 100
+
+
+class StatsWarning(str):
+    """
+    Warning about some of the statistics of a group
+
+    Arguments:
+        template (str): Text, with {names} in place of the names of the statistics if it lists them
+        names (Iterable[str]): Statistics the warning is about
+
+    Methods:
+        only: The warning about the statistics of a list
+
+    Example:
+        >>> warning = StatsWarning("Undefined: {names} - the text is short", ["hdd", "mtld"])
+        >>> warning
+        'Undefined: hdd, mtld - the text is short'
+        >>> warning.only(["mtld", "ttr"]), warning.only(["ttr"])
+        ('Undefined: mtld - the text is short', None)
+    """
+
+    template: str
+    names: tuple[str, ...]
+
+    def __new__(cls, template: str, names: Iterable[str]) -> Self:
+        names = tuple(names)
+        warning = super().__new__(cls, template.replace("{names}", ", ".join(names)))
+        warning.template, warning.names = template, names
+        return warning
+
+    def only(self, keys: Iterable[str]) -> "StatsWarning | None":
+        """The warning about those of its statistics that are in keys; None - there are none"""
+        names = [name for name in self.names if name in keys]
+        return StatsWarning(self.template, names) if names else None
 
 
 @dataclass(frozen=True)
@@ -39,20 +83,26 @@ class Analysis:
     Text with the settings and the esTS objects shared by the statistic groups
 
     Description:
-        The basic statistics of the group basic are computed on first access
+        The basic statistics of the group basic and the parsed document of the groups
+        cohesion and syntax are computed on first access
 
     Arguments:
         text (str): Text in Spanish
         options (Options): Settings of the groups; None - the defaults
+        groups (Iterable[str]): Groups computed on the text
 
     Attributes:
         text (str): Text in Spanish
         options (Options): Settings of the groups
+        parsed (bool): One of the groups needs the parsed document
     """
 
-    def __init__(self, text: str, options: Options | None = None) -> None:
+    def __init__(
+        self, text: str, options: Options | None = None, groups: Iterable[str] = ()
+    ) -> None:
         self.text = text
         self.options = Options() if options is None else options
+        self.parsed = not PARSED_GROUPS.isdisjoint(groups)
 
     @cached_property
     def basic(self) -> "BasicStats":
@@ -60,6 +110,18 @@ class Analysis:
         from ests import BasicStats
 
         return BasicStats(self.text, normalize=True)
+
+    @cached_property
+    def document(self) -> "Document":
+        """Document of anySeg with the morphology and the dependency tree"""
+        from ests import parse_document
+
+        return parse_document(self.text)
+
+    @property
+    def source(self) -> "str | Document":
+        """Source of the groups morph and style: the document if the text is parsed anyway, or the text"""
+        return self.document if self.parsed else self.text
 
 
 def clean(value: Any) -> Any:
@@ -139,7 +201,64 @@ def undefined_warnings(stats: dict[str, dict[str, Any]], reason: str) -> list[st
     names = [name for name, item in stats.items() if item["value"] is None]
     if not names:
         return []
-    return [f"{UNDEFINED_PREFIX}{', '.join(names)} - {reason}"]
+    return [StatsWarning(f"{UNDEFINED_PREFIX}{{names}} - {reason}", names)]
+
+
+def reason_warnings(
+    stats: dict[str, dict[str, Any]], reasons: Mapping[str, str], other: str = OTHER_REASON
+) -> list[str]:
+    """
+    Warnings about the statistics undefined on the text, one for every reason
+
+    Arguments:
+        stats (dict[str, dict[str, Any]]): Statistics of a group
+        reasons (Mapping[str, str]): Why the value of a statistic is undefined, by its name
+        other (str): Reason of the statistics that are not in reasons
+
+    Returns:
+        list[str]: Warnings in the order of the statistics
+
+    Example:
+        >>> reason_warnings({"p_ser": {"value": None}}, {"p_ser": "no copulas"})
+        ['Undefined on this text: p_ser - no copulas']
+    """
+    by_reason: dict[str, dict[str, dict[str, Any]]] = {}
+    for name, item in stats.items():
+        by_reason.setdefault(reasons.get(name, other), {})[name] = item
+    return [
+        warning
+        for reason, items in by_reason.items()
+        for warning in undefined_warnings(items, reason)
+    ]
+
+
+def sentence_warnings(mean_len: float, names: Iterable[str]) -> list[str]:
+    """
+    Warning about a text whose sentences are too long to be sentences
+
+    Arguments:
+        mean_len (float): Words per sentence
+        names (Iterable[str]): Statistics that rest on the length of the sentences
+
+    Returns:
+        list[str]: Warning if a sentence has more than 100 words on average, or an empty list
+
+    Example:
+        >>> sentence_warnings(21.5, ["lix"])
+        []
+        >>> sentence_warnings(1980, ["lix"])
+        ['The sentences have more than 100 words on average: either the punctuation between them is lost or, as in some verse, they are that long; the values that rest on their length say nothing about the difficulty of the text']
+    """
+    if mean_len <= MAX_SENT_WORDS:
+        return []
+    return [
+        StatsWarning(
+            f"The sentences have more than {MAX_SENT_WORDS} words on average: either the "
+            "punctuation between them is lost or, as in some verse, they are that long; the values "
+            "that rest on their length say nothing about the difficulty of the text",
+            names,
+        )
+    ]
 
 
 def plural(count: int, noun: str) -> str:
@@ -158,3 +277,26 @@ def plural(count: int, noun: str) -> str:
         ('1 word', '250 words')
     """
     return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
+def within_budget(rows: list[dict[str, Any]], budget: int) -> list[dict[str, Any]]:
+    """
+    First rows of a response that fit a number of characters, at least one
+
+    Arguments:
+        rows (list[dict[str, Any]]): Rows
+        budget (int): Largest number of characters of the rows in JSON
+
+    Returns:
+        list[dict[str, Any]]: First rows
+
+    Example:
+        >>> within_budget([{"word": "luz"}, {"word": "sol"}, {"word": "luna"}], 32)
+        [{'word': 'luz'}, {'word': 'sol'}]
+    """
+    size = 0
+    for number, row in enumerate(rows):
+        size += len(json.dumps(row, ensure_ascii=False))
+        if number and size > budget:
+            return rows[:number]
+    return rows

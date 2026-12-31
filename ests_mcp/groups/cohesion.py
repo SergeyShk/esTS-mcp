@@ -1,7 +1,4 @@
-from collections import defaultdict
-from typing import Any
-
-from ..analysis import Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import OTHER_REASON, Analysis, GroupResult, reason_warnings, stat
 
 # Definitions of the metrics table of the esTS documentation where the short description is not enough
 COHESION_NOTES = {
@@ -32,7 +29,8 @@ COHESION_NOTES = {
     "p_pronouns": "pronouns and the possessive, demonstrative and personal determiners (mi "
     "libro, este libro) among the words",
     "p_demonstratives": "among the words",
-    "p_given": "share of the content words whose lemma was used before in the text",
+    "p_given": "share of the content words whose lemma was used before in the text; grows with "
+    "the length of the text",
     "tense_repetition": "share of the pairs of adjacent sentences with the same dominant tense",
     "mood_repetition": "share of the pairs of adjacent sentences with the same dominant mood",
     "temporal_cohesion": "mean of the repetitions of the tense and of the mood",
@@ -41,8 +39,8 @@ CONNECTOR_NOTES = {
     "connectors": "discourse markers and conjunctions of the dictionary of esTS (porque, sin "
     "embargo, es decir), found by their context rules",
     "connectors_inter": "at the start of a sentence - Sin embargo, Por lo tanto, Además, "
-    "Porque after a question; besides the subordinating conjunctions and prepositions that "
-    "belong to their own sentence (Cuando llegó, A pesar de la lluvia)",
+    "Porque after a question; except the subordinating conjunctions and prepositions whose "
+    "clause or phrase belongs to the same sentence (Cuando llegó, A pesar de la lluvia)",
     "connectors_intra": "all the others - inside a sentence (Él, sin embargo, se fue) and the "
     "subordinating conjunctions and prepositions at its start (Cuando llegó)",
     "connectors_additive": "ordinals included (en primer lugar)",
@@ -62,7 +60,6 @@ ONE_PARAGRAPH_REASON = (
     "has one paragraph (a paragraph is {paragraph}; a paragraph without content words, such "
     "as the number of a chapter, joins its neighbour)"
 )
-# A paragraph of the cohesion: a line of the text or, with blank_lines, a part between blank lines
 PARAGRAPHS = {False: "a line of the text", True: "a part of the text between blank lines"}
 OVERLAP_ITEMS = {
     "noun": "nouns",
@@ -80,7 +77,6 @@ COHESION_REASONS = {
     "mood_repetition": TEMPORAL_REASON,
     "temporal_cohesion": TEMPORAL_REASON,
 }
-OTHER_REASON = "the value is undefined on such a text"
 
 
 def cohesion_group(analysis: Analysis) -> GroupResult:
@@ -88,7 +84,7 @@ def cohesion_group(analysis: Analysis) -> GroupResult:
     Cohesion statistics of a text in the manner of Coh-Metrix
 
     Description:
-        The metrics of CohesionStats of esTS on a string: the parts of speech,
+        The metrics of CohesionStats of esTS on the parsed text: the parts of speech,
         tense and mood by esMorph in the context of the sentence, the connectors
         by the dictionary of esTS with its context rules, apart for the links
         between and inside sentences; a paragraph is a line of the text, and
@@ -116,39 +112,33 @@ def cohesion_group(analysis: Analysis) -> GroupResult:
     from ests import CohesionStats
 
     blank_lines = analysis.options.blank_lines
-    cs = CohesionStats(analysis.text, blank_lines=blank_lines)
+    paragraph = PARAGRAPHS[blank_lines]
+    cs = CohesionStats(analysis.document, blank_lines=blank_lines)
     stats = {}
+    reasons = {}
     for name, value in cs.get_stats().items():
         description = cs.stats_desc[name]
         if name in COHESION_NOTES:
-            note = COHESION_NOTES[name].format(paragraph=PARAGRAPHS[blank_lines])
+            note = COHESION_NOTES[name].format(paragraph=paragraph)
             description = f"{description}: {note}, from 0 to 1"
         elif name in CONNECTOR_NOTES:
             description = f"{description}: {CONNECTOR_NOTES[name]}"
         stats[name] = stat(value, description)
-    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, item in stats.items():
         kind = OVERLAP_ITEMS.get(name.split("_")[0])
         if name.endswith("_2_sent"):
-            reason = (
+            reasons[name] = (
                 FEW_SENTS_REASON
                 if cs.n_sents < 3
                 else f"the sentences of the text but the last two have no {kind}"
             )
         elif name.endswith("_para"):
-            reason = (
-                ONE_PARAGRAPH_REASON.format(paragraph=PARAGRAPHS[blank_lines])
+            reasons[name] = (
+                ONE_PARAGRAPH_REASON.format(paragraph=paragraph)
                 if cs.n_paragraphs < 2
                 else f"the paragraphs of the text but the last one have no {kind}"
             )
         elif "_overlap_" in name:
-            reason = OVERLAP_REASON
+            reasons[name] = OVERLAP_REASON
         else:
-            reason = COHESION_REASONS.get(name, OTHER_REASON)
-        by_reason[reason][name] = item
-    warnings = [
-        warning
-        for reason, items in by_reason.items()
-        for warning in undefined_warnings(items, reason)
-    ]
-    return stats, warnings
+            reasons[name] = COHESION_REASONS.get(name, OTHER_REASON)
+    return stats, reason_warnings(stats, reasons)

@@ -84,3 +84,11 @@ def test_readability_mu_undefined():
         "Undefined on this text: mu_index - Legibilidad µ needs two or more words, not all of "
         "one length"
     )
+
+
+def test_readability_no_punctuation():
+    """A text without periods has no sentences to measure"""
+    warning = readability_group(Analysis("gato perro " * 101))[1][0]
+    assert warning.startswith("The sentences have more than 100 words on average")
+    assert "consensus_grade" in warning.names
+    assert "mu_index" not in warning.names

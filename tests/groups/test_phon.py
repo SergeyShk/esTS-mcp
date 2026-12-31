@@ -1,8 +1,16 @@
+import pytest
 from anyts.constants import PHON_STATS_DESC
 from ests import PhonStats
 
 from ests_mcp.analysis import Analysis, clean
-from ests_mcp.groups.phon import JUNCTION_REASON, PHON_NOTES, PHON_REASONS, phon_group
+from ests_mcp.groups.phon import (
+    JUNCTION_REASON,
+    NO_SOUNDS_REASON,
+    PHON_NOTES,
+    PHON_REASONS,
+    REPETITION_REASON,
+    phon_group,
+)
 
 
 def test_phon_group(semillas):
@@ -31,21 +39,29 @@ def test_phon_sounds():
     assert stats["p_voiceless"]["value"] == 0.3333
 
 
-def test_phon_undefined():
-    """A text shorter than the window of the alliteration gives no repetition indices"""
-    stats, warnings = phon_group(Analysis("Sí"))
-    assert stats["alliteration"]["value"] is None
-    assert stats["assonance"]["value"] is None
-    assert warnings[0].startswith(
-        "Undefined on this text: alliteration, assonance - the text is shorter than the window"
-    )
+@pytest.mark.parametrize(
+    ("text", "reasons"),
+    [
+        ("Sí", [JUNCTION_REASON, REPETITION_REASON]),
+        ("Sol, luna, mar.\nSol", [JUNCTION_REASON]),
+        ("Capítulo 12", [JUNCTION_REASON, REPETITION_REASON]),
+        ("123 456 789", [NO_SOUNDS_REASON, JUNCTION_REASON, REPETITION_REASON]),
+    ],
+    ids=["one-word", "no-junctions", "word-number", "numbers"],
+)
+def test_phon_undefined(text, reasons):
+    """The undefined metrics come with their reason: one word, no junctions, no sounds"""
+    stats, warnings = phon_group(Analysis(text))
+    warnings = [warning for warning in warnings if warning.startswith("Undefined")]
+    assert [warning.split(" - ", 1)[1] for warning in warnings] == reasons
+    undefined = {name for name, item in stats.items() if item["value"] is None}
+    assert undefined == {name for warning in warnings for name in warning.names}
 
 
-def test_phon_no_junctions():
-    """The shares of the junctions are undefined if a sign or a line break parts every two words"""
-    stats, warnings = phon_group(Analysis("Sol, luna, mar.\nCielo"))
-    assert stats["p_junction_hiatus"]["value"] is None
-    assert stats["p_junction_clusters"]["value"] is None
-    assert warnings == [
-        f"Undefined on this text: p_junction_hiatus, p_junction_clusters - {JUNCTION_REASON}"
-    ]
+@pytest.mark.parametrize(("n_words", "expected"), [(99, 1), (100, 0)])
+def test_phon_short_text(n_words, expected):
+    """The indices of alliteration and assonance are not read on a text shorter than 100 words"""
+    text = " ".join(["el gato duerme en la casa"] * 17)
+    _, warnings = phon_group(Analysis(" ".join(text.split()[:n_words])))
+    assert len(warnings) == expected
+    assert all(warning.names == ("alliteration", "assonance") for warning in warnings)

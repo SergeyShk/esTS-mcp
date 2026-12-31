@@ -62,3 +62,16 @@ def test_syntax_new_metric(monkeypatch):
     monkeypatch.setattr(SyntaxStats, "ellipses_per_sent", 0.5, raising=False)
     stats, _ = syntax_group(Analysis("El perro come carne."))
     assert stats["ellipses_per_sent"] == {"value": 0.5, "description": "Ellipses per sentence"}
+
+
+def test_syntax_no_verbs():
+    """The copula ser is an auxiliary and no verb of the shares"""
+    _, warnings = syntax_group(Analysis("Ella es médica."))
+    base = "but auxiliaries and copulas"
+    assert (
+        f"Undefined on this text: verb_valency - the text has no finite verbs {base}" in warnings
+    )
+    assert (
+        f"Undefined on this text: p_passive, noun_verb_ratio - the text has no verbs {base}"
+        in warnings
+    )

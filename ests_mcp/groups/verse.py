@@ -1,15 +1,23 @@
-from collections import Counter, defaultdict
+from collections import Counter
 from string import ascii_lowercase
 from typing import Any
 
-from ..analysis import NO_WORDS_WARNING, Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import (
+    NO_WORDS_WARNING,
+    Analysis,
+    GroupResult,
+    reason_warnings,
+    stat,
+    undefined_warnings,
+)
 
 TOP_SCHEMES = 10
 MAX_SCHEME = 32
 
 # Notes to the descriptions of esTS: what a statistic computes
 VERSE_NOTES = {
-    "n_lines": "lines with Spanish words",
+    "n_lines": "lines with Spanish words; a title and the name of the author in the text count "
+    "as lines too",
     "n_stanzas": "the stanzas are split by blank lines",
     "meter": "the name of the verse by its metrical syllables (octosílabo, endecasílabo, "
     "alejandrino), counted with the synalephas and the law of the final stress; a compound "
@@ -62,7 +70,6 @@ VERSE_REASONS = {
     "p_pyrrhics": METER_REASON,
 }
 NO_LINES_REASON = "the text has no lines with Spanish words"
-OTHER_REASON = "the value is undefined on such a text"
 
 
 def stanza_scheme(scheme: str) -> str:
@@ -146,11 +153,5 @@ def verse_group(analysis: Analysis) -> GroupResult:
     stats["form"] = stat(vs.form, FORM)
     if not vs.n_lines:
         return stats, undefined_warnings(stats, NO_LINES_REASON)
-    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, item in stats.items():
-        if name != "form":
-            by_reason[VERSE_REASONS.get(name, OTHER_REASON)][name] = item
-    warnings = []
-    for reason, items in by_reason.items():
-        warnings += undefined_warnings(items, reason)
-    return stats, warnings
+    others = {name: item for name, item in stats.items() if name != "form"}
+    return stats, reason_warnings(others, VERSE_REASONS)

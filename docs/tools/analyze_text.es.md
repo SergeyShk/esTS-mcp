@@ -10,7 +10,7 @@ Errores: los [comunes a las herramientas](index.md#errors) y además:
 
 - el texto no tiene palabras para el grupo `basic`, `diversity`, `morph`, `phon`, `cohesion`, `style` o `syntax`; los grupos `readability`, `lexical`, `verse` y `unadapted_readability` de un texto así quedan vacíos, y una advertencia dice por qué;
 - un `groups` vacío sin `per_text`;
-- `per_text` sin un enlace de consulta en `path`, una estadística de `per_text` que no es «grupo.clave» o que ningún texto tiene (las distribuciones del grupo `basic` necesitan `distributions=true`).
+- `per_text` sin un enlace a un conjunto de datos en `path`, una estadística de `per_text` que no es «grupo.clave» o que ningún texto tiene (las distribuciones del grupo `basic` necesitan `distributions=true`).
 
 === "Llamada"
 
@@ -61,7 +61,7 @@ Errores: los [comunes a las herramientas](index.md#errors) y además:
 | `blank_lines` | `boolean` | `false` | Un párrafo es la parte del texto entre líneas en blanco y no una línea (el grupo `cohesion`): para un texto cuyas líneas están cortadas dentro de sus párrafos |
 | `seseo` | `boolean` | `false` | Leer la rima con seseo (el grupo `verse`): la z, y la c ante e y ante i, riman con la s (voz - dos, taza - casa), como riman los poetas de Andalucía, de Canarias y de América |
 | `descriptions` | `boolean` | `true` | Añadir las descripciones a las estadísticas |
-| `per_text` | `array[string]` | `[]` | Estadísticas «grupo.clave» (`verse.meter`, `readability.consensus_grade`), hasta 10, para cada texto del enlace de consulta en `path`: la respuesta es una tabla de textos en lugar de los grupos |
+| `per_text` | `array[string]` | `[]` | Estadísticas «grupo.clave» (`verse.meter`, `readability.consensus_grade`), hasta 10, para cada texto del enlace en `path`: la respuesta es una tabla de textos en lugar de los grupos |
 
 ## Grupos { #groups }
 
@@ -99,7 +99,7 @@ Oraciones, palabras, sílabas, caracteres, letras, espacios y signos de puntuaci
 `readability` · [ReadabilityStats](https://sergeyshk.github.io/esTS/es/stats/readability_stats/) · [`ests://scales/readability`](../resources.md#resources)
 { .metric-meta }
 
-Grado de consenso y las fórmulas para el español: la facilidad de lectura de Flesch con los coeficientes del preajuste, Gutiérrez de Polini, Crawford, Legibilidad µ, SOL, LIX, RIX, el tiempo de lectura. Las fórmulas de grado (Crawford, SOL), el grado de consenso y RIX se interpretan como una etapa del sistema escolar español y la edad del lector; la facilidad de lectura, Legibilidad µ y LIX, como una banda de su propia escala; Gutiérrez de Polini y el tiempo de lectura no tienen escala. `readability_preset` fija los coeficientes de la facilidad de lectura y su escala, de la que el grado de consenso también toma un grado; las demás fórmulas no dependen de él. Los números no cuentan como palabras. En un texto de menos de 30 oraciones las fórmulas son inestables, y la respuesta lo advierte.
+Grado de consenso y las fórmulas para el español: la facilidad de lectura de Flesch con los coeficientes del preajuste, Gutiérrez de Polini, Crawford, Legibilidad µ, SOL, LIX, RIX, el tiempo de lectura. Las fórmulas de grado (Crawford, SOL), el grado de consenso y RIX se interpretan como una etapa del sistema escolar español y la edad del lector; la facilidad de lectura, Legibilidad µ y LIX, como una banda de su propia escala; Gutiérrez de Polini y el tiempo de lectura no tienen escala. `readability_preset` fija los coeficientes de la facilidad de lectura y su escala, de la que el grado de consenso también toma un grado; las demás fórmulas no dependen de él. Los números no cuentan como palabras. En un texto de menos de 30 oraciones las fórmulas son inestables, y en un texto que ha perdido la puntuación no significan nada: la respuesta advierte de ambas cosas.
 
 </div>
 
@@ -132,7 +132,7 @@ Las categorías gramaticales y 15 rasgos gramaticales según esMorph en el conte
 `phon` · [PhonStats](https://sergeyshk.github.io/esTS/es/stats/phon_stats/)
 { .metric-meta }
 
-Las proporciones de vocales, sonantes y obstruyentes sonoras y sordas, la razón de consonantes y vocales, los grupos consonánticos pesados, los hiatos dentro de las palabras y en las uniones de palabras, las uniones abiertas a una sinalefa, las uniones de 4 o más consonantes, la entropía de los patrones de consonantes y vocales de las palabras, la dureza, las sílabas abiertas y la longitud de la sílaba, los índices de aliteración y de asonancia. Se calculan según la transcripción de las palabras en la pronunciación de España: ch, ll, rr y qu son un sonido, la h ninguno.
+Las proporciones de vocales, sonantes y obstruyentes sonoras y sordas, la razón de consonantes y vocales, los grupos consonánticos pesados, los hiatos dentro de las palabras y en las uniones de palabras, las uniones abiertas a una sinalefa, las uniones de 4 o más consonantes, la entropía de los patrones de consonantes y vocales de las palabras, la dureza, las sílabas abiertas y la longitud de la sílaba, los índices de aliteración y de asonancia. Se calculan según la transcripción de las palabras en la pronunciación de España: ch, ll, rr y qu son un sonido, la h ninguno. Los índices de aliteración y de asonancia son aleatorios en un texto de menos de 100 palabras, y la respuesta lo advierte.
 
 </div>
 
@@ -178,7 +178,7 @@ La proporción de palabras que están en el diccionario de frecuencias de Google
 `verse` · [VerseStats](https://sergeyshk.github.io/esTS/es/stats/verse_stats/)
 { .metric-meta }
 
-Los versos y las estrofas, el metro y sus sílabas métricas contadas con sinalefas y con la ley del acento final, los versos fuera del metro y los versos sin sus acentos rítmicos, la proporción de versos rimados (en consonante o en asonante) y los esquemas de rima de las estrofas, las terminaciones agudas, llanas y esdrújulas, las estrofas (cuarteto, redondilla, terceto, lira, décima) y la forma del poema (soneto, romance, silva). Una línea del texto es un verso, una línea en blanco separa las estrofas. Los acentos salen de la ortografía: no hace falta ningún diccionario. Con `seseo` la z, y la c ante e y ante i, riman con la s.
+Los versos y las estrofas, el metro y sus sílabas métricas contadas con sinalefas y con la ley del acento final, los versos fuera del metro y los versos sin sus acentos rítmicos, la proporción de versos rimados (en consonante o en asonante) y los esquemas de rima de las estrofas, las terminaciones agudas, llanas y esdrújulas, las estrofas (cuarteto, redondilla, terceto, lira, décima) y la forma del poema (soneto, romance, silva). Una línea del texto es un verso, una línea en blanco separa las estrofas; el título y el nombre del autor también cuentan como versos, así que conviene quitarlos. Los acentos salen de la ortografía: no hace falta ningún diccionario. Con `seseo` la z, y la c ante e y ante i, riman con la s.
 
 </div>
 
@@ -189,7 +189,7 @@ Los versos y las estrofas, el metro y sus sílabas métricas contadas con sinale
 `syntax` · [SyntaxStats](https://sergeyshk.github.io/esTS/es/stats/syntax_stats/)
 { .metric-meta }
 
-La sintaxis según el árbol de dependencias de esSyntax: la distancia de las dependencias, la profundidad y la forma del árbol, las palabras antes de la raíz, la valencia del verbo, las cláusulas, las cláusulas subordinadas y de infinitivo, los índices de L2SCA (unidades T, sintagmas verbales, sintagmas coordinados, nominales complejos), las cadenas de coordinación, los modificadores del sustantivo, las cadenas preposicionales y las cadenas de de («el aumento de la eficiencia del uso de los recursos»), las cláusulas de participio y de gerundio, la pasiva con ser y con se, el se impersonal, los infinitivos, las negaciones, los predicados escindidos («llevar a cabo», «hacer una revisión»), el orden de los sujetos y de los objetos, la semejanza de las oraciones contiguas, la razón de sustantivos y verbos. Una cláusula de infinitivo («quiere salir», «salió para ayudar») es una cláusula propia, pero no subordinada, mientras que una perífrasis («puede salir», «tiene que venir») es una sola cláusula. El analizador toma casi todo se sin sujeto propio por el se de la pasiva, así que la pasiva con se sale alta y el se impersonal bajo: se leen juntos.
+La sintaxis según el árbol de dependencias de esSyntax: la distancia de las dependencias, la profundidad y la forma del árbol, las palabras antes de la raíz, la valencia del verbo, las cláusulas, las cláusulas subordinadas y de infinitivo, los índices de L2SCA (unidades T, sintagmas verbales, sintagmas coordinados, nominales complejos), las cadenas de coordinación, los modificadores del sustantivo, las cadenas preposicionales y las cadenas de de («el aumento de la eficiencia del uso de los recursos»), las cláusulas de participio y de gerundio, la pasiva con ser y con se, el se impersonal, los infinitivos, las negaciones, los predicados escindidos («llevar a cabo», «hacer una revisión»), el orden de los sujetos y de los objetos, la semejanza de las oraciones contiguas, la razón de sustantivos y verbos. Una cláusula de infinitivo («quiere salir», «salió para ayudar») es una cláusula propia, pero no subordinada, mientras que una perífrasis («puede salir», «tiene que venir») es una sola cláusula. El analizador toma la mayor parte de los se impersonales («se vive bien») por el se de la pasiva o de un verbo pronominal, así que el número de las oraciones impersonales sale bajo: se lee junto con el de las pasivas con se.
 
 </div>
 
@@ -217,4 +217,12 @@ Una clave por cada grupo pedido y `warnings`. Una estadística de un grupo es un
 | `found` | `object` | Para los marcadores del estilo administrativo del grupo `style`: las palabras y las expresiones encontradas con sus frecuencias, hasta las 20 más frecuentes |
 | `description` | `string` | Qué calcula la estadística; no está con `descriptions=false` |
 
-Con `per_text` la respuesta tiene las claves `per_text` y `warnings`. En `per_text`: `stats`, las estadísticas pedidas; `rows`, una fila por texto con el enlace `path`, el título `title` y los valores de las estadísticas por las claves «grupo.clave»; `summary`, un resumen de cada estadística: para los números, el número de textos `n`, la media `mean`, el menor `min` y el mayor `max`; para las cadenas (el metro), `n` y las frecuencias de los valores `counts`; para los diccionarios (las categorías gramaticales, los esquemas de rima), `n` y las frecuencias sumadas `totals`, hasta las 20 más frecuentes. Para un texto en el que el grupo no da la estadística el valor es `null`. Las advertencias llegan una vez cada una con el número de textos que las tienen, y las cifras distintas de los textos en ellas como un intervalo («Sentences in the text: 1-3, fewer than 30... (texts: 30)»).
+Con `per_text` la respuesta tiene las claves `per_text` y `warnings`. En `per_text`:
+
+| Campo | Tipo | Descripción |
+| :---- | :--- | :---------- |
+| `stats` | `array[string]` | Las estadísticas pedidas |
+| `rows` | `array[object]` | Una fila por texto: el enlace `path`, el título `title` y los valores por las claves «grupo.clave», `null` donde el grupo no da la estadística; las filas se limitan a unos 40 000 caracteres, y una advertencia dice cuántas se muestran |
+| `summary` | `object` | Un resumen de cada estadística sobre todos los textos: el número de textos `n` y, para los números, la media `mean`, el menor `min` y el mayor `max`; para las cadenas (el metro), las frecuencias de los valores `counts`; para los diccionarios (las categorías gramaticales, los esquemas de rima), las frecuencias sumadas `totals`, hasta las 20 más frecuentes |
+
+Una advertencia común a varios textos llega una vez con el número de los textos, y las cifras distintas en ella como un intervalo («Sentences in the text: 1-3, fewer than 30... (texts: 30)»).

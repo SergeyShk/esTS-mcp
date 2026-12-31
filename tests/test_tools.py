@@ -1,5 +1,6 @@
 import re
 
+import ests
 import pytest
 from fastmcp.exceptions import ToolError
 
@@ -47,6 +48,47 @@ def test_analyze_text_group_options():
     assert result["verse"] == GROUPS["verse"](Analysis(text, options))[0]
     assert result["cohesion"] != analyze_text(text, groups=("cohesion",))["cohesion"]
     assert result["verse"] != analyze_text(text, groups=("verse",))["verse"]
+
+
+@pytest.fixture
+def stats_sources(monkeypatch):
+    """What the groups morph and style pass to the classes of esTS"""
+    sources = []
+    for name in ("MorphStats", "StyleStats"):
+        stats = getattr(ests, name)
+        monkeypatch.setattr(
+            ests, name, lambda source, stats=stats: sources.append(source) or stats(source)
+        )
+    return sources
+
+
+def test_analyze_text_parsed_once(semillas, stats_sources):
+    """The groups morph and style read the parsed document only if another group needs the parse"""
+    groups = ("morph", "style", "cohesion", "syntax")
+    apart = {group: GROUPS[group](Analysis(semillas))[0] for group in groups}
+    assert stats_sources == [semillas, semillas]
+    stats_sources.clear()
+    result = analyze_text(semillas, groups=groups)
+    assert {group: result[group] for group in groups} == apart
+    morph, style = stats_sources
+    assert morph is style
+    assert not isinstance(morph, str)
+    stats_sources.clear()
+    analyze_text(semillas, groups=("morph", "style"))
+    assert stats_sources == [semillas, semillas]
+
+
+def test_per_text_parsed_once(literature, stats_sources):
+    names = ("morph.p_infinitive", "syntax.tree_depth")
+    analyze_text(path=PROSE, per_text=names)
+    assert stats_sources
+    assert not any(isinstance(source, str) for source in stats_sources)
+
+
+def test_analyze_text_markup():
+    text = f"{TEXT}\n\n```\nfor gato in casa:\n    come(gato)\n```"
+    (warning,) = analyze_text(text, groups=("basic",))["warnings"]
+    assert warning.startswith("Code, HTML tags, links and rows of tables take ")
 
 
 def test_analyze_text_warnings():
@@ -167,6 +209,32 @@ def test_per_text_warnings(literature):
     assert not any(warning.startswith(UNDEFINED_PREFIX) for warning in warnings)
 
 
+@pytest.mark.parametrize(
+    ("name", "shown"),
+    [
+        ("readability.consensus_grade", ["Sentences in the text: "]),
+        ("readability.reading_time", []),
+        ("readability.mu_index", ["Sentences in the text: "]),
+        ("lexical.mean_ipm", ["The frequency dictionary of Google Books Ngram is not downloaded"]),
+        ("lexical.lexical_density", []),
+        ("style.spam", ["Words in the text: 12-72, fewer than 200"]),
+        ("style.cliches", []),
+        ("diversity.hdd", ["Undefined on this text: hdd - ", "Words in the text: 12-24"]),
+    ],
+)
+def test_per_text_other_warnings(literature, name, shown):
+    """The warnings about the statistics that are not in the table are left out"""
+    warnings = analyze_text(path=PROSE, per_text=(name,))["warnings"]
+    assert all(any(item.startswith(start) for item in warnings) for start in shown)
+    assert bool(warnings) is bool(shown)
+
+
+def test_per_text_dictionary_names(literature):
+    """The warning about the dictionary names only the statistics of the table"""
+    (warning,) = analyze_text(path=PROSE, per_text=("lexical.mean_ipm",))["warnings"]
+    assert "not downloaded: the metrics mean_ipm are not computed" in warning
+
+
 def test_per_text_dicts(sonnets):
     """The summary of a dictionary statistic is the frequencies summed over the texts, of a string - the counts"""
     result = analyze_text(
@@ -186,7 +254,7 @@ def test_per_text_dicts(sonnets):
 
 def test_per_text_budget(sonnets, monkeypatch):
     """The rows are limited in size, and the summary still covers all the texts"""
-    monkeypatch.setattr("ests_mcp.tools.ROWS_BUDGET", 200)
+    monkeypatch.setattr("ests_mcp.tools.RESPONSE_BUDGET", 200)
     result = analyze_text(path="ests://datasets/spanish_sonnets", per_text=("morph.pos",))
     table = result["per_text"]
     assert 1 <= len(table["rows"]) < 3

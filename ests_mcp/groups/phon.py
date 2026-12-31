@@ -1,7 +1,9 @@
-from collections import defaultdict
 from typing import Any
 
-from ..analysis import Analysis, GroupResult, stat, undefined_warnings
+from ..analysis import Analysis, GroupResult, StatsWarning, reason_warnings, stat
+
+MIN_WORDS = 100
+REPETITION_INDICES = ("alliteration", "assonance")
 
 # Notes to the descriptions of esTS where the name alone does not say how to read a metric
 PHON_NOTES = {
@@ -16,10 +18,9 @@ PHON_NOTES = {
     "cv_entropy": "the higher, the more varied the phonetic shape of the words",
     "hardness": "voiceless obstruents to vowels and sonorants; the higher, the harder the sound",
     "alliteration": "windows of {window} words with a repeated consonant sound against a random "
-    "order of the words: about 1 - as in a random order (whole books give 0.90 to 0.99), "
-    "well above 1 - alliteration",
-    "assonance": "the same for the vowels: about 1 - as in a random order, well above 1 - "
-    "assonance",
+    "order of the same words: well above 1 - the repetitions gather in places; a text that "
+    "repeats a sound throughout gives about 1 or less",
+    "assonance": "the same for the vowels",
     "p_junction_hiatus": "a junction is two words of a sentence in a row without a sign or "
     "a line break between them, with a hiatus when the first ends and the second starts "
     "with a vowel (la abuela); Spanish mostly reads such vowels as one syllable, so this is "
@@ -28,12 +29,17 @@ PHON_NOTES = {
     "second; rare in Spanish; from 0 to 1",
     "p_open_syllables": "syllables ending in a vowel, from 0 to 1",
 }
-JUNCTION_REASON = "the text has no two words of a sentence in a row without a sign or a line break"
-PHON_REASONS = {"p_junction_hiatus": JUNCTION_REASON, "p_junction_clusters": JUNCTION_REASON}
-OTHER_REASON = (
-    "the text is shorter than the window of the alliteration, no sound occurs in two words "
-    "of the text or the text has no sounds the metric is computed from"
+JUNCTION_REASON = "the text has no two words with sounds in a row without a sign or a line break"
+REPETITION_REASON = (
+    "the text is shorter than the window or no such sound occurs in two of its words"
 )
+PHON_REASONS = {
+    "p_junction_hiatus": JUNCTION_REASON,
+    "p_junction_clusters": JUNCTION_REASON,
+    "alliteration": REPETITION_REASON,
+    "assonance": REPETITION_REASON,
+}
+NO_SOUNDS_REASON = "the text has no sounds the metric is computed from; numbers have none"
 
 
 def phon_group(analysis: Analysis) -> GroupResult:
@@ -47,8 +53,9 @@ def phon_group(analysis: Analysis) -> GroupResult:
         of esTS gets a note where the name alone does not say how to read the
         metric. The metrics undefined on the text (a text shorter than the
         window of the alliteration, no sound in two words of the text, no
-        vowels, no junctions of words) are None and listed in a warning with
-        the reason
+        vowels, no junctions of words) are None and listed in warnings by
+        reason. A text shorter than 100 words gets a warning about the indices
+        of alliteration and assonance
 
     Arguments:
         analysis (Analysis): Text and settings
@@ -70,14 +77,17 @@ def phon_group(analysis: Analysis) -> GroupResult:
     ps = PhonStats(analysis.text)
     stats: dict[str, Any] = {}
     for name, value in ps.get_stats().items():
-        description = ps.stats_desc[name]
-        if name in PHON_NOTES:
-            description = f"{description}: {PHON_NOTES[name].format(window=ps.window_len)}"
-        stats[name] = stat(value, description)
-    by_reason: dict[str, dict[str, Any]] = defaultdict(dict)
-    for name, item in stats.items():
-        by_reason[PHON_REASONS.get(name, OTHER_REASON)][name] = item
+        note = PHON_NOTES.get(name, "").format(window=ps.window_len)
+        stats[name] = stat(value, ": ".join(filter(None, (ps.stats_desc[name], note))))
     warnings = []
-    for reason, items in by_reason.items():
-        warnings += undefined_warnings(items, reason)
-    return stats, warnings
+    indices = [name for name in REPETITION_INDICES if stats[name]["value"] is not None]
+    if indices and len(ps.words) < MIN_WORDS:
+        warnings.append(
+            StatsWarning(
+                f"Words in the text: {len(ps.words)}, fewer than {MIN_WORDS}. The indices of "
+                "alliteration and assonance are random on a short text: look for the repeated "
+                "sounds in the lines themselves",
+                indices,
+            )
+        )
+    return stats, warnings + reason_warnings(stats, PHON_REASONS, NO_SOUNDS_REASON)
