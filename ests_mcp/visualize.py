@@ -33,7 +33,7 @@ MIN_SENTENCE_WINDOW = 10
 SENTENCE_WINDOW_SHARE = 0.02
 # Inches to the right of a color bar and below it for its labels: the layout leaves no room for them
 COLOR_BAR_LABELS = (0.55, 0.1)
-# The lines of printed prose reach 29 metrical syllables: a longer line is a paragraph
+# The lines of printed prose reach 30 metrical syllables: a longer line is a paragraph
 VERSE_SYLLABLES = 30
 TOP_WORDS = 5
 
