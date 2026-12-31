@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import get_args
 
@@ -18,6 +19,7 @@ from ests_mcp.compare import (
     auto_window,
     compare_texts,
     keyness,
+    smaller_window,
 )
 from ests_mcp.corpus import sentence_words
 from tests.conftest import GATO, REDONDILLAS
@@ -310,8 +312,8 @@ def test_compare_texts_equal(semillas):
     whole = compare_texts([POEM] * 15, [POEM] * 15, whole_texts=True)
     for less, a, needed in (
         (few_words, 21, "more text"),
-        (few_windows, 16, "more text or a smaller window"),
-        (compare_texts([semillas * 8], [semillas * 8]), 3, "more text or a smaller window"),
+        (few_windows, 16, "more text"),
+        (compare_texts([semillas], [semillas]), 2, "more text"),
         (whole, 15, "more texts"),
     ):
         assert less["n_windows"]["a"] == a
@@ -319,6 +321,38 @@ def test_compare_texts_equal(semillas):
             f"So little text does not show that the corpora are alike: it needs {needed}, and"
         )
         assert any(expected in warning for warning in less["warnings"])
+
+
+@pytest.mark.parametrize(
+    ("sizes", "size", "window"),
+    [({"A": [600] * 4, "B": [5000]}, 300, 200), ({"A": [1000], "B": [5000]}, 500, 100)],
+)
+def test_smaller_window(sizes, size, window):
+    """10 windows in each corpus, the rests of the texts do not add up; the smallest window is 100 words"""
+    assert smaller_window(sizes, size) == window
+
+
+def advised(result):
+    return [int(size) for item in result["warnings"] for size in re.findall(r"window=(\d+)", item)]
+
+
+@pytest.mark.parametrize("p_holm", [0.01, 1.0])
+def test_compare_texts_second_call(semillas, monkeypatch, p_holm):
+    """With few windows the response names a window, significant or not, and the second call with it suggests nothing"""
+    row = dict.fromkeys(COMPARISON_FIELDS.values(), 1.0) | {"p_holm": p_holm}
+    table = pd.DataFrame(row | {"n_texts_A": 1, "n_texts_B": 1}, index=["feature"])
+    monkeypatch.setattr(ests.corpus, "compare_corpora", lambda *args, **kwargs: table)
+    a, b = [semillas * 8], [semillas * 50]
+    first = compare_texts(a, b)
+    assert first["n_windows"]["a"] < 10 < first["n_windows"]["b"]
+    (window,) = advised(first)
+    second = compare_texts(a, b, window=window)
+    assert second["n_windows"]["a"] == 10
+    assert not advised(second)
+    few = compare_texts([semillas * 16], [semillas * 16], window=500)
+    assert 5 <= few["n_windows"]["a"] < 10
+    assert advised(few)
+    assert not advised(compare_texts([semillas], [semillas]))
 
 
 def test_compare_texts_paths(tmp_path, semillas):
