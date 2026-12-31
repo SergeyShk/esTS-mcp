@@ -38,7 +38,7 @@ LIKE_FILE = (
     "ask the user for it; pass a page as its text."
 )
 # carta.txt, ./carta, @carta.txt, https://example.org/a
-FILE_NAME = re.compile(r"\S*[/\\]\S*|\S+\.[A-Za-z]\w{1,4}")
+FILE_NAME = re.compile(r"(?:@|\.{1,2}[/\\]|https?://)\S+|\S+\.[A-Za-z]\w{1,4}")
 
 
 def is_text(argument: str) -> bool:
@@ -174,20 +174,28 @@ def compare_review(text_a: str = "", text_b: str = "") -> str:
         for label, text in arguments.items()
     }
     given = {label: text for label, text in arguments.items() if is_text(text) or is_source(text)}
-    cut = [
-        text.strip() for label, text in arguments.items() if text.strip() and label not in given
-    ]
-    files = [text for text in map(unquoted, cut) if FILE_NAME.fullmatch(text)]
-    if len(given) == 1:
-        missing = COMPARE_ONE_FROM_CONVERSATION.format(label="B" if "A" in given else "A")
-    else:
-        missing = "" if given else COMPARE_FROM_CONVERSATION
-    if files:
-        missing = " ".join(LIKE_FILE.format(argument=name) for name in files)
-    elif cut:
-        missing = TRUNCATED.format(arguments=", ".join(cut), from_conversation=missing)
+    files = {
+        label: name
+        for label, text in arguments.items()
+        if label not in given and FILE_NAME.fullmatch(name := unquoted(text))
+    }
+    rest = {
+        label: text.strip()
+        for label, text in arguments.items()
+        if label not in given and label not in files
+    }
+    notes = [f"Text {label}. {LIKE_FILE.format(argument=name)}" for label, name in files.items()]
+    if rest:
+        missing = (
+            COMPARE_FROM_CONVERSATION
+            if len(rest) == len(arguments)
+            else COMPARE_ONE_FROM_CONVERSATION.format(label=", ".join(rest))
+        )
+        if cut := ", ".join(filter(None, rest.values())):
+            missing = TRUNCATED.format(arguments=cut, from_conversation=missing)
+        notes.append(missing)
     texts = "\n\n".join(
-        [missing] * bool(missing)
+        notes
         + [
             COMPARE_SOURCE.format(label=label, source=text.strip(), paths=COMPARE_PATHS[label])
             if is_source(text)

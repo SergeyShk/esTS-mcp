@@ -68,8 +68,9 @@ MIN_WINDOW = 100
 # The texts of corpora whose mean lengths differ more are compared unfairly
 WINDOW_RATIO = 1.25
 LOST_SHARE = 0.1
-# On fewer windows of 200 words the test often finds no difference of two authors: 1 time in 6 at 12, in 45 at 20
+# On less text the test often finds no difference of two authors: 1 time in 6 on 12 windows of 200 words, in 45 on 20
 ENOUGH_WINDOWS = 20
+ENOUGH_WORDS = ENOUGH_WINDOWS * 200
 
 
 def keyness(
@@ -425,10 +426,11 @@ def compare_texts(
             f"No difference is significant after Holm's correction (p_holm < {SIGNIFICANCE}): "
             f"windows in A: {n_windows['a']}, in B: {n_windows['b']}. "
             + (
-                f"So few windows do not show that the corpora are alike: it needs {more}, and "
+                f"So little text does not show that the corpora are alike: it needs {more}, and "
                 "Cliff's delta is a rough estimate"
                 if min(n_windows.values()) < ENOUGH_WINDOWS
-                else "The windows are enough, and no difference of the corpora is found"
+                or min(map(sum, sizes.values())) < ENOUGH_WORDS
+                else "There is enough text, and no difference of the corpora is found"
             )
         )
     scale = table[["mean_A", "mean_B"]].abs().max(axis=1)

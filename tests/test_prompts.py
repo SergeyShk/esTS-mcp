@@ -1,5 +1,6 @@
 import pytest
 
+from ests_mcp.compare import MIN_WINDOW
 from ests_mcp.prompts import (
     COMPARE_FROM_CONVERSATION,
     COMPARE_ONE_FROM_CONVERSATION,
@@ -163,8 +164,30 @@ def test_quoted_source(quote):
 )
 def test_like_file(argument):
     """The name of a file is not a text the client cut: the model looks for its path"""
-    assert readability_review(argument).endswith(LIKE_FILE.format(argument=argument))
+    note = LIKE_FILE.format(argument=argument)
+    assert readability_review(argument).endswith(note)
     message = compare_review(argument, "El segundo texto.")
-    assert LIKE_FILE.format(argument=argument) in message
-    assert message.endswith("Text B:\n\nEl segundo texto.")
-    assert "came incomplete" not in message
+    assert message.endswith(f"\n\nText A. {note}\n\nText B:\n\nEl segundo texto.")
+
+
+@pytest.mark.parametrize("argument", ["Estimado/a", "Sr./Sra.", "y/o"])
+def test_slash_in_word(argument):
+    """The first word of a letter the client cut is not the name of a file"""
+    assert "came incomplete" in readability_review(argument)
+
+
+def test_compare_like_file():
+    """The name of a file for one text leaves the place of the other: the conversation"""
+    note = LIKE_FILE.format(argument="carta.txt")
+    for texts, label, other in ((("carta.txt", ""), "A", "B"), (("", "carta.txt"), "B", "A")):
+        conversation = COMPARE_ONE_FROM_CONVERSATION.format(label=other)
+        assert compare_review(*texts).endswith(f"Text {label}. {note}\n\n{conversation}")
+    message = compare_review("carta.txt", "El")
+    assert f"Text A. {note}\n\nThe argument of the prompt came incomplete (El)" in message
+    both = compare_review("a.txt", "b.txt")
+    assert "Text A. " in both and "Text B. " in both and "conversation" not in both
+
+
+def test_compare_smaller_window():
+    """Without a significant difference compare_texts is called once more with the smallest window"""
+    assert f"call compare_texts once more with window = {MIN_WINDOW}" in compare_review()
