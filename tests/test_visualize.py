@@ -1,12 +1,16 @@
 import base64
-import re
+import io
 import struct
+from collections import Counter
 from typing import get_args
 
 import pytest
-from ests import DiversityStats
+from ests import DiversityStats, VerseStats
 from ests.corpus import dispersion as ests_dispersion
+from ests.visualizers import sentence_lengths
 from fastmcp.exceptions import ToolError
+from matplotlib.figure import Figure
+from matplotlib.image import imread
 
 from ests_mcp.corpus import dispersion_warnings, text_words
 from ests_mcp.groups.diversity import DIVERSITY_STATS, length_warnings
@@ -103,11 +107,18 @@ def test_largest_image(semillas):
     assert length < 250_000
 
 
-def test_errors():
-    with pytest.raises(ToolError, match=r"^The text has no sentences with words$"):
-        visualize("sentence_lengths", "...")
-    with pytest.raises(ToolError, match=r"^The data source has no words$"):
-        visualize("zipf", "...")
+@pytest.mark.parametrize(
+    ("chart", "text", "message"),
+    [
+        ("sentence_lengths", "...", "The text has no sentences with words"),
+        ("zipf", "...", "The data source has no words"),
+        ("rhythm", "...", "The data source has no words"),
+        ("rhythm", "Мама мыла раму", "The text has no lines with Spanish words"),
+    ],
+)
+def test_errors(chart, text, message):
+    with pytest.raises(ToolError, match=f"^{message}$"):
+        visualize(chart, text)
 
 
 def test_language_warning():
@@ -138,11 +149,33 @@ def test_sentence_window_short():
 
 
 def test_rhythm_prose(semillas):
-    """In prose a line is a paragraph, and the rhythm warns that the picture says nothing about the meter"""
+    """In prose a line is a paragraph: no meter, and the picture shows the whole lines"""
     _, _, summary = unpack(visualize("rhythm", semillas))
-    assert re.search(
-        r"\nLines longer than 25 syllables: \d+ of \d+\. This happens in prose", summary
+    lines = summary.splitlines()
+    assert lines[0] == "Lines: 3; meter (meter of the group verse): not determined"
+    assert lines[2].startswith("The meter is not determined: more than a tenth of the lines")
+    assert lines[2].endswith("; the picture shows the syllables without a meter")
+    assert lines[3:] == [
+        "Lines longer than 25 syllables, as the paragraphs of prose and the long lines of free "
+        "verse: 3 of 3"
+    ]
+    right = max(map(len, VerseStats(semillas).patterns)) + 0.5
+    assert axes("rhythm", semillas).get_xlim()[1] == right
+
+
+def test_rhythm_dedication():
+    """A line of prose among the verses does not squeeze them: the picture is cut at the longest verse"""
+    text = (
+        "Al que con su generosidad hizo posible que estos versos, escritos a lo largo de muchos "
+        f"años, llegaran por fin a la imprenta.\n\n{SONETO}"
     )
+    _, _, summary = unpack(visualize("rhythm", text))
+    assert "meter (meter of the group verse): endecasílabo, 11 metrical syllables" in summary
+    assert summary.splitlines()[2:] == [
+        "Lines longer than 25 syllables, as the paragraphs of prose and the long lines of free "
+        "verse: 1 of 15; the picture is cut at the longest of the other lines"
+    ]
+    assert axes("rhythm", text).get_xlim()[1] == 11.5
 
 
 def test_rhythm_without_meter():
@@ -152,11 +185,79 @@ def test_rhythm_without_meter():
     assert summary.splitlines()[-1].startswith("The meter is not determined: more than a tenth")
 
 
-def test_rhythm_one_line():
-    """One line has no meter for its count, not for the lengths of the lines"""
-    _, _, summary = unpack(visualize("rhythm", SONETO.splitlines()[0]))
-    assert summary.startswith("Lines: 1; meter (meter of the group verse): not determined\n")
-    assert summary.splitlines()[-1] == (
-        "The meter is not determined: it needs 2 lines at least, and the picture shows the "
-        "syllables of one line"
-    )
+def axes(chart, text, words=()):
+    """Axes with the chart, laid out as in an image of 800x500"""
+    draw, _ = PLOTS[chart](text, words)
+    figure = Figure(figsize=(8, 5), dpi=100, layout="constrained")
+    ax = figure.subplots()
+    draw(ax)
+    figure.draw_without_rendering()
+    return ax
+
+
+def test_zipf_picture(semillas):
+    """The frequencies of all the words by rank with the fit, no word under the legend in a small image"""
+    ax = axes("zipf", semillas)
+    curve, fit = ax.get_lines()
+    counts = sorted(Counter(DiversityStats(semillas).words).values(), reverse=True)
+    assert list(curve.get_ydata()) == counts
+    assert fit.get_label().startswith("Zipf-Mandelbrot")
+    ax.figure.set_size_inches(4, 3)
+    ax.figure.draw_without_rendering()
+    legend = ax.get_legend().get_window_extent()
+    assert not [item for item in ax.texts if item.get_window_extent().overlaps(legend)]
+
+
+def test_heaps_picture(semillas):
+    curve, _ = axes("heaps", semillas).get_lines()
+    words = DiversityStats(semillas).words
+    assert (curve.get_xdata()[-1], curve.get_ydata()[-1]) == (len(words), len(set(words)))
+
+
+def test_spectrum_picture(semillas):
+    (points,) = axes("spectrum", semillas).get_lines()
+    spectrum = Counter(Counter(DiversityStats(semillas).words).values())
+    assert dict(zip(points.get_xdata(), points.get_ydata(), strict=True)) == spectrum
+
+
+def test_sentence_lengths_picture(semillas):
+    """All the sentences and the window of the summary"""
+    curve, average = axes("sentence_lengths", semillas * 20).get_lines()
+    assert list(curve.get_ydata()) == sentence_lengths(semillas * 20)
+    assert average.get_label() == "Moving average (14)"
+
+
+def test_dispersion_picture(semillas):
+    """A row for every lemma of the query with a tick for every occurrence"""
+    ax = axes("dispersion", semillas, ("Semillas", "abuela"))
+    assert [label.get_text() for label in ax.get_yticklabels()] == ["semilla", "abuelo"]
+    assert len(ax.collections[0].get_positions()) == 4
+
+
+def test_fingerprinting_picture(semillas):
+    """The block of the segments of the summary fills the axes"""
+    ax = axes("fingerprinting", semillas)
+    (mesh,) = ax.collections
+    values = mesh.get_array()
+    # 252 words: 41 segments of 50 words shifted by 5 and the last one up to the end of the text
+    assert values.count() == 42
+    n_rows, n_cols = values.shape
+    width, height = (abs(high - low) for low, high in (ax.get_xlim(), ax.get_ylim()))
+    assert width / height == pytest.approx(n_cols / n_rows)
+
+
+def test_rhythm_picture():
+    """The cells of the stressed syllables are 1"""
+    grid = axes("rhythm", SONETO).get_images()[0].get_array()
+    patterns = ["".join("+" if cell else "-" for cell in row) for row in grid]
+    assert patterns == list(VerseStats(SONETO).patterns)
+
+
+@pytest.mark.parametrize(("width", "height"), [(800, 500), (400, 300), (1200, 900)])
+@pytest.mark.parametrize("times", [1, 5], ids=["narrow", "wide"])
+def test_color_bar_labels(semillas, times, width, height):
+    """The labels of the color bar are not cut: the image has empty edges"""
+    image, _ = visualize("fingerprinting", semillas * times, width=width, height=height).content
+    pixels = imread(io.BytesIO(base64.b64decode(image.data)))
+    assert (pixels[-2:] == 1).all()
+    assert (pixels[:, -2:] == 1).all()
