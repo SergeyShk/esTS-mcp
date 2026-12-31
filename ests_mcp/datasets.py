@@ -62,7 +62,7 @@ HINT_NAMES = 30
 HINT_STOPWORDS = ("del", "los", "las", "una", "que", "con", "por")
 # The smallest similarity of a misspelled word (Quixote)
 CLOSE_WORD = 0.8
-# The smallest similarity of a whole name of several words (Lius de Gongara)
+# The smallest similarity of a whole name of several words (Jsoé Zorilla)
 CLOSE_NAME = 0.7
 WORD = re.compile(r"\w+")
 # Between the texts of a query read as one text
@@ -277,8 +277,9 @@ def words_hint(name: str, field: Literal["author", "title"], query: str) -> str:
         The words of the query of MIN_HINT_WORD letters or more, except the
         articles and prepositions (HINT_STOPWORDS), are compared with the words
         of the names regardless of case and accents, and if no name has any of
-        them - the words closest to them in spelling, if every word has one; the
-        names are given up to HINT_NAMES in alphabetical order
+        them - the words closest to them in spelling, if every word has one, or the
+        name is compared as a whole; the names are given up to HINT_NAMES in
+        alphabetical order
 
     Arguments:
         name (str): Dataset
