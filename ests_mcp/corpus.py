@@ -164,11 +164,12 @@ def query_words(
 
     Description:
         With lemmatize a word goes by one lemma, though without context its form
-        may have several. If the form itself is the lemma of at least one of its
-        occurrences, it is taken (vino, not venir), else the lemma of the most
-        occurrences of the form in the text (sé - saber); for a form absent from
-        the text - the form itself or the most frequent there of its lemmas. The
-        occurrences of the form with another lemma are not counted: lemma_warnings
+        may have several. If the form itself is a lemma of the text, it is taken
+        (vino, not venir), unless all the occurrences of the form have another
+        lemma and outnumber it; else the lemma of the most occurrences of the form
+        (sé - saber), for a form absent from the text - the most frequent there of
+        its lemmas. The occurrences of the form with another lemma are not
+        counted: lemma_warnings
 
     Arguments:
         words (Iterable[str]): Words passed to a tool
@@ -207,7 +208,7 @@ def query_words(
             if counts[lemma := analysis.lemma.lower()]
         ]
         lemmas = found[form]
-        if form in known and (form in lemmas or not lemmas):
+        if form in known and (form in lemmas or counts[form] >= lemmas.total()):
             chosen[word] = form
         elif lemmas:
             ((chosen[word], _),) = lemmas.most_common(1)
@@ -380,7 +381,7 @@ def collocations(
 ) -> dict[str, Any]:
     """Find the collocations of a text - pairs of words that occur together more often than by chance.
 
-    Use it for set phrases, terminology and the company of a word (the parameter node; side - only the words before or after it). A pair is ordered: the right word stands at most window words after the left one. The lemmas are those of esMorph in the context of the sentence, as kwic finds them with by_lemma, and node goes by one lemma: its form if it is a lemma found in the text, or the lemma its occurrences have most often. The texts of a query link ests://datasets/...?<filters> are read separately: a pair is not made of the words of two texts.
+    Use it for set phrases, terminology and the company of a word (the parameter node; side - only the words before or after it). A pair is ordered: the right word stands at most window words after the left one. The lemmas are those of esMorph in the context of the sentence, as kwic finds them with by_lemma, and node goes by one lemma: its form if it is a lemma found in the text (unless all the occurrences of the form have another lemma and outnumber it), otherwise the lemma its occurrences have most often. The texts of a query link ests://datasets/...?<filters> are read separately: a pair is not made of the words of two texts.
 
     The result has "n_words" - the number of words of the text, "measure" - the measure and how to read it, and "collocations" - the pairs by decreasing measure: the left word "left", the right word "right", their frequencies "freq_left" and "freq_right", the frequency of the pair "freq_pair" and the value of the measure "score". freq_pair is the number of pairs of positions where the right word stands in the window after the left one: a word repeated in the window gives several pairs, so freq_pair can exceed the frequency of a word, and such a pair is a repetition, not a set phrase. The key "warnings" lists the warnings: a text not in Spanish, the word node is not in the text or has other lemmas there, no pairs of such frequency, pairs that may be chance (log_likelihood).
     """

@@ -29,7 +29,7 @@ The arguments of the prompts are optional: without them a prompt takes the text 
 /mcp__ests__readability_review
 ```
 
-A text in a file or in a dataset is passed by an absolute path to the file or a [link](tools/find_texts.md) `ests://datasets/...`. The model then passes it to the tools in `path`, and the text does not go through the conversation:
+A text in a file or in a dataset is passed by an absolute path to the file or a [link](tools/find_texts.md) `ests://datasets/...`. The model then passes it to the tools in `path` and opens the file itself for the quotations:
 
 ```text
 /mcp__ests__readability_review ~/cartas/carta.txt

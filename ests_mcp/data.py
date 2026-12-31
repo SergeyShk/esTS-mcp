@@ -1,3 +1,4 @@
+import csv
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -7,6 +8,8 @@ if TYPE_CHECKING:
     from ests.datasets import FreqDict
 
 FREQ_DICT_TITLE = "The frequency dictionary of Google Books Ngram"
+# Of an empty file (a RuntimeError in a generator), a truncated row and a tail of zero bytes
+DAMAGED_ERRORS = (StopIteration, RuntimeError, ValueError, csv.Error)
 
 
 def dicts_dir() -> Path:
@@ -103,7 +106,6 @@ def freq_dict_damaged(dictionary: "FreqDict") -> bool:
         _ = dictionary.min_ipm
     except DatasetNotFoundError:
         return False
-    # A truncated file: without rows, without fields in a row or with a frequency that is not a number
-    except (ValueError, StopIteration):
+    except DAMAGED_ERRORS:
         return True
     return False
