@@ -419,6 +419,8 @@ def compare_texts(
                 "and is too small; the differences may be features of the text, not of the corpus"
             )
     if not (table["p_holm"] < SIGNIFICANCE).any():
+        # With windows the words left out of them are not compared
+        n_words = min(n_windows.values()) * size if size else min(map(sum, sizes.values()))
         more = {None: "more texts", MIN_WINDOW: "more text"}.get(
             size, "more text or a smaller window"
         )
@@ -428,8 +430,7 @@ def compare_texts(
             + (
                 f"So little text does not show that the corpora are alike: it needs {more}, and "
                 "Cliff's delta is a rough estimate"
-                if min(n_windows.values()) < ENOUGH_WINDOWS
-                or min(map(sum, sizes.values())) < ENOUGH_WORDS
+                if min(n_windows.values()) < ENOUGH_WINDOWS or n_words < ENOUGH_WORDS
                 else "There is enough text, and no difference of the corpora is found"
             )
         )

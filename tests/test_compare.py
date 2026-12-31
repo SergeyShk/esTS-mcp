@@ -297,14 +297,15 @@ def test_compare_texts_whole(semillas):
 
 
 def test_compare_texts_equal(semillas):
-    """Without a difference 20 windows and 4000 words are enough to say so, on less the test misses many"""
+    """Without a difference 20 windows of 4000 words are enough to say so, the texts shorter than one do not count"""
     result = compare_texts([semillas * 16], [semillas * 16], window=200)
     assert result["n_windows"] == {"a": 20, "b": 20}
     assert {item["cliff_delta"] for item in result["features"]} == {0.0}
     assert result["warnings"][-1].endswith(
         "in A: 20, in B: 20. There is enough text, and no difference of the corpora is found"
     )
-    few_words = compare_texts([semillas * 8], [semillas * 16], window=100)
+    short = [REDONDILLAS] * 60
+    few_words = compare_texts([semillas * 8, *short], [semillas * 16], window=100)
     few_windows = compare_texts([semillas * 16], [semillas * 16], window=250)
     for less, a in ((few_words, 20), (few_windows, 16)):
         assert less["n_windows"]["a"] == a
