@@ -202,7 +202,7 @@ def keyness(
         direction = "more" if positive else "less"
         warnings.append(f"No words are {direction} frequent in the text than in the reference")
     critical = ", ".join(f"{value} - p < {level}" for level, value in G2_CRITICAL_VALUES.items())
-    keywords = [
+    keywords: list[dict[str, Any]] = [
         # esTS joins the words of an n-gram with "_", the response with a space, as in the text
         {"word": keyword.word.replace("_", " ") if n > 1 else keyword.word}
         | {field: clean(getattr(keyword, field)) for field in KEYWORD_FIELDS}
